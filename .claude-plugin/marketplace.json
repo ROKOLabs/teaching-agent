@@ -1,0 +1,12 @@
+{
+  "name": "teaching-spike",
+  "description": "M0 spike marketplace for the Roko learning harness. Not for use.",
+  "owner": { "name": "Roko Labs" },
+  "plugins": [
+    {
+      "name": "learning-probe",
+      "source": "./spike/plugin",
+      "description": "M0 spike probe plugin"
+    }
+  ]
+}
