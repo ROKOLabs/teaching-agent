@@ -1,0 +1,8 @@
+{
+  "name": "learning-probe",
+  "version": "0.0.1",
+  "description": "M0 spike probe for the Roko learning harness. Records how Claude Code starts plugin MCP servers, hooks and skills.",
+  "author": {
+    "name": "Roko Labs"
+  }
+}

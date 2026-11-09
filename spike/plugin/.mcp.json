@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "probe": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/probe-server/server.mjs", "--root-arg=${CLAUDE_PLUGIN_ROOT}"],
+      "env": {
+        "PROBE_AGENT": "claude",
+        "PROBE_EXPANDED_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}",
+        "PROBE_EXPANDED_PLUGIN_DATA": "${CLAUDE_PLUGIN_DATA}",
+        "PROBE_EXPANDED_PROJECT_DIR": "${CLAUDE_PROJECT_DIR:-unset}"
+      }
+    }
+  }
+}

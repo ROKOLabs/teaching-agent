@@ -1,0 +1,2 @@
+# Spike marker: proves bundled graphs resolve relative to the server file.
+marker: true

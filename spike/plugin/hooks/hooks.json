@@ -1,0 +1,27 @@
+{
+  "description": "M0 spike probe hooks: record stdin and env for session lifecycle events",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/probe-hook/hook.mjs", "claude", "exec"] }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/probe-hook/hook.mjs", "claude", "exec"] },
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/probe-hook/hook.mjs\" claude shell" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/probe-hook/hook.mjs", "claude", "exec"] }
+        ]
+      }
+    ]
+  }
+}
