@@ -6,23 +6,24 @@ Source of truth for the pilot implementation. Summarizes the "Teaching Mode" pro
 ## 1. How it works
 
 ```
-Work session ──► session hooks ──► pending sessions ──► learning session ──► personal graph
- (capture skill:   (record session   (queue, local)       (consolidates         (level and
-  moments + tips)   id and                                 transcripts into      confidence per
-                    transcript path)                       handoffs, teaches,    concept)
-                                                           records evidence)
+Work session ──► session hooks ─────► pending sessions ──► learning session ──► personal graph
+ (capture skill:   (record session     (queue, local)       (consolidates         (level and
+  moments + tips)   id and                                   transcripts into      confidence per
+                    transcript path)                         handoffs, teaches,    concept)
+                                                             records evidence)
         ▲                                                                                 │
         └──────────────── personal graph decides what to explain and ask ◄───────────────┘
 Shared graphs (generic, stack, project) ground every lesson.
 ```
 
 - **Work session.** The capture skill records learning moments via MCP tools and shows
-  one-line tips only at stable points (agreed decisions, verified steps). A SessionStart hook
-  injects a short reminder to use the capture skill.
+  one-line tips only at stable points (agreed decisions, verified steps). In an enabled project
+  (§4), a SessionStart hook injects a short reminder to use the capture skill.
 - **Session hooks.** Hooks run the bundled CLI and make no model calls.
   - At **SessionStart** the CLI appends the session id and transcript path to the pending
-    queue. Cursor's `sessionStart` has no transcript path, so for Cursor the CLI appends the
-    entry at the first `stop` event instead.
+    queue. Cursor's `sessionStart` has no transcript path, so in Cursor the CLI appends the
+    entry at the first `stop` event instead. This needs hooks that run in Cursor, which
+    depends on the Cursor path chosen in M9 (§5).
   - At **SessionEnd** the CLI marks the entry as ended.
   - Entries are deduplicated by session id, because `/clear` and `/resume` start new or repeated ids.
   - SessionEnd does not fire when the agent process is killed, and Cursor's `sessionEnd` did not
@@ -167,10 +168,15 @@ Files are human-readable so a developer can inspect or delete them.
 
 **Per-project opt-in.** A user-scope plugin runs in every session of the agent, in every repo,
 including client repos the pilot does not cover. So the harness is active in a project only
-when `~/.roko-learning/projects/<project-id>/` exists. Without that folder, hooks exit 0 without
-writing anything, and tools that read or write personal data return a short "not enabled for
-this project" result. Only the `onboard` and `project-graph` skills create the folder, when the
-developer runs them in that repo.
+when `~/.roko-learning/projects/<project-id>/` exists. Without that folder:
+
+- Hooks exit 0, write no files, and inject no context.
+- `graph_*`, `project_graph_*` and `project_enable` work as usual, because the `project-graph`
+  skill runs before the project is enabled.
+- All other tools return a short "not enabled for this project" result.
+
+`project_enable` creates the folder. Only the `onboard` and `project-graph` skills call it,
+when the developer runs them in that repo.
 
 ## 5. MCP server
 
@@ -198,6 +204,7 @@ error that tells the agent to pass `projectRoot`.
 | `graph_get_concept` | One concept: summary, prerequisites, `can` statements, pointers, personal state |
 | `project_graph_status` | Does a project graph exist, is it validated, schema errors |
 | `project_graph_validate` | Validate a draft project graph against the schema |
+| `project_enable` | Opt the project in: create its folder in the data home (§4) |
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
 | `profile_add_discovered` | Add a concept discovered during a task |
@@ -325,7 +332,8 @@ SessionStart reminder.
 
 **M9 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex. Pick
 one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside an imported
-plugin's `.mcp.json`, and whether it runs the plugin's hooks.
+plugin's `.mcp.json`, whether it runs the plugin's hooks, and where a Cursor agent gets the
+`sessionId` for `moments_record` (`${CLAUDE_SESSION_ID}` is Claude Code only).
 
 ## 9. Out of scope for v1
 
