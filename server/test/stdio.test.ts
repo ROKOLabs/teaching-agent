@@ -6,8 +6,20 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { describe, expect, it } from 'vitest';
 import { textOf } from './helpers';
+import { tempProject } from './project-fixture';
 
 const bundle = path.resolve(import.meta.dirname, '../../plugins/learning/dist/server.js');
+
+// Only what Node needs to start. No CLAUDE_PROJECT_DIR or ROKO_LEARNING_PROJECT_DIR from the
+// session that runs the tests.
+const cleanEnv = (): Record<string, string> => {
+  const env: Record<string, string> = {};
+  for (const key of ['PATH', 'Path', 'SystemRoot', 'TEMP', 'TMP', 'HOME', 'USERPROFILE']) {
+    const value = process.env[key];
+    if (value !== undefined) env[key] = value;
+  }
+  return env;
+};
 
 describe('bundled server over stdio', () => {
   it.each([
@@ -59,5 +71,24 @@ describe('bundled server over stdio', () => {
     }
     const pong = lines.map((l) => JSON.parse(l)).find((m) => m.id === 2);
     expect(pong.result.content[0].text).toBe('pong');
+  });
+
+  it('finds the graphs next to the bundle and reads the project graph', async () => {
+    const project = tempProject();
+    const client = new Client({ name: 'test', version: '0.0.0' });
+    await client.connect(
+      new StdioClientTransport({ command: process.execPath, args: [bundle], env: cleanEnv(), cwd: project.outside }),
+    );
+    try {
+      const result = await client.callTool({
+        name: 'graph_list_concepts',
+        arguments: { projectRoot: project.repo, priority: 'required' },
+      });
+      expect(result.isError, textOf(result)).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({ repoRoot: project.repo, projectGraph: 'valid', count: 7 });
+    } finally {
+      await client.close();
+      project.cleanup();
+    }
   });
 });

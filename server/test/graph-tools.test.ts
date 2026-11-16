@@ -1,0 +1,120 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { type Connected, connect, type Era, textOf } from './helpers';
+import { type TempProject, tempProject } from './project-fixture';
+
+type Row = { id: string; priority: string | null; layer: string; area: string; topic: string | null };
+
+describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
+  let project: TempProject;
+  let conn: Connected;
+
+  beforeAll(async () => {
+    project = tempProject();
+    conn = await connect(era, project.options);
+  });
+  afterAll(async () => {
+    await conn.close();
+    project.cleanup();
+  });
+
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await conn.client.callTool({ name, arguments: args });
+    return result as { isError?: boolean; structuredContent?: Record<string, unknown>; content?: unknown };
+  };
+  const list = async (args: Record<string, unknown>) => {
+    const result = await call('graph_list_concepts', args);
+    expect(result.isError, textOf(result)).toBeFalsy();
+    return result.structuredContent as { concepts: Row[]; warnings: string[]; [k: string]: unknown };
+  };
+  const get = async (id: string, args: Record<string, unknown> = {}) => {
+    const result = await call('graph_get_concept', { id, projectRoot: project.repo, ...args });
+    expect(result.isError, textOf(result)).toBeFalsy();
+    return (result.structuredContent as { concept: Record<string, unknown> }).concept;
+  };
+
+  it('lists the merged graph of the project at projectRoot', async () => {
+    const out = await list({ projectRoot: path.join(project.repo, 'src') });
+    expect(out).toMatchObject({ repoRoot: project.repo, projectGraph: 'valid', stacks: ['node'], warnings: [] });
+    expect(out.stacksFrom).toBe('project-graph');
+    expect(out.concepts).toHaveLength(21 + 4 + 2);
+    expect(out.count).toBe(out.concepts.length);
+  });
+
+  it('filters by priority, area and topic', async () => {
+    const required = await list({ projectRoot: project.repo, priority: 'required' });
+    expect(required.concepts.map((c) => c.id).sort()).toEqual([
+      'data.access.connection-pooling',
+      'data.indexes.basics',
+      'data.transactions.basics',
+      'messaging.queues.delivery-guarantees',
+      'node.async.error-handling',
+      'project.outbox',
+      'reliability.consistency.dual-write',
+    ]);
+    const tx = await list({ projectRoot: project.repo, area: 'data', topic: 'transactions' });
+    expect(tx.concepts.map((c) => c.id)).toEqual(['data.transactions.basics', 'data.transactions.isolation-levels']);
+    const projectOnly = await list({ projectRoot: project.repo, area: 'project' });
+    expect(projectOnly.concepts.map((c) => c.id)).toEqual(['project.outbox', 'project.order-states']);
+  });
+
+  it('lets the stacks argument override the project graph', async () => {
+    const out = await list({ projectRoot: project.repo, stacks: [] });
+    expect(out.stacksFrom).toBe('argument');
+    expect(out.concepts.some((c) => c.layer === 'stack')).toBe(false);
+  });
+
+  it('answers from the shared layers, with a warning, when no repo is found', async () => {
+    const out = await list({});
+    expect(out).toMatchObject({ repoRoot: null, projectGraph: 'no-repo', stacksFrom: 'all-layers' });
+    expect(out.warnings[0]).toMatch(/Pass projectRoot/);
+    expect(out.concepts).toHaveLength(21 + 4);
+  });
+
+  it('gets a generic concept with its node extension and its dependents', async () => {
+    const c = await get('data.transactions.basics');
+    expect(c).toMatchObject({ layer: 'generic', priority: 'required', draft: true, source: 'generic/data.yaml' });
+    expect(c.stackNotes).toEqual([expect.objectContaining({ stack: 'node' })]);
+    expect(c.can).toContainEqual(expect.objectContaining({ verb: 'explain', stack: 'node' }));
+    expect((c.usedBy as Array<{ id: string }>).map((r) => r.id)).toEqual(
+      expect.arrayContaining(['data.transactions.isolation-levels', 'project.outbox']),
+    );
+  });
+
+  it('gets a stack concept and a project concept', async () => {
+    expect(await get('node.async.error-handling')).toMatchObject({
+      layer: 'stack',
+      area: 'node',
+      priority: 'required',
+    });
+    const states = await get('project.order-states');
+    expect(states).toMatchObject({ layer: 'project', priority: 'optional', domain: true, topic: null });
+    expect(states.pointers).toEqual(['db/migrations/001_init.sql']);
+    const outbox = await get('project.outbox');
+    expect(outbox.prerequisites).toEqual([
+      { id: 'data.transactions.basics', name: 'Transactions' },
+      { id: 'reliability.consistency.dual-write', name: 'The dual-write problem' },
+    ]);
+  });
+
+  it('returns an error with similar ids for an unknown concept', async () => {
+    const result = await call('graph_get_concept', { id: 'data.transactions.basic', projectRoot: project.repo });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/Unknown concept id data\.transactions\.basic\b/);
+  });
+
+  it('ignores an unreadable project graph and says so', async () => {
+    const file = path.join(project.repo, '.learning/project-graph.yaml');
+    const original = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, 'project: [unclosed\n');
+    try {
+      const out = await list({ projectRoot: project.repo });
+      expect(out.projectGraph).toBe('unreadable');
+      expect(out.warnings[0]).toMatch(/cannot be read/);
+      expect(out.concepts.some((c) => c.layer === 'project')).toBe(false);
+    } finally {
+      fs.writeFileSync(file, original);
+    }
+  });
+});

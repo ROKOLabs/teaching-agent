@@ -70,8 +70,10 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
 - Before every commit that touches `server/`: `npm run lint`, `npm run typecheck`, `npm test`
   (it builds first), then commit the rebuilt `plugins/learning/dist/` with the source.
   `npm run check-dist` fails when the committed bundle is stale.
-- One file per tool in `server/src/tools/`, exporting a `register<Tool>(server)` function that
-  `create-server.ts` calls. The server writes only MCP messages to stdout; log to stderr.
+- One file per tool in `server/src/tools/`, exporting a `register<Tool>(server, ctx)` function
+  that `create-server.ts` calls. Tools read env, cwd and paths only from `ctx`
+  (`server/src/context.ts`), so tests pass their own and never see the session's
+  `CLAUDE_PROJECT_DIR`. The server writes only MCP messages to stdout; log to stderr.
 - Run the plugin without installing: `claude --plugin-dir ./plugins/learning`. Its tools are
   named `mcp__plugin_learning_learning__<tool>`.
 - Inspect MCP tools: the MCP Inspector against `plugins/learning/dist/server.js`

@@ -15,4 +15,4 @@ if (nodeMajor < MIN_NODE_MAJOR) {
 }
 
 // Serves both protocol eras: the 2025 initialize handshake and 2026-07-28 server/discover.
-serveStdio(createServer);
+serveStdio(() => createServer());

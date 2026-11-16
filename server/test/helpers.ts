@@ -1,5 +1,6 @@
 import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import type { ServerOptions } from '../src/context';
 import { createServer } from '../src/create-server';
 
 export type Era = 'legacy' | 'modern';
@@ -12,10 +13,10 @@ export interface Connected {
 // Connects an in-process client to a fresh server in the given protocol era.
 // legacy: the 2025 initialize handshake over an in-memory pair (2025-era only, per the SDK docs).
 // modern: 2026-07-28 through createMcpHandler, served in-process via the transport's fetch option.
-export async function connect(era: Era): Promise<Connected> {
+export async function connect(era: Era, options: ServerOptions = {}): Promise<Connected> {
   if (era === 'legacy') {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    const server = createServer();
+    const server = createServer(options);
     const client = new Client({ name: 'test', version: '0.0.0' });
     await server.connect(serverTransport);
     await client.connect(clientTransport);
@@ -27,7 +28,7 @@ export async function connect(era: Era): Promise<Connected> {
       },
     };
   }
-  const handler = createMcpHandler(createServer);
+  const handler = createMcpHandler(() => createServer(options));
   const transport = new StreamableHTTPClientTransport(new URL('http://in-process.test/mcp'), {
     fetch: (url, init) => handler.fetch(new Request(url, init)),
   });

@@ -1,0 +1,106 @@
+// Helpers shared by the graph and project-graph tools.
+import path from 'node:path';
+import type { CallToolResult } from '@modelcontextprotocol/server';
+import * as z from 'zod/v4';
+import type { ToolContext } from '../context';
+import { checkProject, checkShared } from '../graph/check';
+import { loadProjectGraph, loadSharedLayers, PROJECT_GRAPH_PATH } from '../graph/load';
+import { mergeGraph } from '../graph/merge';
+import type { Issue, MergedGraph, SharedLayer } from '../graph/model';
+import { NAME } from '../graph/schema';
+import { noRepoMessage, resolveProject } from '../project/resolve';
+
+export const projectRootInput = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('Absolute path of your working directory. Pass it on every call so the server finds the right repo.');
+
+export const stacksInput = z
+  .array(z.string().regex(NAME))
+  .optional()
+  .describe('Stack layers to apply, for example ["node"]. Default: the project graph\'s stacks, else all stacks.');
+
+export const IssueOutput = z.object({
+  severity: z.enum(['error', 'warning']),
+  file: z.string().optional(),
+  at: z.string().optional(),
+  message: z.string(),
+});
+
+export const ProjectGraphState = z.enum(['valid', 'has-errors', 'unreadable', 'missing', 'no-repo']);
+
+/** A successful result: the object as structuredContent and as JSON text. */
+export function ok<T extends Record<string, unknown>>(data: T): CallToolResult {
+  return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: data };
+}
+
+export function fail(message: string): CallToolResult {
+  return { content: [{ type: 'text', text: message }], isError: true };
+}
+
+const errorsOf = (issues: Issue[]) => issues.filter((i) => i.severity === 'error');
+const describeIssues = (issues: Issue[]) =>
+  issues.map((i) => [i.file, i.at, i.message].filter(Boolean).join(': ')).join('; ');
+
+/** Loads the shipped layers. Errors here are a bug in the plugin, not in the user's project. */
+export function loadShared(ctx: ToolContext): { ok: true; layers: SharedLayer[] } | { ok: false; message: string } {
+  const { layers, issues } = loadSharedLayers(ctx.graphsDir);
+  const problems = [...errorsOf(issues), ...errorsOf(checkShared(layers))];
+  if (problems.length > 0) {
+    return { ok: false, message: `The plugin's graph files are invalid: ${describeIssues(problems)}` };
+  }
+  return { ok: true, layers };
+}
+
+export interface ToolGraph {
+  graph: MergedGraph;
+  repoRoot: string | null;
+  projectGraph: z.infer<typeof ProjectGraphState>;
+  warnings: string[];
+}
+
+/** The merged graph for a tool call. Answers from the shared layers when the project part fails. */
+export function graphForTool(
+  ctx: ToolContext,
+  input: { projectRoot?: string; stacks?: string[] },
+): { ok: true; value: ToolGraph } | { ok: false; message: string } {
+  const shared = loadShared(ctx);
+  if (!shared.ok) return shared;
+  const warnings: string[] = [];
+  const resolution = resolveProject({ projectRoot: input.projectRoot, env: ctx.env, cwd: ctx.cwd });
+  if (!resolution.ok) {
+    warnings.push(`${noRepoMessage(resolution.tried)} Answering from the generic and stack layers only.`);
+    const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
+    return { ok: true, value: { graph, repoRoot: null, projectGraph: 'no-repo', warnings } };
+  }
+
+  const repoRoot = resolution.repoRoot;
+  const file = loadProjectGraph(repoRoot);
+  if (!file.exists) {
+    warnings.push(
+      `No project graph at ${PROJECT_GRAPH_PATH}, so no priorities are set. The project-graph skill creates one.`,
+    );
+    const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
+    return { ok: true, value: { graph, repoRoot, projectGraph: 'missing', warnings } };
+  }
+  if (!file.ok) {
+    warnings.push(
+      `The project graph cannot be read (${describeIssues(file.issues)}), so it is ignored. Run project_graph_status.`,
+    );
+    const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
+    return { ok: true, value: { graph, repoRoot, projectGraph: 'unreadable', warnings } };
+  }
+  const projectErrors = errorsOf(checkProject(shared.layers, file.data));
+  if (projectErrors.length > 0) {
+    warnings.push(`The project graph has ${projectErrors.length} error(s). Run project_graph_status for details.`);
+  }
+  const graph = mergeGraph({ layers: shared.layers, project: file.data, stacks: input.stacks });
+  const projectGraph = projectErrors.length > 0 ? 'has-errors' : 'valid';
+  return { ok: true, value: { graph, repoRoot, projectGraph, warnings } };
+}
+
+/** Path of a file relative to the repo, with forward slashes. */
+export function relativeToRepo(repoRoot: string, file: string): string {
+  return path.relative(repoRoot, file).split(path.sep).join('/');
+}
