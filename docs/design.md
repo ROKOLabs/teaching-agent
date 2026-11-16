@@ -69,23 +69,48 @@ Four layers, merged at read time:
 Three levels: area → topic → concept. A concept is teachable in one session and checkable
 with one to three "explain it / predict what fails" questions. Finer details live inside it.
 
+Every graph file has a header that says whether a lead has validated it. The tools return
+`draft: true` for every concept from a draft file, so the agent can tell the developer.
+
 ```yaml
-- id: data.transactions.isolation-levels   # area.topic.concept, stable, kebab-case
-  name: Transaction isolation levels
-  area: data
-  topic: transactions
-  summary: How concurrent transactions see each other's changes, and what anomalies each level allows.
-  prerequisites: [data.transactions.basics] # only real prerequisites
-  can:                                       # grading statements
-    - explain: why read-committed still allows non-repeatable reads
-    - predict: what happens when two requests update the same row concurrently
-  stacks: [any]                              # or [node], [dotnet], [python]
-  resources:                                 # official docs only, no roadmap.sh content
-    - https://www.postgresql.org/docs/current/transaction-iso.html
+status: draft                                # draft | validated
+validated: { by: null, date: null }          # filled in by the validating lead
+concepts:
+  - id: data.transactions.isolation-levels   # area.topic.concept, stable, kebab-case
+    name: Transaction isolation levels
+    area: data
+    topic: transactions
+    summary: How concurrent transactions see each other's changes, and what anomalies each level allows.
+    prerequisites: [data.transactions.basics] # only real prerequisites
+    can:                                       # grading statements: explain (level 2),
+      - explain: why read-committed still allows non-repeatable reads  # predict (3), decide (4)
+      - predict: what happens when two requests update the same row concurrently
+    stacks: [any]                              # or [node], [dotnet], [python]
+    resources:                                 # official docs only, no roadmap.sh content
+      - https://www.postgresql.org/docs/current/transaction-iso.html
 ```
 
-Stack-layer files can add concepts (with `stacks: [node]`) or add stack-specific `can`,
-`resources` and notes to a generic concept by referencing its `id`.
+**Stack layers.** A stack's files live in `stacks/<stack>/`, and the folder name is the stack
+name. A stack file can do two things:
+
+- **Add concepts.** A stack concept uses the stack name as its area, for example
+  `node.event-loop.blocking-work` with `area: node` and `stacks: [node]`. Then two stacks can
+  cover the same idea without an id clash.
+- **Extend a generic concept** under `extends:`, by its `id`. The merge appends the extension's
+  `can` and `resources` to the concept, and keeps its `notes` per stack:
+
+```yaml
+extends:
+  - id: data.access.connection-pooling
+    can:
+      - predict: what happens when a request never releases a pg client
+    resources: [https://node-postgres.com/features/pooling]
+    notes: Use one pg.Pool per process and release clients in finally.
+```
+
+**Which stacks apply.** The `stacks` argument of a tool comes first, then the project graph's
+`stacks`. Without either, all stack layers apply, because the project-graph skill needs the full
+list before a project graph exists.
 
 ### 3.2 Project graph schema
 
@@ -107,7 +132,9 @@ concepts:                                   # project-specific concepts
     domain: false                           # true for optional business-domain concepts
 ```
 
-"Required" means the project uses the concept and frontend developers' tasks touch it.
+"Required" means the project uses the concept and frontend developers' tasks touch it. A
+project concept is `required` by default, or `optional` when it has `domain: true`. An optional
+`priority` field on the concept overrides both.
 When a PR changes the architecture, the agent proposes a project-graph update.
 
 ### 3.3 Personal graph: levels and confidence
@@ -191,11 +218,15 @@ resolves the project in this order:
 
 1. The `projectRoot` argument.
 2. `ROKO_LEARNING_PROJECT_DIR`, then `CLAUDE_PROJECT_DIR`.
-3. The MCP root, only when the client sent exactly one root and it is a valid `file://` URI.
-4. The server's cwd.
+3. The server's cwd.
+
+MCP roots are not in the chain. In Claude Code they give the same directory as
+`CLAUDE_PROJECT_DIR`, and in the 2026-07-28 protocol a server can get them only through a
+multi-round-trip `input_required` flow. M9 decides whether Cursor needs them.
 
 For each candidate, the server walks up to the nearest `.git` (a directory, or a file in a
-worktree) and uses the first candidate that is inside a repo. If none is, the tool returns an
+worktree) and uses the first candidate that is inside a repo. If none is, the `graph_*` tools
+answer from the generic and stack layers and add a warning, and the other tools return an
 error that tells the agent to pass `projectRoot`.
 
 | Tool | Purpose |
@@ -311,12 +342,15 @@ esbuild bundle into `dist/`, vitest, lint, CI check for stale `dist/`. Verify wi
 serves both the legacy `initialize` handshake and the 2026-07-28 protocol over stdio). The spike
 recommends v2. Verify against its README before using it.
 
-**M2 Graph.** Zod schemas, YAML loaders, merge of the four layers, `graph_*` and
-`project_graph_*` tools. A small seed generic graph (~20 concepts) and a Node stack layer,
-clearly marked as draft until a backend lead validates it. A fixture project in `fixtures/`.
+**M2 Graph.** Zod schemas, YAML loaders, merge of the generic, stack and project layers,
+`graph_*` and `project_graph_*` tools. A small seed generic graph (~20 concepts) and a Node
+stack layer, clearly marked as draft until a backend lead validates it. A fixture project in
+`fixtures/`.
 
 **M3 Personal model.** Evidence log, confidence and level computation as pure functions with
-thorough tests, `evidence_record`, `profile_*` tools.
+thorough tests, `evidence_record`, `profile_*` tools. `project_enable` and the project id. The
+personal layer in the graph tools: the `band` filter of `graph_list_concepts` and the personal
+state in `graph_get_concept`.
 
 **M4 Project-graph skill.** Repo scan → draft `.learning/project-graph.yaml` → validation tool.
 
