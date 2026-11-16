@@ -40,9 +40,9 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
 
 ## Tech choices
 
-- TypeScript, Node (current LTS), the official MCP TypeScript SDK, `zod`, `yaml`. The SDK has
-  two lines, v1 (`@modelcontextprotocol/sdk`) and v2 (`@modelcontextprotocol/server`); M1
-  chooses one (see `docs/spike.md`, C8).
+- TypeScript, Node 24 or newer, the official MCP TypeScript SDK v2
+  (`@modelcontextprotocol/server`, served with `serveStdio` for both protocol eras), `zod` 4,
+  `yaml`. Biome for lint and format.
 - `esbuild` bundles the server and a small CLI into single files in `plugins/learning/dist/`.
 - `vitest` for tests.
 - **`plugins/learning/dist/` is committed.** Plugins install by copying the repo, with no
@@ -67,6 +67,12 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
 
 ## Local testing
 
-- Run the plugin without installing: `claude --plugin-dir ./plugins/learning`
+- Before every commit that touches `server/`: `npm run lint`, `npm run typecheck`, `npm test`
+  (it builds first), then commit the rebuilt `plugins/learning/dist/` with the source.
+  `npm run check-dist` fails when the committed bundle is stale.
+- One file per tool in `server/src/tools/`, exporting a `register<Tool>(server)` function that
+  `create-server.ts` calls. The server writes only MCP messages to stdout; log to stderr.
+- Run the plugin without installing: `claude --plugin-dir ./plugins/learning`. Its tools are
+  named `mcp__plugin_learning_learning__<tool>`.
 - Inspect MCP tools: the MCP Inspector against `plugins/learning/dist/server.js`
 - A fixture backend project for tests lives in `fixtures/`.

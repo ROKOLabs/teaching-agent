@@ -1,0 +1,64 @@
+# Roko Learning Harness
+
+A local "teaching mode" for engineers who work with coding agents. While you work with Claude
+Code, the `learning` plugin captures learning moments. Later it teaches them in separate
+learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
+your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
+
+Status: pilot scaffold (M1). The plugin has one `ping` tool so far.
+
+## Install (pilot developers)
+
+You need:
+- Claude Code, signed in.
+- Node 24 or newer on `PATH`. Claude Code starts the plugin's MCP server with `node`.
+- GitHub access to `ROKOLabs/teaching-agent`. This is a private repo.
+
+1. Let git use your GitHub login. Claude Code clones the marketplace with plain `git`, so it
+   fails on a default setup. Do one of these:
+   - Run `gh auth login`, then `gh auth setup-git`.
+   - Add an SSH key to your GitHub account.
+2. Add the marketplace and install the plugin:
+
+   ```bash
+   claude plugin marketplace add ROKOLabs/teaching-agent
+   ```
+
+   ```bash
+   claude plugin install learning@roko-learning
+   ```
+
+3. Restart Claude Code.
+
+To check that it works, ask Claude to "call the ping tool of the learning server". It should
+answer `pong`.
+
+**Updates.** Auto-update is off by default for third-party marketplaces, and an update that
+fails because of git access only prints a warning. Either turn on auto-update for
+`roko-learning` in the `/plugin` menu, or run these from time to time:
+
+```bash
+claude plugin marketplace update roko-learning
+```
+
+```bash
+claude plugin update learning@roko-learning
+```
+
+## Develop
+
+```bash
+npm install
+```
+
+```bash
+npm test
+```
+
+`npm test` builds the bundle first. Other scripts: `lint`, `typecheck`, `format`, `build`, and
+`check-dist`. The bundle in `plugins/learning/dist/` is committed, so commit it together with
+the source change. To try the plugin without installing it:
+
+```bash
+claude --plugin-dir ./plugins/learning
+```
