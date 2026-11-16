@@ -1,0 +1,12 @@
+{
+  "name": "roko-learning",
+  "description": "Roko Learning Harness: teaching mode for engineers who work with coding agents",
+  "owner": { "name": "Roko Labs" },
+  "plugins": [
+    {
+      "name": "learning",
+      "source": "./plugins/learning",
+      "description": "Captures learning moments during work sessions and teaches them in separate learning sessions"
+    }
+  ]
+}
