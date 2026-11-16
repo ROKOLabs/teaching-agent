@@ -58,7 +58,7 @@ describe.each<Era>(['legacy', 'modern'])('project-graph tools (%s era)', (era) =
         validated: { by: null, date: null },
         stacks: ['node'],
         priorityCount: 8,
-        conceptCount: 2,
+        projectConceptCount: 2,
         errors: [],
         warnings: [expect.objectContaining({ at: 'validated' })],
       });

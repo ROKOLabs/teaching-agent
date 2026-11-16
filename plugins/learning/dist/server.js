@@ -30227,7 +30227,7 @@ function registerProjectGraphStatus(server, ctx) {
   server.registerTool(
     "project_graph_status",
     {
-      description: `Report on the project graph of the repo at projectRoot (${PROJECT_GRAPH_PATH}): whether it exists, whether it is valid against the schema and the shared graphs, who validated it, its stacks and counts, and every error and warning. Works before the project is enabled.`,
+      description: `Report on the project graph of the repo at projectRoot (${PROJECT_GRAPH_PATH}): whether it exists, whether it is valid against the schema and the shared graphs, who validated it, its stacks, the number of priorities and of project-specific concepts, and every error and warning. Works before the project is enabled.`,
       inputSchema: object({ projectRoot: projectRootInput }),
       outputSchema: object({
         repoRoot: string2(),
@@ -30238,7 +30238,7 @@ function registerProjectGraphStatus(server, ctx) {
         validated: object({ by: string2().nullable(), date: string2().nullable() }).nullable(),
         stacks: array(string2()),
         priorityCount: number2(),
-        conceptCount: number2(),
+        projectConceptCount: number2(),
         errors: array(IssueOutput),
         warnings: array(IssueOutput)
       })
@@ -30250,7 +30250,7 @@ function registerProjectGraphStatus(server, ctx) {
       if (!shared.ok) return fail(shared.message);
       const repoRoot = resolution.repoRoot;
       const file = path5.join(repoRoot, PROJECT_GRAPH_PATH);
-      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, conceptCount: 0 };
+      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, projectConceptCount: 0 };
       if (!fs4.existsSync(file)) {
         return ok({
           repoRoot,
@@ -30274,7 +30274,7 @@ function registerProjectGraphStatus(server, ctx) {
           validated: data.validated,
           stacks: data.stacks,
           priorityCount: Object.keys(data.priorities).length,
-          conceptCount: data.concepts.length
+          projectConceptCount: data.concepts.length
         } : empty,
         errors: review.errors,
         warnings: review.warnings

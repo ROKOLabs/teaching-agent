@@ -13,8 +13,9 @@ export function registerProjectGraphStatus(server: McpServer, ctx: ToolContext):
     {
       description:
         `Report on the project graph of the repo at projectRoot (${PROJECT_GRAPH_PATH}): whether it exists, ` +
-        'whether it is valid against the schema and the shared graphs, who validated it, its stacks and ' +
-        'counts, and every error and warning. Works before the project is enabled.',
+        'whether it is valid against the schema and the shared graphs, who validated it, its stacks, ' +
+        'the number of priorities and of project-specific concepts, and every error and warning. ' +
+        'Works before the project is enabled.',
       inputSchema: z.object({ projectRoot: projectRootInput }),
       outputSchema: z.object({
         repoRoot: z.string(),
@@ -25,7 +26,7 @@ export function registerProjectGraphStatus(server: McpServer, ctx: ToolContext):
         validated: z.object({ by: z.string().nullable(), date: z.string().nullable() }).nullable(),
         stacks: z.array(z.string()),
         priorityCount: z.number(),
-        conceptCount: z.number(),
+        projectConceptCount: z.number(),
         errors: z.array(IssueOutput),
         warnings: z.array(IssueOutput),
       }),
@@ -38,7 +39,7 @@ export function registerProjectGraphStatus(server: McpServer, ctx: ToolContext):
 
       const repoRoot = resolution.repoRoot;
       const file = path.join(repoRoot, PROJECT_GRAPH_PATH);
-      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, conceptCount: 0 };
+      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, projectConceptCount: 0 };
       if (!fs.existsSync(file)) {
         return ok({
           repoRoot,
@@ -63,7 +64,7 @@ export function registerProjectGraphStatus(server: McpServer, ctx: ToolContext):
               validated: data.validated,
               stacks: data.stacks,
               priorityCount: Object.keys(data.priorities).length,
-              conceptCount: data.concepts.length,
+              projectConceptCount: data.concepts.length,
             }
           : empty),
         errors: review.errors,
