@@ -1,12 +1,13 @@
 // Helpers shared by the graph and project-graph tools.
+import fs from 'node:fs';
 import path from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
 import { checkProject, checkShared } from '../graph/check';
-import { loadProjectGraph, loadSharedLayers, PROJECT_GRAPH_PATH } from '../graph/load';
+import { loadProjectGraph, loadSharedLayers, PROJECT_GRAPH_PATH, parseProjectGraph } from '../graph/load';
 import { mergeGraph } from '../graph/merge';
-import type { Issue, MergedGraph, SharedLayer } from '../graph/model';
+import type { Issue, MergedGraph, ProjectLayer, SharedLayer } from '../graph/model';
 import { NAME } from '../graph/schema';
 import { noRepoMessage, resolveProject } from '../project/resolve';
 
@@ -100,7 +101,32 @@ export function graphForTool(
   return { ok: true, value: { graph, repoRoot, projectGraph, warnings } };
 }
 
-/** Path of a file relative to the repo, with forward slashes. */
-export function relativeToRepo(repoRoot: string, file: string): string {
-  return path.relative(repoRoot, file).split(path.sep).join('/');
+/** Errors and warnings of a project graph: schema, references to the shared layers, and pointers. */
+export function reviewProjectGraph(
+  layers: SharedLayer[],
+  text: string,
+  repoRoot: string | null,
+): { project: ProjectLayer | null; errors: Issue[]; warnings: Issue[] } {
+  const parsed = parseProjectGraph(text);
+  if (!parsed.ok) return { project: null, errors: errorsOf(parsed.issues), warnings: [] };
+  const issues = checkProject(layers, parsed.data);
+  if (repoRoot) {
+    parsed.data.data.concepts.forEach((c, i) => {
+      c.pointers.forEach((p, j) => {
+        if (!fs.existsSync(path.join(repoRoot, p))) {
+          issues.push({
+            severity: 'warning',
+            file: PROJECT_GRAPH_PATH,
+            at: `concepts.${i}.pointers.${j}`,
+            message: `${p} does not exist in the repo.`,
+          });
+        }
+      });
+    });
+  }
+  return {
+    project: parsed.data,
+    errors: errorsOf(issues),
+    warnings: issues.filter((i) => i.severity === 'warning'),
+  };
 }
