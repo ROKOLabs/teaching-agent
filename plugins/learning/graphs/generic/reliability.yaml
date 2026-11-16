@@ -1,0 +1,30 @@
+# Generic backend graph: reliability. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: reliability.calls.timeouts-and-retries
+    name: Timeouts and retries
+    area: reliability
+    topic: calls
+    summary: Every remote call needs a timeout, and retries need backoff with jitter and a limit, or they make an outage worse.
+    can:
+      - explain: why a call without a timeout can take down the caller when the dependency hangs
+      - predict: what happens to a struggling service when every client retries immediately three times
+      - decide: which failures of a payment provider call are safe to retry
+    stacks: [any]
+    resources:
+      - https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter
+
+  - id: reliability.consistency.dual-write
+    name: The dual-write problem
+    area: reliability
+    topic: consistency
+    summary: Writing to the database and publishing a message as two separate steps can leave them out of sync; the transactional outbox is one fix.
+    prerequisites: [data.transactions.basics, messaging.queues.delivery-guarantees]
+    can:
+      - explain: why publishing an event right after the database commit can still lose the event
+      - predict: what other services see when the process crashes between the commit and the publish
+      - decide: between a transactional outbox and change data capture for publishing order events
+    stacks: [any]
+    resources:
+      - https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html

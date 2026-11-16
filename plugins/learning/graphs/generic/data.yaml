@@ -1,0 +1,103 @@
+# Generic backend graph: data and databases. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: data.modeling.relational-schema
+    name: Relational schema design
+    area: data
+    topic: modeling
+    summary: Tables, primary and foreign keys, and constraints that let the database itself reject invalid data.
+    can:
+      - explain: what a foreign key constraint prevents that application code alone cannot
+      - predict: what happens to orders when a customer row is deleted with and without ON DELETE CASCADE
+      - decide: whether to store an order's line items in a separate table or a JSON column
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/ddl-basics.html
+      - https://www.postgresql.org/docs/current/ddl-constraints.html
+
+  - id: data.modeling.migrations
+    name: Schema migrations
+    area: data
+    topic: modeling
+    summary: Changing a live schema in versioned steps that stay compatible with the code that is running during a deploy.
+    prerequisites: [data.modeling.relational-schema]
+    can:
+      - explain: why renaming a column in one step breaks a rolling deploy
+      - predict: what happens to traffic when a migration adds a NOT NULL column with a default to a large table, or rewrites it
+      - decide: the order of migration and code steps to split one column into two
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/sql-altertable.html
+      - https://www.postgresql.org/docs/current/explicit-locking.html
+
+  - id: data.indexes.basics
+    name: Indexes
+    area: data
+    topic: indexes
+    summary: How a B-tree index speeds up lookups and sorting, what it costs on writes, and how to see whether a query uses it.
+    prerequisites: [data.modeling.relational-schema]
+    can:
+      - explain: why an index on (customer_id, created_at) helps "orders of a customer, newest first" but not "all orders from yesterday"
+      - predict: what EXPLAIN shows for a query that filters on a column wrapped in a function
+      - decide: whether to add an index for a column that is written often and read rarely
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/indexes.html
+      - https://www.postgresql.org/docs/current/using-explain.html
+
+  - id: data.transactions.basics
+    name: Transactions
+    area: data
+    topic: transactions
+    summary: Grouping several statements so they commit together or not at all, and keeping transactions short.
+    prerequisites: [data.modeling.relational-schema]
+    can:
+      - explain: what can go wrong when two related inserts run without a transaction
+      - predict: what happens to locks when a transaction waits for an external HTTP call before it commits
+      - decide: which statements of a checkout flow belong inside one transaction
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/tutorial-transactions.html
+
+  - id: data.transactions.isolation-levels
+    name: Transaction isolation levels
+    area: data
+    topic: transactions
+    summary: How concurrent transactions see each other's changes, and which anomalies each level allows.
+    prerequisites: [data.transactions.basics]
+    can:
+      - explain: why read committed still allows non-repeatable reads
+      - predict: what happens when two requests read a stock count and then both decrement it
+      - decide: how to prevent overselling without making every transaction serializable
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/transaction-iso.html
+      - https://www.postgresql.org/docs/current/explicit-locking.html
+
+  - id: data.access.n-plus-one
+    name: N+1 queries
+    area: data
+    topic: access
+    summary: Loading a list and then running one more query per item, often hidden behind an ORM, and how to load the data in one or two queries.
+    prerequisites: [data.modeling.relational-schema]
+    can:
+      - explain: why a page that is fast with 10 rows becomes slow with 1,000
+      - predict: how many queries an ORM runs to render 50 orders with their customer names when relations load lazily
+      - decide: a join or a second batched query to load the items of many orders
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/tutorial-join.html
+
+  - id: data.access.connection-pooling
+    name: Connection pooling
+    area: data
+    topic: access
+    summary: Reusing a limited set of database connections across requests, and what happens when the pool runs out.
+    can:
+      - explain: why opening a new database connection per request does not scale
+      - predict: what users see when every pooled connection is held by a slow query
+      - decide: the pool size per instance when the service runs 8 instances against a database that allows 100 connections
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/runtime-config-connection.html

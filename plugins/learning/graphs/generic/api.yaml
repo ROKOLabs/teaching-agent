@@ -1,0 +1,73 @@
+# Generic backend graph: API design. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: api.http.methods-and-status
+    name: HTTP methods and status codes
+    area: api
+    topic: http
+    summary: What each HTTP method promises (safe, idempotent, cacheable) and which status code class tells the client what to do next.
+    can:
+      - explain: why GET must not change server state, and what breaks when it does
+      - explain: the difference between a 4xx and a 5xx response from the client's point of view
+      - predict: what a client or proxy does with a 401, a 403, a 409 and a 503
+    stacks: [any]
+    resources:
+      - https://www.rfc-editor.org/rfc/rfc9110.html
+      - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
+
+  - id: api.http.idempotency
+    name: Idempotent requests and idempotency keys
+    area: api
+    topic: http
+    summary: Making a repeated request have the same effect as one request, so clients and proxies can retry safely.
+    prerequisites: [api.http.methods-and-status]
+    can:
+      - explain: why PUT and DELETE are idempotent but POST is not
+      - predict: what happens when a client retries a POST that created an order but timed out before the response
+      - decide: how to store and expire idempotency keys for a payment endpoint
+    stacks: [any]
+    resources:
+      - https://www.rfc-editor.org/rfc/rfc9110.html
+      - https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/
+
+  - id: api.design.pagination
+    name: Pagination
+    area: api
+    topic: design
+    summary: Returning large collections in pages, with offset or cursor (keyset) pagination, and what each costs.
+    prerequisites: [data.indexes.basics]
+    can:
+      - explain: why OFFSET gets slower on deep pages
+      - predict: what a client sees with offset pagination when rows are inserted between two page requests
+      - decide: which pagination style to use for an infinite-scroll feed sorted by creation time
+    stacks: [any]
+    resources:
+      - https://www.postgresql.org/docs/current/queries-limit.html
+      - https://www.postgresql.org/docs/current/functions-comparisons.html
+
+  - id: api.design.input-validation
+    name: Input validation at the boundary
+    area: api
+    topic: design
+    summary: Checking every request's shape, types and limits where it enters the service, before any business logic runs.
+    can:
+      - explain: why validation in the frontend does not replace validation on the server
+      - predict: what happens when an endpoint accepts an unbounded array or string
+      - decide: where validation belongs between the request handler, the service and the database constraints
+    stacks: [any]
+    resources:
+      - https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html
+
+  - id: api.design.error-responses
+    name: Error responses
+    area: api
+    topic: design
+    summary: A consistent, machine-readable error format that gives clients enough to react without leaking internals.
+    prerequisites: [api.http.methods-and-status]
+    can:
+      - explain: what belongs in an error body and what must stay in the server logs
+      - decide: how to report several validation errors from one request
+    stacks: [any]
+    resources:
+      - https://www.rfc-editor.org/rfc/rfc9457.html

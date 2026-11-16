@@ -1,0 +1,32 @@
+# Node stack layer: Node-specific additions to generic concepts. Draft until the Node stack
+# lead validates it.
+status: draft
+validated: { by: null, date: null }
+extends:
+  - id: data.access.connection-pooling
+    can:
+      - predict: what happens when a request checks out a client with pool.connect() and an error skips client.release()
+    resources:
+      - https://node-postgres.com/features/pooling
+    notes: Create one pg.Pool per process at startup. Use pool.query() for single statements; when you check out a client, release it in a finally block.
+
+  - id: data.transactions.basics
+    can:
+      - explain: why BEGIN, the statements and COMMIT must run on the same checked-out client and not through pool.query()
+    resources:
+      - https://node-postgres.com/features/transactions
+    notes: With node-postgres, check out one client, run BEGIN, the statements and COMMIT or ROLLBACK on it, then release it.
+
+  - id: security.injection.sql-injection
+    can:
+      - predict: what node-postgres sends to the database for query('SELECT * FROM users WHERE id = $1', [input])
+    resources:
+      - https://node-postgres.com/features/queries
+    notes: Pass values as the parameter array ($1, $2, ...). Template strings build SQL text and are not parameters.
+
+  - id: reliability.calls.timeouts-and-retries
+    can:
+      - explain: what AbortSignal.timeout() does to a fetch() call that takes too long
+    resources:
+      - https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static
+    notes: Node's built-in fetch() has no overall timeout by default. Pass signal AbortSignal.timeout(ms) on every outgoing call.

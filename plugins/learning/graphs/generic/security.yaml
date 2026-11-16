@@ -1,0 +1,45 @@
+# Generic backend graph: security. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: security.auth.authn-vs-authz
+    name: Authentication and authorization
+    area: security
+    topic: auth
+    summary: Authentication proves who the caller is; authorization decides what that caller may do, on every request and every object.
+    can:
+      - explain: why a valid login token does not mean the caller may read any order by id
+      - predict: what an attacker can do when an endpoint checks the role but not the owner of the resource
+      - decide: where object-level authorization checks belong in a layered service
+    stacks: [any]
+    resources:
+      - https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+      - https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+
+  - id: security.auth.sessions-and-tokens
+    name: Sessions and tokens
+    area: security
+    topic: auth
+    summary: Server-side sessions with cookies versus self-contained bearer tokens such as JWTs, and how each is stored, sent, expired and revoked.
+    prerequisites: [security.auth.authn-vs-authz]
+    can:
+      - explain: why a JWT cannot be revoked before it expires without extra server state
+      - predict: what happens to a stolen session cookie that lacks HttpOnly and Secure
+      - decide: session cookies or JWTs for a browser-only web app with one backend
+    stacks: [any]
+    resources:
+      - https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
+      - https://www.rfc-editor.org/rfc/rfc7519.html
+
+  - id: security.injection.sql-injection
+    name: SQL injection
+    area: security
+    topic: injection
+    summary: How user input built into SQL text can change the query, and why parameterized queries stop it.
+    can:
+      - explain: why escaping quotes by hand is not a reliable defense
+      - predict: what a query built with string concatenation does with the input "1 OR 1=1"
+      - explain: which parts of a query, such as table names or sort columns, cannot be parameters and need an allow-list
+    stacks: [any]
+    resources:
+      - https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html

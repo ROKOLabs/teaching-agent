@@ -1,0 +1,31 @@
+# Generic backend graph: messaging. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: messaging.queues.basics
+    name: Message queues
+    area: messaging
+    topic: queues
+    summary: Producers send messages to a broker and consumers process them later, which decouples services and absorbs load peaks.
+    can:
+      - explain: why sending an email from a queue consumer is better than sending it inside the HTTP request
+      - predict: what happens to messages when the consumer is down for an hour
+      - decide: whether a new notification feature needs a queue or a direct call
+    stacks: [any]
+    resources:
+      - https://www.rabbitmq.com/tutorials/amqp-concepts
+
+  - id: messaging.queues.delivery-guarantees
+    name: Delivery guarantees
+    area: messaging
+    topic: queues
+    summary: At-most-once versus at-least-once delivery, acknowledgements, and why consumers must handle duplicates.
+    prerequisites: [messaging.queues.basics]
+    can:
+      - explain: why exactly-once delivery is not something a consumer can rely on
+      - predict: what happens when a consumer crashes after charging a card but before it acknowledges the message
+      - decide: how to make a consumer that sends invoices safe to run twice on the same message
+    stacks: [any]
+    resources:
+      - https://www.rabbitmq.com/docs/confirms
+      - https://kafka.apache.org/documentation/#semantics

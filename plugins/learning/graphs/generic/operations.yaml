@@ -1,0 +1,31 @@
+# Generic backend graph: performance and observability. Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: performance.caching.cache-invalidation
+    name: Caching and invalidation
+    area: performance
+    topic: caching
+    summary: Keeping copies of data closer to the reader, and deciding when a copy is stale, through expiry or explicit invalidation.
+    can:
+      - explain: the trade-off between a short and a long time-to-live for a product price
+      - predict: what users see when the cache is updated before the database write fails
+      - decide: what to cache, and for how long, for a product page that changes a few times a day
+    stacks: [any]
+    resources:
+      - https://www.rfc-editor.org/rfc/rfc9111.html
+      - https://redis.io/docs/latest/commands/expire/
+
+  - id: observability.logging.structured-logs
+    name: Structured logs and correlation
+    area: observability
+    topic: logging
+    summary: Logging events as fields instead of free text, with a request or trace id, so one request can be followed across services.
+    can:
+      - explain: why a request id in every log line matters when many requests run at the same time
+      - predict: what goes wrong when a service logs full request bodies
+      - decide: which fields every log line of a request handler should carry
+    stacks: [any]
+    resources:
+      - https://opentelemetry.io/docs/concepts/signals/logs/
+      - https://www.w3.org/TR/trace-context/

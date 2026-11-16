@@ -1,0 +1,59 @@
+# Node stack layer: runtime concepts. Draft until the Node stack lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: node.event-loop.blocking-work
+    name: Blocking the event loop
+    area: node
+    topic: event-loop
+    summary: One Node process runs JavaScript on one thread, so CPU-heavy or synchronous work delays every other request in that process.
+    can:
+      - explain: why a slow JSON.parse of a large body raises latency for unrelated requests
+      - predict: what happens to health checks while a request runs a synchronous loop for two seconds
+      - decide: when to move work to a worker thread, a queue or another service
+    stacks: [node]
+    resources:
+      - https://nodejs.org/learn/asynchronous-work/dont-block-the-event-loop
+      - https://nodejs.org/api/worker_threads.html
+
+  - id: node.async.error-handling
+    name: Errors in async code
+    area: node
+    topic: async
+    summary: How errors travel through promises and async functions, and what Node does with a rejection that nothing handles.
+    can:
+      - explain: why an error thrown inside a callback passed to setTimeout escapes a surrounding try/catch
+      - predict: what Node does by default with an unhandled promise rejection
+      - explain: how an async route handler error reaches, or misses, the framework's error handler
+    stacks: [node]
+    resources:
+      - https://nodejs.org/api/process.html
+      - https://expressjs.com/en/guide/error-handling/
+
+  - id: node.streams.backpressure
+    name: Streams and backpressure
+    area: node
+    topic: streams
+    summary: Processing data in chunks, and slowing the producer down when the consumer cannot keep up, so memory stays bounded.
+    can:
+      - explain: what the return value of writable.write() tells the producer
+      - predict: what happens to memory when a large export reads rows faster than the HTTP response can send them
+      - decide: when to stream a response instead of building it in memory
+    stacks: [node]
+    resources:
+      - https://nodejs.org/learn/modules/backpressuring-in-streams
+      - https://nodejs.org/api/stream.html
+
+  - id: node.process.graceful-shutdown
+    name: Graceful shutdown
+    area: node
+    topic: process
+    summary: On SIGTERM, stop taking new work, let running requests finish, close the database pool, then exit.
+    can:
+      - explain: why process.exit() on SIGTERM can drop requests that are in flight
+      - predict: what happens during a deploy when the server ignores SIGTERM
+      - decide: the order of shutdown steps for a service with an HTTP server, a queue consumer and a pg pool
+    stacks: [node]
+    resources:
+      - https://nodejs.org/api/process.html
+      - https://nodejs.org/api/http.html
