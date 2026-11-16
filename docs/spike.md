@@ -66,8 +66,10 @@ through the tool `whereami`. Each case ran `claude -p` with `--plugin-dir spike/
 
 Other observations:
 
-- **One server process per session.** 2 concurrent sessions had different server pids, and each
-  server's parent was its own `claude` process. The server exits when stdin closes at session end.
+- **One server process per `claude` process.** 2 concurrent sessions had different server pids,
+  and each server's parent was its own `claude` process. The server exits when stdin closes, which
+  happens when the process exits. One server can serve several session ids, because of `/clear` and
+  `/resume` (§2.3).
 - **Protocol.** Claude Code first sends `server/discover`, which is the 2026-07-28 "modern" era.
   When the server answers `-32601`, it falls back to `initialize` with `protocolVersion: "2025-11-25"`.
   It declares `roots: { listChanged: true }` and answers `roots/list`. Seen on both 2.1.296 and 2.1.322.
@@ -119,8 +121,10 @@ stayed in place from 2026-11-11 to 2026-11-16, so it also logged the user's norm
   `mcp.json`), Cursor started a second server, `plugin-learning-probe-probe`, from
   `~/.claude/plugins/cache/teaching-spike/learning-probe/0.0.2/`. In that server
   `${CLAUDE_PLUGIN_ROOT}` was expanded in `args` and `env`, `${CLAUDE_PLUGIN_DATA}` stayed a
-  literal string, and neither variable was in the process env. The plugin's Claude Code hooks did
-  **not** run in Cursor. We did not check skills.
+  literal string, and neither variable was in the process env. We did **not observe** the plugin's
+  Claude Code hooks running in Cursor. However, 1 Claude-hook `Stop` record carried `CURSOR_`
+  variables, and nobody inspected it before the logs were deleted. So this point is unverified:
+  re-check it in M9. We did not check skills.
 - **The model calls tools through dynamic lookup.** The agent called `GetDynamicTools` for both
   servers, then `CallDynamicTool` on `user-learning-probe`. We did not observe a call with the
   `projectRoot` argument: the second prompt of the checklist is not in the transcript.
@@ -133,8 +137,13 @@ stayed in place from 2026-11-11 to 2026-11-16, so it also logged the user's norm
     `{role, message:{content:[…]}}` per line, which is different from Claude Code's.
   - Hook processes get `CURSOR_PROJECT_DIR` **and** `CLAUDE_PROJECT_DIR`, both set to the
     workspace. Their cwd is `~/.cursor`, and Cursor runs them through PowerShell.
-  - **`sessionEnd` never fired**: not when a new chat started, and not when the chat was closed.
-    1 `sessionStart` and 1 `stop` were logged.
+  - **The lifecycle hooks were unreliable in this small test (2 chats).**
+    - `sessionEnd` never fired, not when a new chat started and not when the chat was closed.
+    - The chat that produced the `stop` (`dd2e…`) had **no** `sessionStart`.
+    - The chat with a `sessionStart` (`3d1c…`) had no `stop`.
+    - In total, 1 `sessionStart` and 1 `stop` were logged.
+    - So in Cursor, the first `stop` is the only event that dependably comes with a transcript.
+      Repeat this with more chats in M9.
 
 ### 1.4 Decision (agreed in the M0 grilling session, confirmed by the results)
 
@@ -172,7 +181,9 @@ the same project, which is what we want.
   **1.5 s**, and "timeouts set on plugin-provided hooks don't raise the budget" [CC-hooks,
   "SessionEnd"]. Only the user can raise it, in user settings or with
   `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS`. Appending a line to a queue file fits easily.
-- Transcript path: `~/.claude/projects/<cwd with non-alphanumerics replaced by '->/<session-id>.jsonl`.
+- Transcript path: `~/.claude/projects/<project>/<session-id>.jsonl`. Here `<project>` is the
+  launch directory with every non-alphanumeric character replaced by `-`, for example
+  `C--Users-mxrya-work-teaching-agent`.
   The docs say the format is internal and may change [CC-sessions].
 
 ### 2.2 Exits that skip SessionEnd (Verified, Windows)
@@ -184,6 +195,12 @@ the same project, which is what we want.
 | Interactive exits | See §2.3 |
 
 ### 2.3 Interactive exits (Verified, Windows, Claude Code 2.1.325 CLI)
+
+The user ran a checklist by hand. The logs show the reasons and the order, but not the keys
+pressed. For example, `/exit` and Ctrl-C both log `prompt_input_exit`, and step 1 was done as
+exit, then resume, then `/clear`. So each action below is **matched to its reason by order and
+timing (inferred)**. The `/clear` and `/resume` rows are certain, because their reasons are unique.
+Interactive exits were not tested on macOS: `run-macos.sh` does not cover them.
 
 | Action | Hooks seen |
 | --- | --- |
@@ -335,7 +352,7 @@ These are proposals only. design.md and CLAUDE.md are unchanged until they are a
 | C8 | CLAUDE.md "the official MCP TypeScript SDK" | The SDK split into v1 (`@modelcontextprotocol/sdk`, maintenance only) and v2 (`@modelcontextprotocol/server`, stable since 2026-07-27, 2026-07-28 spec). Claude Code already tries the 2026-07-28 `server/discover` first. | M1 decision. I recommend v2 with dual-era stdio serving (`serveStdio`). Verify against its README in M1. |
 | C9 | Private marketplace distribution (design.md §8 M0.4) | Install fails on a default setup, and so do updates, with only a warning. | The pilot setup docs must include `gh auth login` and `gh auth setup-git`, or an SSH key. They should also tell developers to run `claude plugin marketplace update` or turn on auto-update. |
 | C10 | design.md implies the harness acts only on pilot projects; constraint 3 forbids project-scope config in the repo | A user-scope plugin runs in **every** Claude Code session (CLI and Desktop) and in Cursor, across all repos, including client repos. Project-scope install would write `.claude/settings.json` into the repo. | Add an explicit **per-project opt-in**. Hooks and tools do nothing (exit 0, no files written) unless `~/.roko-learning/projects/<project-id>/` exists. That folder is created only when the developer runs `onboard` or `project-graph` in that repo. Add this as a rule in design.md §4. |
-| C11 | design.md §5 "Other agents use the same MCP server directly"; M9 setup docs for Cursor | Cursor already loads our Claude Code plugin's MCP server when the plugin is installed. A second entry in `mcp.json` would create a duplicate server. Cursor does not substitute `${CLAUDE_PLUGIN_DATA}` and does not run our Claude Code hooks. | M9: decide on **one** Cursor path. Option A: the plugin import alone, which needs `projectRoot` from the agent. Option B: a user-level `mcp.json` entry with `ROKO_LEARNING_PROJECT_DIR=${workspaceFolder}`, plus Cursor hooks for capture. Test in M9 whether Cursor expands `${workspaceFolder}` inside an imported plugin's `.mcp.json`. |
+| C11 | design.md §5 "Other agents use the same MCP server directly"; M9 setup docs for Cursor | Cursor already loads our Claude Code plugin's MCP server when the plugin is installed. A second entry in `mcp.json` would create a duplicate server. Cursor does not substitute `${CLAUDE_PLUGIN_DATA}`. We did not observe it running our Claude Code hooks, but that is unverified (§1.3). | M9: decide on **one** Cursor path. Option A: the plugin import alone, which needs `projectRoot` from the agent. Option B: a user-level `mcp.json` entry with `ROKO_LEARNING_PROJECT_DIR=${workspaceFolder}`, plus Cursor hooks for capture. Test in M9 whether Cursor expands `${workspaceFolder}` inside an imported plugin's `.mcp.json`. |
 | C12 | design.md §5 `moments_record` "for the current session" | The server process outlives session ids (`/clear`, `/resume`), and Cursor runs one server per window. | `moments_record` takes `sessionId` as an argument. The capture skill passes `${CLAUDE_SESSION_ID}`, and the server never infers it. |
 
 ## 8. Cleanup log
@@ -360,6 +377,9 @@ Checked against copies taken before the spike:
 
 ## 9. Open items
 
-- Run `bash spike/run-macos.sh > m0-macos.txt 2>&1` on a Mac and add the results to §4 and §1.1.
+- On a Mac, run `git clone -b spike/marketplace https://github.com/ROKOLabs/teaching-agent.git`,
+  then `bash spike/run-macos.sh > m0-macos.txt 2>&1`, and add the results to §4 and §1.1. As of
+  this commit, `main` is not pushed. The `spike/marketplace` branch has `spike/` but not this file.
+  The script needs a signed-in `claude` CLI and the `gh` credential helper (see §4).
 - Codex: verify by experiment if Codex is ever installed.
 - Chorus daemon: verify whether a plugin can load in daemon sessions, together with the Chorus team.
