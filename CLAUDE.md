@@ -40,7 +40,9 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
 
 ## Tech choices
 
-- TypeScript, Node (current LTS), the official MCP TypeScript SDK, `zod`, `yaml`.
+- TypeScript, Node (current LTS), the official MCP TypeScript SDK, `zod`, `yaml`. The SDK has
+  two lines, v1 (`@modelcontextprotocol/sdk`) and v2 (`@modelcontextprotocol/server`); M1
+  chooses one (see `docs/spike.md`, C8).
 - `esbuild` bundles the server and a small CLI into single files in `plugins/learning/dist/`.
 - `vitest` for tests.
 - **`plugins/learning/dist/` is committed.** Plugins install by copying the repo, with no
@@ -59,8 +61,9 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
   in one config file (`server/src/model/config.ts`).
 - When a decision in `docs/design.md` turns out to be wrong or impossible, stop and say so.
   Propose the change; don't silently diverge.
-- Small commits, one concern each. Bump the version in both `marketplace.json` and
-  `plugin.json` for every release.
+- Small commits, one concern each. Bump `version` in `plugin.json` for every release, and keep
+  `version` out of `marketplace.json`: `plugin.json` wins, and setting both makes
+  `claude plugin validate` warn.
 
 ## Local testing
 
