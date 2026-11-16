@@ -6,23 +6,35 @@ Source of truth for the pilot implementation. Summarizes the "Teaching Mode" pro
 ## 1. How it works
 
 ```
-Work session ──► session-end hook ──► pending sessions ──► learning session ──► personal graph
- (capture skill:   (records the        (queue, local)       (consolidates         (level and
-  moments + tips)   transcript path)                         transcripts into      confidence per
-                                                             handoffs, teaches,    concept)
-                                                             records evidence)
+Work session ──► session hooks ──► pending sessions ──► learning session ──► personal graph
+ (capture skill:   (record session   (queue, local)       (consolidates         (level and
+  moments + tips)   id and                                 transcripts into      confidence per
+                    transcript path)                       handoffs, teaches,    concept)
+                                                           records evidence)
         ▲                                                                                 │
         └──────────────── personal graph decides what to explain and ask ◄───────────────┘
 Shared graphs (generic, stack, project) ground every lesson.
 ```
 
 - **Work session.** The capture skill records learning moments via MCP tools and shows
-  one-line tips only at stable points (agreed decisions, verified steps).
-- **Session end.** A hook runs the bundled CLI. It only appends the session id and transcript
-  path to a pending queue. No model calls at session end.
+  one-line tips only at stable points (agreed decisions, verified steps). A SessionStart hook
+  injects a short reminder to use the capture skill.
+- **Session hooks.** Hooks run the bundled CLI and make no model calls.
+  - At **SessionStart** the CLI appends the session id and transcript path to the pending
+    queue. Cursor's `sessionStart` has no transcript path, so for Cursor the CLI appends the
+    entry at the first `stop` event instead.
+  - At **SessionEnd** the CLI marks the entry as ended.
+  - Entries are deduplicated by session id, because `/clear` and `/resume` start new or repeated ids.
+  - SessionEnd does not fire when the agent process is killed, and Cursor's `sessionEnd` did not
+    fire in M0. So `learn` does not wait for SessionEnd: it treats a queued session as ready once
+    its transcript has not changed for a quiet period (set in config). It skips entries whose
+    transcript file was never created (sessions with no messages).
 - **Learning session.** Started by the developer when it suits them. It first consolidates
   pending transcripts into handoffs (dropping notes later fixes invalidated, turning agent
-  fixes into lessons), then teaches, then records evidence.
+  fixes into lessons), then teaches, then records evidence. A transcript can be gone (Claude Code
+  deletes transcripts after 30 days by default, and Cursor's transcript path can be `null`). In
+  that case `learn` uses the session's recorded moments only and warns the developer that the
+  lesson is based on less context.
 
 ## 2. Work items and design state
 
@@ -143,19 +155,42 @@ length or hedging.
     personal-graph.json                  # levels, confidence, discovered concepts
     evidence.jsonl                       # append-only evidence log
     moments/<session-id>.jsonl           # raw moments from work sessions
-    pending-sessions.jsonl               # from the session-end hook
+    pending-sessions.jsonl               # from the session hooks
     handoffs/<handoff-id>.json           # consolidated, ready to teach
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
   progress/<project-id>.html             # generated progress view
 ```
 
 `<project-id>`: derived from the git remote URL (normalized, hashed) or, without a remote,
-from the repo root path. Files are human-readable so a developer can inspect or delete them.
+from the repo root path. Because of this, every worktree of a repo maps to the same project.
+Files are human-readable so a developer can inspect or delete them.
+
+**Per-project opt-in.** A user-scope plugin runs in every session of the agent, in every repo,
+including client repos the pilot does not cover. So the harness is active in a project only
+when `~/.roko-learning/projects/<project-id>/` exists. Without that folder, hooks exit 0 without
+writing anything, and tools that read or write personal data return a short "not enabled for
+this project" result. Only the `onboard` and `project-graph` skills create the folder, when the
+developer runs them in that repo.
 
 ## 5. MCP server
 
-Stdio transport. Tools take explicit inputs validated with `zod`. Every tool that needs the
-project resolves it via the project-context mechanism chosen in M0.
+Stdio transport. Tools take explicit inputs validated with `zod`.
+
+**Project context.** M0 found no automatic signal that works across agents. In Claude Code the
+server's cwd, `CLAUDE_PROJECT_DIR` and the MCP roots all give the directory where the session
+started, not the git root. Cursor starts the server in the home directory, with one server per
+window. MCP roots are deprecated. So every tool in the table below accepts an optional
+`projectRoot`, and the skills tell the agent to pass its working directory. The server
+resolves the project in this order:
+
+1. The `projectRoot` argument.
+2. `ROKO_LEARNING_PROJECT_DIR`, then `CLAUDE_PROJECT_DIR`.
+3. The MCP root, only when the client sent exactly one root and it is a valid `file://` URI.
+4. The server's cwd.
+
+For each candidate, the server walks up to the nearest `.git` (a directory, or a file in a
+worktree) and uses the first candidate that is inside a repo. If none is, the tool returns an
+error that tells the agent to pass `projectRoot`.
 
 | Tool | Purpose |
 | --- | --- |
@@ -166,7 +201,7 @@ project resolves it via the project-context mechanism chosen in M0.
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
 | `profile_add_discovered` | Add a concept discovered during a task |
-| `moments_record` | Record a learning moment (see below) for the current session |
+| `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `handoffs_pending` | List pending sessions and unprocessed handoffs |
 | `handoffs_save` | Save a consolidated handoff |
 | `handoffs_mark_done` | Mark a handoff processed |
@@ -186,10 +221,23 @@ A **learning moment**:
 }
 ```
 
+`moments_record` takes `sessionId` as an argument because one server process outlives session
+ids (`/clear` and `/resume` in Claude Code, and one server per window in Cursor). The capture
+skill passes `${CLAUDE_SESSION_ID}`. The server never infers the session.
+
 **MCP prompts** mirror each skill's instructions so Cursor and Codex users get the same flows.
+A client that cannot pass `projectRoot` (or set `ROKO_LEARNING_PROJECT_DIR`) is not supported.
+
+**Cursor.** Cursor already loads our MCP server when the Claude Code plugin is installed, so a
+second entry in Cursor's `mcp.json` would start a duplicate server. M9 picks one path:
+
+- **A. Plugin import only.** No extra setup. The agent must pass `projectRoot`. Cursor does not
+  substitute `${CLAUDE_PLUGIN_DATA}`, which the harness does not use anyway.
+- **B. A user-level `mcp.json` entry** with `ROKO_LEARNING_PROJECT_DIR=${workspaceFolder}`, plus
+  Cursor hooks for the session queue. The plugin's MCP server must then not also load in Cursor.
 
 A small **CLI** (`dist/cli.js`) shares code with the server. It's used by hooks, for example
-`session-ended`, which reads hook input from stdin.
+`session-started` and `session-ended`, which read hook input from stdin.
 
 ## 6. Plugin components
 
@@ -200,8 +248,24 @@ A small **CLI** (`dist/cli.js`) shares code with the server. It's used by hooks,
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
 | Skill (command) | `progress` | Generate and open the local progress page |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
-| Hook | session end | `node ${CLAUDE_PLUGIN_ROOT}/dist/cli.js session-ended` |
-| MCP server | `learning` | `node ${CLAUDE_PLUGIN_ROOT}/dist/server.js` |
+| Hook | SessionStart | `cli.js session-started`: queue the session, inject the capture reminder through `additionalContext` |
+| Hook | SessionEnd | `cli.js session-ended`: mark the queued session as ended |
+| MCP server | `learning` | `dist/server.js` |
+
+Hook and MCP commands use **exec form**, so paths with spaces work and `claude plugin validate`
+does not warn:
+
+```json
+{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "session-ended"] }
+```
+
+Claude Code gives SessionEnd hooks 1.5 s in total, and a plugin cannot raise that limit. Hooks
+measured about 35 ms in M0. Keep every hook well under 100 ms.
+
+**Install.** The marketplace is a private GitHub repo. On a default setup, `claude plugin
+marketplace add` and updates fail (updates fail with only a warning). The pilot setup docs must
+tell developers to run `gh auth login` and `gh auth setup-git`, or to set up an SSH key for
+GitHub, and to run `claude plugin marketplace update` or turn on marketplace auto-update.
 
 **Onboarding:** start at mid-level concepts in required topics; a good answer goes deeper; a
 wrong answer or "I don't know" marks a gap, checks one prerequisite, and stops the branch.
@@ -222,7 +286,9 @@ Recommend official docs for the project's versions and project-graph pointers. O
 
 ## 8. Milestones
 
-**M0 Spike: verify assumptions.** Write findings to `docs/spike.md`.
+**M0 Spike: verify assumptions.** Done. Findings are in `docs/spike.md`, and the changes it
+proposed are applied in this document. Open items (a macOS run, Codex, Chorus daemon sessions)
+are listed in its §9.
 1. How does a stdio MCP server started by a Claude Code plugin learn the current project?
    (Working directory, MCP roots, an environment variable?) Same question for Cursor and Codex.
 2. Which hook event fires at session end, does its input include the transcript path, and how
@@ -233,7 +299,10 @@ Recommend official docs for the project's versions and project-graph pointers. O
 
 **M1 Scaffold.** Marketplace and plugin manifests, TypeScript server with one `ping` tool,
 esbuild bundle into `dist/`, vitest, lint, CI check for stale `dist/`. Verify with
-`claude --plugin-dir ./plugins/learning`.
+`claude --plugin-dir ./plugins/learning`. Choose the MCP TypeScript SDK line: v1
+(`@modelcontextprotocol/sdk`, maintenance only) or v2 (`@modelcontextprotocol/server`, which
+serves both the legacy `initialize` handshake and the 2026-07-28 protocol over stdio). The spike
+recommends v2. Verify against its README before using it.
 
 **M2 Graph.** Zod schemas, YAML loaders, merge of the four layers, `graph_*` and
 `project_graph_*` tools. A small seed generic graph (~20 concepts) and a Node stack layer,
@@ -246,13 +315,17 @@ thorough tests, `evidence_record`, `profile_*` tools.
 
 **M5 Onboarding skill.**
 
-**M6 Capture.** `capture` skill, `moments_record`, session-end hook and CLI.
+**M6 Capture.** `capture` skill, `moments_record`, SessionStart and SessionEnd hooks and CLI,
+per-project opt-in check. Measure how often the capture skill runs with and without the
+SessionStart reminder.
 
 **M7 Learning session.** Transcript consolidation into handoffs, the `learn` skill, feedback.
 
 **M8 Progress page.** Static HTML generated locally from the personal graph.
 
-**M9 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex.
+**M9 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex. Pick
+one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside an imported
+plugin's `.mcp.json`, and whether it runs the plugin's hooks.
 
 ## 9. Out of scope for v1
 
