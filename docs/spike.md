@@ -338,14 +338,14 @@ Other notes:
 
 ## 7. Contradictions with design.md and CLAUDE.md, and proposed changes
 
-These are proposals only. design.md and CLAUDE.md are unchanged until they are approved.
+All 12 changes were approved on 2026-11-16 and applied to design.md and CLAUDE.md.
 
 | # | Where | What the spike found | Proposed change |
 | --- | --- | --- | --- |
 | C1 | design.md §5 "resolves it via the project-context mechanism chosen in M0" | No automatic signal works across agents. In Claude Code the signals give the launch dir, not the git root. Roots are deprecated. | Specify the `projectRoot` argument plus the fallback chain in §1.4. Add `projectRoot` to every project-scoped tool in the §5 table. |
 | C2 | design.md §1 and §6: "A hook runs the bundled CLI… only appends the session id and transcript path" at session end | SessionEnd does not fire on a hard kill. Cursor's `sessionEnd` did not fire at all in our test. SessionStart already has `transcript_path` in Claude Code. `/clear` and `/resume` create new or repeated ids. | Append the queue entry at **SessionStart** (in Cursor, at the first `stop`, because its `sessionStart` has no transcript path). Mark it ended at SessionEnd. Deduplicate by session id. `learn` treats every queued session as pending once its transcript has not changed for some minutes, and skips entries without a transcript. All hooks stay well under 100 ms. |
 | C3 | design.md §6 hook command `node ${CLAUDE_PLUGIN_ROOT}/dist/cli.js session-ended` | That is shell form with the variable unquoted. It breaks on paths with spaces, and `claude plugin validate` warns about it. | Use exec form: `"command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "session-ended"]`. Do the same in `.mcp.json`. |
-| C4 | CLAUDE.md "Bump the version in both `marketplace.json` and `plugin.json`" | The docs say to set `version` in one place only. `plugin.json` wins, and validate warns if both are set. A set version pins users until the next bump. | Set `version` only in `plugin.json` and bump it on every release (grilling decision Q13). Fix CLAUDE.md in M1. |
+| C4 | CLAUDE.md "Bump the version in both `marketplace.json` and `plugin.json`" | The docs say to set `version` in one place only. `plugin.json` wins, and validate warns if both are set. A set version pins users until the next bump. | Set `version` only in `plugin.json` and bump it on every release (grilling decision Q13). Fix CLAUDE.md. |
 | C5 | design.md §1 "Learning session… consolidates pending transcripts" | Transcripts can be deleted after 30 days, and Cursor's can be `null`. | `learn` falls back to recorded moments and warns (Q12). Write this down in §1. |
 | C6 | design.md §6 `capture` "Skill (auto)" | Auto-invocation works for a clear trigger. `capture` must run throughout a session. | Keep the skill. Add a `SessionStart` hook that injects a short capture reminder through `additionalContext`. Measure both in M6. |
 | C7 | design.md §5 "MCP prompts mirror each skill's instructions" for Cursor and Codex | Not contradicted. However, Codex inside Chorus daemon sessions disables plugins, and roots are deprecated. | Keep the plan. Note that a client which cannot pass `projectRoot` cannot be supported. |
