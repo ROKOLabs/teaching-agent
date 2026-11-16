@@ -5,7 +5,10 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: pilot scaffold (M1). The plugin has one `ping` tool so far.
+Status: knowledge graph (M2). The plugin has read-only tools for the backend knowledge graph
+(`graph_list_concepts`, `graph_get_concept`) and for a project's graph (`project_graph_status`,
+`project_graph_validate`). The seed graph in `plugins/learning/graphs/` is a draft until a
+backend lead validates it. A test project is in `fixtures/orders-service/`.
 
 ## Install (pilot developers)
 
