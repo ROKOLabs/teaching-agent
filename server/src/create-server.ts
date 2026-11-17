@@ -9,6 +9,7 @@ import { registerProfileProgress } from './tools/profile-progress';
 import { registerProjectEnable } from './tools/project-enable';
 import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
+import { registerProjectScan } from './tools/project-scan';
 import { PLUGIN_VERSION } from './version';
 
 // Builds a fresh server with every tool registered. It must have no side effects: a 2026-era
@@ -21,6 +22,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerGraphGetConcept(server, ctx);
   registerProjectGraphStatus(server, ctx);
   registerProjectGraphValidate(server, ctx);
+  registerProjectScan(server, ctx);
   registerProjectEnable(server, ctx);
   registerEvidenceRecord(server, ctx);
   registerProfileProgress(server, ctx);
