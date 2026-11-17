@@ -30339,7 +30339,7 @@ function registerProjectGraphValidate(server, ctx) {
 }
 
 // server/src/version.ts
-var PLUGIN_VERSION = "0.2.0";
+var PLUGIN_VERSION = "0.3.0";
 
 // server/src/create-server.ts
 function createServer(options = {}) {

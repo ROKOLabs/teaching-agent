@@ -5,10 +5,11 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: knowledge graph (M2). The plugin has read-only tools for the backend knowledge graph
-(`graph_list_concepts`, `graph_get_concept`) and for a project's graph (`project_graph_status`,
-`project_graph_validate`). The seed graph in `plugins/learning/graphs/` is a draft until a
-backend lead validates it. A test project is in `fixtures/orders-service/`.
+Status: knowledge graph (M2, plus the dotnet layer). The plugin has read-only tools for the
+backend knowledge graph (`graph_list_concepts`, `graph_get_concept`) and for a project's graph
+(`project_graph_status`, `project_graph_validate`). The seed graph in `plugins/learning/graphs/`
+has a generic layer and the `node` and `dotnet` stack layers. It is a draft until backend leads
+validate it. Test projects are in `fixtures/`: `orders-service` (Node) and `payments-api` (C#).
 
 ## Install (pilot developers)
 

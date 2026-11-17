@@ -347,6 +347,11 @@ recommends v2. Verify against its README before using it.
 stack layer, clearly marked as draft until a backend lead validates it. A fixture project in
 `fixtures/`.
 
+**M2.1 dotnet layer.** The pilot projects use C#. A draft `dotnet` stack layer (runtime
+concepts and extensions covering Npgsql, Dapper and EF Core), generic document-database
+concepts for MongoDB, and a C# fixture project. Graph tools warn about a requested stack that
+has no layer.
+
 **M3 Personal model.** Evidence log, confidence and level computation as pure functions with
 thorough tests, `evidence_record`, `profile_*` tools. `project_enable` and the project id. The
 personal layer in the graph tools: the `band` filter of `graph_list_concepts` and the personal
