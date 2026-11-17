@@ -30006,10 +30006,14 @@ function loadShared(ctx) {
   }
   return { ok: true, layers };
 }
+function unknownStacks(layers, stacks) {
+  const known = [...new Set(layers.flatMap((l) => l.stack ? [l.stack] : []))].sort();
+  return (stacks ?? []).filter((s) => !known.includes(s)).map((s) => `No stack layer for ${s}. Stack layers: ${known.join(", ") || "none"}.`);
+}
 function graphForTool(ctx, input) {
   const shared = loadShared(ctx);
   if (!shared.ok) return shared;
-  const warnings = [];
+  const warnings = unknownStacks(shared.layers, input.stacks);
   const resolution = resolveProject({ projectRoot: input.projectRoot, env: ctx.env, cwd: ctx.cwd });
   if (!resolution.ok) {
     warnings.push(`${noRepoMessage(resolution.tried)} Answering from the generic and stack layers only.`);

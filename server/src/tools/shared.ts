@@ -61,6 +61,14 @@ export interface ToolGraph {
   warnings: string[];
 }
 
+/** A warning for each requested stack that has no layer, so a typo or a missing layer is visible. */
+function unknownStacks(layers: SharedLayer[], stacks: string[] | undefined): string[] {
+  const known = [...new Set(layers.flatMap((l) => (l.stack ? [l.stack] : [])))].sort();
+  return (stacks ?? [])
+    .filter((s) => !known.includes(s))
+    .map((s) => `No stack layer for ${s}. Stack layers: ${known.join(', ') || 'none'}.`);
+}
+
 /** The merged graph for a tool call. Answers from the shared layers when the project part fails. */
 export function graphForTool(
   ctx: ToolContext,
@@ -68,7 +76,7 @@ export function graphForTool(
 ): { ok: true; value: ToolGraph } | { ok: false; message: string } {
   const shared = loadShared(ctx);
   if (!shared.ok) return shared;
-  const warnings: string[] = [];
+  const warnings = unknownStacks(shared.layers, input.stacks);
   const resolution = resolveProject({ projectRoot: input.projectRoot, env: ctx.env, cwd: ctx.cwd });
   if (!resolution.ok) {
     warnings.push(`${noRepoMessage(resolution.tried)} Answering from the generic and stack layers only.`);
