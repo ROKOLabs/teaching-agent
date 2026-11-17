@@ -5,12 +5,14 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: personal model (M3). The plugin has tools for the backend knowledge graph
-(`graph_list_concepts`, `graph_get_concept`), for a project's graph (`project_graph_status`,
-`project_graph_validate`), and for the developer's own progress (`project_enable`,
-`evidence_record`, `profile_progress`, `profile_add_discovered`). Personal data stays in
-`~/.roko-learning/` on your machine, and only for projects you enable. No skill calls these
-tools yet. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
+Status: project-graph skill (M4). Run `/learning:project-graph` in a project repo to draft its
+`.learning/project-graph.yaml` with the agent; then commit it on a branch and ask a backend
+developer to validate it in the PR. The plugin has tools for the backend knowledge graph
+(`graph_list_concepts`, `graph_get_concept`), for a project's graph (`project_scan`,
+`project_graph_status`, `project_graph_validate`, `project_graph_write`), and for the
+developer's own progress (`project_enable`, `evidence_record`, `profile_progress`,
+`profile_add_discovered`). Personal data stays in `~/.roko-learning/` on your machine, and only
+for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
 `dotnet` stack layers. It is a draft until backend leads validate it. Test projects are in
 `fixtures/`: `orders-service` (Node) and `payments-api` (C#).
 
