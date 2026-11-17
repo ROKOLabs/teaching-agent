@@ -9,6 +9,7 @@ import { registerProfileProgress } from './tools/profile-progress';
 import { registerProjectEnable } from './tools/project-enable';
 import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
+import { registerProjectGraphWrite } from './tools/project-graph-write';
 import { registerProjectScan } from './tools/project-scan';
 import { PLUGIN_VERSION } from './version';
 
@@ -22,6 +23,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerGraphGetConcept(server, ctx);
   registerProjectGraphStatus(server, ctx);
   registerProjectGraphValidate(server, ctx);
+  registerProjectGraphWrite(server, ctx);
   registerProjectScan(server, ctx);
   registerProjectEnable(server, ctx);
   registerEvidenceRecord(server, ctx);

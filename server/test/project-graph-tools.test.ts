@@ -123,4 +123,47 @@ describe.each<Era>(['legacy', 'modern'])('project-graph tools (%s era)', (era) =
       expect(textOf(result)).toMatch(/Pass the draft as content/);
     });
   });
+  describe('project_graph_write', () => {
+    const write = (args: Record<string, unknown>) =>
+      call('project_graph_write', { projectRoot: project.repo, ...args });
+
+    it('creates the file when there is none', async () => {
+      fs.rmSync(path.dirname(graphFile), { recursive: true });
+      const result = await write({ content: original });
+      expect(result.isError, textOf(result)).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({ path: '.learning/project-graph.yaml', created: true });
+      expect(fs.readFileSync(graphFile, 'utf8')).toBe(original);
+      expect(fs.readdirSync(path.dirname(graphFile))).toEqual(['project-graph.yaml']);
+    });
+
+    it('replaces an existing file only with replace: true', async () => {
+      const changed = original.replace('data.indexes.basics: required', 'data.indexes.basics: useful');
+      const refused = await write({ content: changed });
+      expect(refused.isError).toBe(true);
+      expect(textOf(refused)).toMatch(/already exists.*replace: true/);
+      expect(fs.readFileSync(graphFile, 'utf8')).toBe(original);
+      const replaced = await write({ content: changed, replace: true });
+      expect(replaced.structuredContent).toMatchObject({ created: false });
+      expect(fs.readFileSync(graphFile, 'utf8')).toBe(changed);
+    });
+
+    it('refuses a graph with errors', async () => {
+      const broken = original.replace('data.indexes.basics: required', 'data.indexes.nope: required');
+      const result = await write({ content: broken, replace: true });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toMatch(/has errors.*Unknown concept data\.indexes\.nope/);
+      expect(fs.readFileSync(graphFile, 'utf8')).toBe(original);
+    });
+
+    it('refuses a graph marked as validated', async () => {
+      const validated = original.replace(
+        'validated: { by: null, date: null }',
+        'validated: { by: lead, date: 2026-11-01 }',
+      );
+      expect(validated).not.toBe(original);
+      const result = await write({ content: validated, replace: true });
+      expect(result.isError).toBe(true);
+      expect(textOf(result)).toMatch(/set validated to \{ by: null, date: null \}/);
+    });
+  });
 });
