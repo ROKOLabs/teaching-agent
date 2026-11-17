@@ -77,7 +77,12 @@ describe('bundled server over stdio', () => {
     const project = tempProject();
     const client = new Client({ name: 'test', version: '0.0.0' });
     await client.connect(
-      new StdioClientTransport({ command: process.execPath, args: [bundle], env: cleanEnv(), cwd: project.outside }),
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [bundle],
+        env: { ...cleanEnv(), ROKO_LEARNING_HOME: project.dataHome },
+        cwd: project.outside,
+      }),
     );
     try {
       const result = await client.callTool({

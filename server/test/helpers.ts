@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { Client, InMemoryTransport, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { ServerOptions } from '../src/context';
@@ -13,7 +15,11 @@ export interface Connected {
 // Connects an in-process client to a fresh server in the given protocol era.
 // legacy: the 2025 initialize handshake over an in-memory pair (2025-era only, per the SDK docs).
 // modern: 2026-07-28 through createMcpHandler, served in-process via the transport's fetch option.
-export async function connect(era: Era, options: ServerOptions = {}): Promise<Connected> {
+// Tests never use the real data home: a server without one gets a folder that doesn't exist.
+const NO_DATA_HOME = path.join(os.tmpdir(), `learning-test-no-data-home-${process.pid}`);
+
+export async function connect(era: Era, given: ServerOptions = {}): Promise<Connected> {
+  const options: ServerOptions = { dataHome: NO_DATA_HOME, ...given };
   if (era === 'legacy') {
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const server = createServer(options);

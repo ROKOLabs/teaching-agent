@@ -3,6 +3,7 @@ import { type ServerOptions, toolContext } from './context';
 import { registerGraphGetConcept } from './tools/graph-get-concept';
 import { registerGraphListConcepts } from './tools/graph-list-concepts';
 import { registerPing } from './tools/ping';
+import { registerProjectEnable } from './tools/project-enable';
 import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
 import { PLUGIN_VERSION } from './version';
@@ -17,5 +18,6 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerGraphGetConcept(server, ctx);
   registerProjectGraphStatus(server, ctx);
   registerProjectGraphValidate(server, ctx);
+  registerProjectEnable(server, ctx);
   return server;
 }

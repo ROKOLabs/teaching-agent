@@ -9,6 +9,8 @@ import { loadProjectGraph, loadSharedLayers, PROJECT_GRAPH_PATH, parseProjectGra
 import { mergeGraph } from '../graph/merge';
 import type { Issue, MergedGraph, ProjectLayer, SharedLayer } from '../graph/model';
 import { NAME } from '../graph/schema';
+import { isEnabled, projectDirOf } from '../home/data-home';
+import { type ProjectInfo, projectIdOf } from '../project/project-id';
 import { noRepoMessage, resolveProject } from '../project/resolve';
 
 export const projectRootInput = z
@@ -107,6 +109,36 @@ export function graphForTool(
   const graph = mergeGraph({ layers: shared.layers, project: file.data, stacks: input.stacks });
   const projectGraph = projectErrors.length > 0 ? 'has-errors' : 'valid';
   return { ok: true, value: { graph, repoRoot, projectGraph, warnings } };
+}
+
+export const NOT_ENABLED = 'Learning is not enabled for this project. The onboard or project-graph skill enables it.';
+
+export interface ToolProject {
+  repoRoot: string;
+  project: ProjectInfo;
+  /** The project's folder in the data home; it exists only when the project is enabled. */
+  dir: string;
+  enabled: boolean;
+}
+
+/** The repo, project id and data-home folder for a tool call. */
+export function projectForTool(
+  ctx: ToolContext,
+  projectRoot: string | undefined,
+): { ok: true; value: ToolProject } | { ok: false; message: string } {
+  const resolution = resolveProject({ projectRoot, env: ctx.env, cwd: ctx.cwd });
+  if (!resolution.ok) return { ok: false, message: noRepoMessage(resolution.tried) };
+  let project: ProjectInfo;
+  try {
+    project = projectIdOf(resolution.repoRoot);
+  } catch (error) {
+    return { ok: false, message: `Cannot read the git folder of ${resolution.repoRoot}: ${(error as Error).message}` };
+  }
+  const dir = projectDirOf(ctx.dataHome, project.id);
+  return {
+    ok: true,
+    value: { repoRoot: resolution.repoRoot, project, dir, enabled: isEnabled(ctx.dataHome, project.id) },
+  };
 }
 
 /** Errors and warnings of a project graph: schema, references to the shared layers, and pointers. */
