@@ -22,6 +22,17 @@ describe('shipped graphs', () => {
     expect(layers.some((l) => l.kind === 'stack' && l.stack === 'node')).toBe(true);
   });
 
+  it('keep the generic layer stack-neutral', () => {
+    const stackDocs =
+      /^https:\/\/(nodejs\.org|node-postgres\.com|expressjs\.com|www\.npgsql\.org|learn\.microsoft\.com\/[^/]+\/(dotnet|aspnet|ef)\/)/;
+    const generic = layers.filter((l) => l.kind === 'generic').flatMap((l) => l.data.concepts);
+    for (const c of generic)
+      expect(
+        c.resources.filter((r) => stackDocs.test(r)),
+        c.id,
+      ).toEqual([]);
+  });
+
   it('are marked draft until a lead validates them', () => {
     for (const layer of layers) {
       if (layer.data.status === 'validated') expect(layer.data.validated.by, layer.file).not.toBeNull();

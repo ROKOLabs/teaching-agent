@@ -1,0 +1,34 @@
+# Generic backend graph: document databases (MongoDB and similar). Draft until a backend lead
+# validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: data.documents.modeling
+    name: Document modeling
+    area: data
+    topic: documents
+    summary: Choosing between embedding related data in one document and referencing it from another collection, based on how the code reads and updates it.
+    can:
+      - explain: why a document database favours shaping documents around the queries instead of normalizing every relation
+      - predict: what happens to a customer document that embeds every order once the customer has years of orders
+      - decide: whether an order's line items, its customer and its shipment events are embedded or referenced
+    stacks: [any]
+    resources:
+      - https://www.mongodb.com/docs/manual/data-modeling/
+      - https://www.mongodb.com/docs/manual/data-modeling/embedding/
+      - https://www.mongodb.com/docs/manual/data-modeling/referencing/
+
+  - id: data.documents.transactions
+    name: Atomicity in document databases
+    area: data
+    topic: documents
+    summary: A write to one document is atomic. Changing several documents together needs a multi-document transaction, which needs a replica set and costs more.
+    prerequisites: [data.transactions.basics, data.documents.modeling]
+    can:
+      - explain: why embedding data that changes together often removes the need for a transaction
+      - predict: what another reader can see between two separate updates to two documents without a transaction
+      - decide: whether a transfer between two account documents needs a multi-document transaction
+    stacks: [any]
+    resources:
+      - https://www.mongodb.com/docs/manual/core/write-operations-atomicity/
+      - https://www.mongodb.com/docs/manual/core/transactions/
