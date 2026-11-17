@@ -29907,6 +29907,103 @@ function assess(evidence) {
   };
 }
 
+// server/src/model/profile.ts
+function assessAll(records) {
+  const byConcept = /* @__PURE__ */ new Map();
+  for (const r of records) {
+    const list = byConcept.get(r.conceptId);
+    if (list) list.push(r);
+    else byConcept.set(r.conceptId, [r]);
+  }
+  return new Map([...byConcept].map(([id, list]) => [id, assess(list)]));
+}
+var NOT_ASSESSED = assess([]);
+function countBands(bands) {
+  const counts = Object.fromEntries(BANDS.map((b) => [b, 0]));
+  for (const b of bands) counts[b]++;
+  return counts;
+}
+
+// server/src/project/project-id.ts
+import { createHash } from "node:crypto";
+import fs3 from "node:fs";
+import path4 from "node:path";
+function parseGitRemotes(config2) {
+  const remotes = [];
+  let current = null;
+  for (const raw of config2.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("[")) {
+      const match = /^\[remote\s+"([^"]+)"\s*\]$/.exec(line);
+      current = match?.[1] ?? null;
+      continue;
+    }
+    if (current === null) continue;
+    const kv = /^url\s*=\s*(.+)$/i.exec(line);
+    const url2 = kv?.[1]?.trim();
+    if (url2 && !remotes.some((r) => r.name === current)) remotes.push({ name: current, url: url2 });
+  }
+  return remotes;
+}
+function pickRemote(remotes) {
+  return remotes.find((r) => r.name === "origin") ?? remotes[0];
+}
+function normalizeRemoteUrl(url2) {
+  const trimmed = url2.trim();
+  let hostAndPath;
+  const scp = /^(?:[^@/]+@)?([^:/]+):(?!\/)(.+)$/.exec(trimmed);
+  if (!trimmed.includes("://") && scp && !/^[a-zA-Z]:[\\/]/.test(trimmed)) {
+    hostAndPath = `${scp[1]}/${scp[2]}`;
+  } else if (trimmed.includes("://")) {
+    try {
+      const parsed = new URL(trimmed);
+      hostAndPath = parsed.protocol === "file:" ? parsed.pathname : `${parsed.hostname}${parsed.pathname}`;
+    } catch {
+      hostAndPath = trimmed.replace(/^[a-z+]+:\/\/(?:[^@/]*@)?/i, "");
+    }
+  } else {
+    hostAndPath = trimmed;
+  }
+  return hostAndPath.replace(/\\/g, "/").replace(/\/+$/, "").replace(/\.git$/i, "").replace(/^\/+/, "").toLowerCase();
+}
+var hash8 = (text2) => createHash("sha256").update(text2).digest("hex").slice(0, 8);
+function repoNameOf(normalized) {
+  const last = normalized.split("/").filter(Boolean).at(-1) ?? "";
+  const safe = last.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  return safe || "repo";
+}
+function projectIdFromRemote(url2) {
+  const remote = normalizeRemoteUrl(url2);
+  const name2 = repoNameOf(remote);
+  return { id: `${name2}-${hash8(remote)}`, name: name2, remote, source: "remote" };
+}
+function projectIdFromPath(mainRepoPath, platform = process.platform) {
+  let normalized = path4.resolve(mainRepoPath).replace(/\\/g, "/");
+  if (platform === "win32") normalized = normalized.toLowerCase();
+  const name2 = repoNameOf(normalized);
+  return { id: `${name2}-${hash8(normalized)}`, name: name2, remote: null, source: "path" };
+}
+function gitDirsOf(repoRoot) {
+  const dotGit = path4.join(repoRoot, ".git");
+  let gitDir = dotGit;
+  if (fs3.statSync(dotGit).isFile()) {
+    const match = /^gitdir:\s*(.+)$/m.exec(fs3.readFileSync(dotGit, "utf8"));
+    const target = match?.[1]?.trim();
+    if (target) gitDir = path4.resolve(repoRoot, target);
+  }
+  const commonFile = path4.join(gitDir, "commondir");
+  const commonDir = fs3.existsSync(commonFile) ? path4.resolve(gitDir, fs3.readFileSync(commonFile, "utf8").trim()) : gitDir;
+  return { gitDir, commonDir };
+}
+function projectIdOf(repoRoot) {
+  const { commonDir } = gitDirsOf(repoRoot);
+  const configFile = path4.join(commonDir, "config");
+  const remote = fs3.existsSync(configFile) ? pickRemote(parseGitRemotes(fs3.readFileSync(configFile, "utf8"))) : void 0;
+  if (remote) return projectIdFromRemote(remote.url);
+  const mainRepo = path4.basename(commonDir) === ".git" ? path4.dirname(commonDir) : commonDir;
+  return projectIdFromPath(mainRepo);
+}
+
 // server/src/tools/shared.ts
 import fs6 from "node:fs";
 import path7 from "node:path";
@@ -30035,8 +30132,8 @@ function checkProject(layers, project) {
 
 // server/src/graph/load.ts
 var import_yaml = __toESM(require_dist2(), 1);
-import fs3 from "node:fs";
-import path4 from "node:path";
+import fs4 from "node:fs";
+import path5 from "node:path";
 
 // server/src/graph/schema.ts
 var SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
@@ -30126,26 +30223,26 @@ function parseYaml(text2, file, schema) {
   return { ok: true, data: result.data };
 }
 function yamlFiles(dir) {
-  return fs3.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /\.ya?ml$/.test(e.name)).map((e) => e.name).sort();
+  return fs4.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile() && /\.ya?ml$/.test(e.name)).map((e) => e.name).sort();
 }
 function loadSharedLayers(graphsDir) {
   const layers = [];
   const issues = [];
   const load = (kind, relDir, stack) => {
-    for (const name2 of yamlFiles(path4.join(graphsDir, relDir))) {
+    for (const name2 of yamlFiles(path5.join(graphsDir, relDir))) {
       const file = `${relDir}/${name2}`;
-      const parsed = parseYaml(fs3.readFileSync(path4.join(graphsDir, file), "utf8"), file, GraphFile);
+      const parsed = parseYaml(fs4.readFileSync(path5.join(graphsDir, file), "utf8"), file, GraphFile);
       if (parsed.ok) layers.push({ kind, stack, file, data: parsed.data });
       else issues.push(...parsed.issues);
     }
   };
-  if (!fs3.existsSync(path4.join(graphsDir, "generic"))) {
+  if (!fs4.existsSync(path5.join(graphsDir, "generic"))) {
     return { layers, issues: [{ severity: "error", file: "generic", message: `No graph folder at ${graphsDir}.` }] };
   }
   load("generic", "generic");
-  const stacksDir = path4.join(graphsDir, "stacks");
-  if (fs3.existsSync(stacksDir)) {
-    for (const entry of fs3.readdirSync(stacksDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+  const stacksDir = path5.join(graphsDir, "stacks");
+  if (fs4.existsSync(stacksDir)) {
+    for (const entry of fs4.readdirSync(stacksDir, { withFileTypes: true }).filter((e) => e.isDirectory())) {
       load("stack", `stacks/${entry.name}`, entry.name);
     }
   }
@@ -30156,9 +30253,9 @@ function parseProjectGraph(text2, file = PROJECT_GRAPH_PATH) {
   return parsed.ok ? { ok: true, data: { file, data: parsed.data } } : parsed;
 }
 function loadProjectGraph(repoRoot) {
-  const full = path4.join(repoRoot, PROJECT_GRAPH_PATH);
-  if (!fs3.existsSync(full)) return { exists: false, path: full };
-  return { exists: true, path: full, ...parseProjectGraph(fs3.readFileSync(full, "utf8")) };
+  const full = path5.join(repoRoot, PROJECT_GRAPH_PATH);
+  if (!fs4.existsSync(full)) return { exists: false, path: full };
+  return { exists: true, path: full, ...parseProjectGraph(fs4.readFileSync(full, "utf8")) };
 }
 
 // server/src/graph/merge.ts
@@ -30235,86 +30332,6 @@ function mergeGraph({ layers, project, stacks }) {
     }
   }
   return { concepts: [...byId.values()], stacks: selected, stacksFrom };
-}
-
-// server/src/project/project-id.ts
-import { createHash } from "node:crypto";
-import fs4 from "node:fs";
-import path5 from "node:path";
-function parseGitRemotes(config2) {
-  const remotes = [];
-  let current = null;
-  for (const raw of config2.split(/\r?\n/)) {
-    const line = raw.trim();
-    if (line.startsWith("[")) {
-      const match = /^\[remote\s+"([^"]+)"\s*\]$/.exec(line);
-      current = match?.[1] ?? null;
-      continue;
-    }
-    if (current === null) continue;
-    const kv = /^url\s*=\s*(.+)$/i.exec(line);
-    const url2 = kv?.[1]?.trim();
-    if (url2 && !remotes.some((r) => r.name === current)) remotes.push({ name: current, url: url2 });
-  }
-  return remotes;
-}
-function pickRemote(remotes) {
-  return remotes.find((r) => r.name === "origin") ?? remotes[0];
-}
-function normalizeRemoteUrl(url2) {
-  const trimmed = url2.trim();
-  let hostAndPath;
-  const scp = /^(?:[^@/]+@)?([^:/]+):(?!\/)(.+)$/.exec(trimmed);
-  if (!trimmed.includes("://") && scp && !/^[a-zA-Z]:[\\/]/.test(trimmed)) {
-    hostAndPath = `${scp[1]}/${scp[2]}`;
-  } else if (trimmed.includes("://")) {
-    try {
-      const parsed = new URL(trimmed);
-      hostAndPath = parsed.protocol === "file:" ? parsed.pathname : `${parsed.hostname}${parsed.pathname}`;
-    } catch {
-      hostAndPath = trimmed.replace(/^[a-z+]+:\/\/(?:[^@/]*@)?/i, "");
-    }
-  } else {
-    hostAndPath = trimmed;
-  }
-  return hostAndPath.replace(/\\/g, "/").replace(/\/+$/, "").replace(/\.git$/i, "").replace(/^\/+/, "").toLowerCase();
-}
-var hash8 = (text2) => createHash("sha256").update(text2).digest("hex").slice(0, 8);
-function repoNameOf(normalized) {
-  const last = normalized.split("/").filter(Boolean).at(-1) ?? "";
-  const safe = last.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
-  return safe || "repo";
-}
-function projectIdFromRemote(url2) {
-  const remote = normalizeRemoteUrl(url2);
-  const name2 = repoNameOf(remote);
-  return { id: `${name2}-${hash8(remote)}`, name: name2, remote, source: "remote" };
-}
-function projectIdFromPath(mainRepoPath, platform = process.platform) {
-  let normalized = path5.resolve(mainRepoPath).replace(/\\/g, "/");
-  if (platform === "win32") normalized = normalized.toLowerCase();
-  const name2 = repoNameOf(normalized);
-  return { id: `${name2}-${hash8(normalized)}`, name: name2, remote: null, source: "path" };
-}
-function gitDirsOf(repoRoot) {
-  const dotGit = path5.join(repoRoot, ".git");
-  let gitDir = dotGit;
-  if (fs4.statSync(dotGit).isFile()) {
-    const match = /^gitdir:\s*(.+)$/m.exec(fs4.readFileSync(dotGit, "utf8"));
-    const target = match?.[1]?.trim();
-    if (target) gitDir = path5.resolve(repoRoot, target);
-  }
-  const commonFile = path5.join(gitDir, "commondir");
-  const commonDir = fs4.existsSync(commonFile) ? path5.resolve(gitDir, fs4.readFileSync(commonFile, "utf8").trim()) : gitDir;
-  return { gitDir, commonDir };
-}
-function projectIdOf(repoRoot) {
-  const { commonDir } = gitDirsOf(repoRoot);
-  const configFile = path5.join(commonDir, "config");
-  const remote = fs4.existsSync(configFile) ? pickRemote(parseGitRemotes(fs4.readFileSync(configFile, "utf8"))) : void 0;
-  if (remote) return projectIdFromRemote(remote.url);
-  const mainRepo = path5.basename(commonDir) === ".git" ? path5.dirname(commonDir) : commonDir;
-  return projectIdFromPath(mainRepo);
 }
 
 // server/src/project/resolve.ts
@@ -30466,6 +30483,27 @@ function personalForTool(ctx, projectRoot) {
   const { records, skipped } = readEvidence(found.value.dir);
   return { ok: true, value: { ...found.value, records, skipped, graph: graph.graph } };
 }
+function personalLayer(ctx, repoRoot) {
+  const empty = { assessments: /* @__PURE__ */ new Map(), discovered: [], warnings: [] };
+  if (repoRoot === null) return { enabled: false, projectId: null, ...empty };
+  let projectId;
+  try {
+    projectId = projectIdOf(repoRoot).id;
+  } catch (error2) {
+    return { enabled: false, projectId: null, ...empty, warnings: [`No project id: ${error2.message}`] };
+  }
+  if (!isEnabled(ctx.dataHome, projectId)) return { enabled: false, projectId, ...empty };
+  const dir = projectDirOf(ctx.dataHome, projectId);
+  const { records, skipped } = readEvidence(dir);
+  const graph = readPersonalGraph(dir);
+  return {
+    enabled: true,
+    projectId,
+    assessments: assessAll(records),
+    discovered: graph.ok ? graph.graph.discovered : [],
+    warnings: [...skippedWarning(skipped), ...graph.ok ? [] : [graph.message]]
+  };
+}
 function similarIds(known, id) {
   const parts = id.split(".");
   const last = parts.at(-1) ?? id;
@@ -30546,7 +30584,7 @@ var ConceptDetail = object({
   area: string2(),
   topic: string2().nullable(),
   summary: string2(),
-  layer: _enum(["generic", "stack", "project"]),
+  layer: _enum(["generic", "stack", "project", "personal"]),
   source: string2(),
   draft: boolean2(),
   priority: Priority.nullable(),
@@ -30563,7 +30601,7 @@ function registerGraphGetConcept(server, ctx) {
   server.registerTool(
     "graph_get_concept",
     {
-      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. Works before the project is enabled.',
+      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. In an enabled project, personal gives what the developer knows of it: confidence, band, level and the level of the next check. Also takes discovered.<name> ids. Works before the project is enabled.',
       inputSchema: object({
         id: string2().min(1).describe("Concept id, for example data.transactions.basics or project.outbox."),
         projectRoot: projectRootInput,
@@ -30572,49 +30610,76 @@ function registerGraphGetConcept(server, ctx) {
       outputSchema: object({
         repoRoot: string2().nullable(),
         projectGraph: ProjectGraphState,
+        enabled: boolean2(),
         warnings: array(string2()),
-        concept: ConceptDetail
+        concept: ConceptDetail,
+        /** Null when the project is not enabled. */
+        personal: AssessmentOutput.nullable()
       })
     },
     async ({ id, projectRoot, stacks }) => {
       const loaded = graphForTool(ctx, { projectRoot, stacks });
       if (!loaded.ok) return fail(loaded.message);
-      const { graph, repoRoot, projectGraph, warnings } = loaded.value;
+      const { graph, repoRoot, projectGraph } = loaded.value;
+      const personal = personalLayer(ctx, repoRoot);
+      const warnings = [...loaded.value.warnings, ...personal.warnings];
       const byId = new Map(graph.concepts.map((c) => [c.id, c]));
-      const concept = byId.get(id);
-      if (!concept) {
-        const last = id.split(".").at(-1) ?? id;
-        const similar = graph.concepts.filter((c) => c.id.includes(last)).map((c) => c.id);
-        const hint = similar.length > 0 ? ` Similar ids: ${similar.slice(0, 5).join(", ")}.` : "";
-        return fail(
-          `Unknown concept id ${id} for stacks [${graph.stacks.join(", ")}].${hint} Use graph_list_concepts.`
-        );
-      }
       const ref = (other) => ({ id: other, name: byId.get(other)?.name ?? "(not in the selected layers)" });
-      return ok({
-        repoRoot,
-        projectGraph,
-        warnings,
-        concept: {
-          id: concept.id,
-          name: concept.name,
-          area: concept.area,
-          topic: concept.topic,
-          summary: concept.summary,
-          layer: concept.layer,
-          source: concept.source,
-          draft: concept.draft,
-          priority: concept.priority,
-          domain: concept.domain,
-          stacks: concept.stacks,
-          prerequisites: concept.prerequisites.map(ref),
-          usedBy: graph.concepts.filter((c) => c.prerequisites.includes(id)).map((c) => ref(c.id)),
-          can: concept.can,
-          resources: concept.resources,
-          stackNotes: concept.stackNotes,
-          pointers: concept.pointers
-        }
-      });
+      const personalState = personal.enabled ? personal.assessments.get(id) ?? NOT_ASSESSED : null;
+      const header = { repoRoot, projectGraph, enabled: personal.enabled, warnings, personal: personalState };
+      const concept = byId.get(id);
+      if (concept) {
+        return ok({
+          ...header,
+          concept: {
+            id: concept.id,
+            name: concept.name,
+            area: concept.area,
+            topic: concept.topic,
+            summary: concept.summary,
+            layer: concept.layer,
+            source: concept.source,
+            draft: concept.draft,
+            priority: concept.priority,
+            domain: concept.domain,
+            stacks: concept.stacks,
+            prerequisites: concept.prerequisites.map(ref),
+            usedBy: graph.concepts.filter((c) => c.prerequisites.includes(id)).map((c) => ref(c.id)),
+            can: concept.can,
+            resources: concept.resources,
+            stackNotes: concept.stackNotes,
+            pointers: concept.pointers
+          }
+        });
+      }
+      const discovered = personal.discovered.find((d) => d.id === id);
+      if (discovered) {
+        return ok({
+          ...header,
+          concept: {
+            id: discovered.id,
+            name: discovered.name,
+            area: "discovered",
+            topic: null,
+            summary: discovered.summary ?? "",
+            layer: "personal",
+            source: PERSONAL_GRAPH_FILE,
+            draft: false,
+            priority: null,
+            domain: false,
+            stacks: [],
+            prerequisites: discovered.relatedTo.map(ref),
+            usedBy: [],
+            can: [],
+            resources: [],
+            stackNotes: [],
+            pointers: []
+          }
+        });
+      }
+      const similar = similarIds([...byId.keys(), ...personal.discovered.map((d) => d.id)], id);
+      const hint = similar.length > 0 ? ` Similar ids: ${similar.join(", ")}.` : "";
+      return fail(`Unknown concept id ${id} for stacks [${graph.stacks.join(", ")}].${hint} Use graph_list_concepts.`);
     }
   );
 }
@@ -30625,26 +30690,32 @@ var ConceptRow = object({
   name: string2(),
   area: string2(),
   topic: string2().nullable(),
-  layer: _enum(["generic", "stack", "project"]),
+  layer: _enum(["generic", "stack", "project", "personal"]),
   priority: Priority.nullable(),
   draft: boolean2(),
-  summary: string2()
+  summary: string2(),
+  /** Null when the project is not enabled. */
+  band: BandOutput.nullable(),
+  confidence: number2().nullable()
 });
 function registerGraphListConcepts(server, ctx) {
   server.registerTool(
     "graph_list_concepts",
     {
-      description: "List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, and the project graph of the repo at projectRoot. Filter by area, topic or the project's priority. Concepts with draft: true are not validated by a lead yet. Works before the project is enabled.",
+      description: "List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, the project graph of the repo at projectRoot, and, in an enabled project, the concepts the developer discovered (layer personal) with the developer's band and confidence for each concept. Filter by area, topic, the project's priority, or band. Concepts with draft: true are not validated by a lead yet. Works before the project is enabled.",
       inputSchema: object({
         projectRoot: projectRootInput,
-        area: string2().regex(NAME).optional().describe('Only concepts of this area, for example "data" or "project".'),
+        area: string2().regex(NAME).optional().describe('Only concepts of this area, for example "data", "project" or "discovered".'),
         topic: string2().regex(NAME).optional().describe('Only concepts of this topic, for example "transactions".'),
         priority: Priority.optional().describe("Only concepts with this priority in the project graph."),
+        band: BandOutput.optional().describe("Only concepts in this band of the developer's personal graph."),
         stacks: stacksInput
       }),
       outputSchema: object({
         repoRoot: string2().nullable(),
         projectGraph: ProjectGraphState,
+        enabled: boolean2(),
+        projectId: string2().nullable(),
         stacks: array(string2()),
         stacksFrom: _enum(["argument", "project-graph", "all-layers"]),
         warnings: array(string2()),
@@ -30652,23 +30723,52 @@ function registerGraphListConcepts(server, ctx) {
         concepts: array(ConceptRow)
       })
     },
-    async ({ projectRoot, area, topic, priority, stacks }) => {
+    async ({ projectRoot, area, topic, priority, band, stacks }) => {
       const loaded = graphForTool(ctx, { projectRoot, stacks });
       if (!loaded.ok) return fail(loaded.message);
-      const { graph, repoRoot, projectGraph, warnings } = loaded.value;
-      const concepts = graph.concepts.filter((c) => (area === void 0 || c.area === area) && (topic === void 0 || c.topic === topic)).filter((c) => priority === void 0 || c.priority === priority).map(({ id, name: name2, area: area2, topic: topic2, layer, priority: priority2, draft, summary }) => ({
-        id,
-        name: name2,
-        area: area2,
-        topic: topic2,
-        layer,
-        priority: priority2,
-        draft,
-        summary
-      }));
+      const { graph, repoRoot, projectGraph } = loaded.value;
+      const personal = personalLayer(ctx, repoRoot);
+      const warnings = [...loaded.value.warnings, ...personal.warnings];
+      if (band !== void 0 && !personal.enabled) {
+        warnings.push("The band filter was ignored, because learning is not enabled for this project.");
+      }
+      const personalOf = (id) => {
+        if (!personal.enabled) return { band: null, confidence: null };
+        const a = personal.assessments.get(id) ?? NOT_ASSESSED;
+        return { band: a.band, confidence: a.confidence };
+      };
+      const rows = [
+        ...graph.concepts.map(({ id, name: name2, area: area2, topic: topic2, layer, priority: priority2, draft, summary }) => ({
+          id,
+          name: name2,
+          area: area2,
+          topic: topic2,
+          layer,
+          priority: priority2,
+          draft,
+          summary,
+          ...personalOf(id)
+        })),
+        ...personal.discovered.map((d) => ({
+          id: d.id,
+          name: d.name,
+          area: "discovered",
+          topic: null,
+          layer: "personal",
+          priority: null,
+          draft: false,
+          summary: d.summary ?? "",
+          ...personalOf(d.id)
+        }))
+      ];
+      const concepts = rows.filter(
+        (c) => (area === void 0 || c.area === area) && (topic === void 0 || c.topic === topic) && (priority === void 0 || c.priority === priority) && (band === void 0 || !personal.enabled || c.band === band)
+      );
       return ok({
         repoRoot,
         projectGraph,
+        enabled: personal.enabled,
+        projectId: personal.projectId,
         stacks: graph.stacks,
         stacksFrom: graph.stacksFrom,
         warnings,
@@ -30760,23 +30860,6 @@ function registerProfileAddDiscovered(server, ctx) {
       return ok({ projectId: project.id, created: !existing, concept, warnings });
     }
   );
-}
-
-// server/src/model/profile.ts
-function assessAll(records) {
-  const byConcept = /* @__PURE__ */ new Map();
-  for (const r of records) {
-    const list = byConcept.get(r.conceptId);
-    if (list) list.push(r);
-    else byConcept.set(r.conceptId, [r]);
-  }
-  return new Map([...byConcept].map(([id, list]) => [id, assess(list)]));
-}
-var NOT_ASSESSED = assess([]);
-function countBands(bands) {
-  const counts = Object.fromEntries(BANDS.map((b) => [b, 0]));
-  for (const b of bands) counts[b]++;
-  return counts;
 }
 
 // server/src/tools/profile-progress.ts

@@ -166,4 +166,32 @@ describe.each<Era>(['legacy', 'modern'])('personal tools (%s era)', (era) => {
     expect(out.evidenceCount).toBe(3);
     expect(out.warnings).toContain('1 line(s) of evidence.jsonl could not be read and were skipped.');
   });
+  it('adds band and confidence to graph_list_concepts, with a band filter', async () => {
+    const out = await okCall('graph_list_concepts', { band: 'introduced' });
+    expect(out).toMatchObject({ enabled: true, projectId: expect.stringMatching(/^payments-api-[0-9a-f]{8}$/) });
+    expect(out.concepts.map((c: { id: string }) => c.id).sort()).toEqual([
+      'discovered.npgsql-copy-import',
+      'dotnet.async.cancellation',
+    ]);
+    const all = await okCall('graph_list_concepts', { area: 'dotnet' });
+    expect(all.concepts.find((c: { id: string }) => c.id === 'dotnet.di.service-lifetimes')).toMatchObject({
+      band: 'not-assessed',
+      confidence: 0,
+    });
+    const discovered = await okCall('graph_list_concepts', { area: 'discovered' });
+    expect(discovered.concepts).toEqual([
+      expect.objectContaining({ id: 'discovered.npgsql-copy-import', layer: 'personal', band: 'introduced' }),
+    ]);
+  });
+
+  it('adds personal state to graph_get_concept, also for a discovered concept', async () => {
+    const out = await okCall('graph_get_concept', { id: 'dotnet.async.cancellation' });
+    expect(out).toMatchObject({ enabled: true, personal: { confidence: 16, band: 'introduced', nextCheckLevel: 2 } });
+    const discovered = await okCall('graph_get_concept', { id: 'discovered.npgsql-copy-import' });
+    expect(discovered.concept).toMatchObject({ layer: 'personal', area: 'discovered', source: 'personal-graph.json' });
+    expect(discovered.concept.prerequisites).toEqual([
+      { id: 'data.access.connection-pooling', name: 'Connection pooling' },
+      { id: 'nope.nope.nope', name: '(not in the selected layers)' },
+    ]);
+  });
 });

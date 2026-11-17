@@ -71,6 +71,16 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     expect(out.warnings).toEqual([expect.stringMatching(/^No stack layer for csharp\. Stack layers: .*node/)]);
   });
 
+  it('has no personal layer before the project is enabled, and ignores the band filter', async () => {
+    const out = await list({ projectRoot: project.repo, band: 'gap' });
+    expect(out).toMatchObject({ enabled: false, projectId: expect.stringMatching(/^orders-service-/) });
+    expect(out.concepts.length).toBeGreaterThan(0);
+    expect(out.concepts.every((c) => (c as Row & { band: unknown }).band === null)).toBe(true);
+    expect(out.warnings).toEqual([expect.stringMatching(/band filter was ignored/)]);
+    const one = await call('graph_get_concept', { id: 'data.indexes.basics', projectRoot: project.repo });
+    expect(one.structuredContent).toMatchObject({ enabled: false, personal: null });
+  });
+
   it('answers from the shared layers, with a warning, when no repo is found', async () => {
     const out = await list({});
     expect(out).toMatchObject({ repoRoot: null, projectGraph: 'no-repo', stacksFrom: 'all-layers' });

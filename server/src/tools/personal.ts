@@ -1,9 +1,12 @@
 // Helpers for the tools that read or write a developer's personal data.
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
-import { type PersonalGraph, readEvidence, readPersonalGraph } from '../home/personal-store';
-import { BANDS } from '../model/confidence';
+import { isEnabled, projectDirOf } from '../home/data-home';
+import { type DiscoveredConcept, type PersonalGraph, readEvidence, readPersonalGraph } from '../home/personal-store';
+import { type Assessment, BANDS } from '../model/confidence';
 import type { EvidenceRecord } from '../model/evidence';
+import { assessAll } from '../model/profile';
+import { projectIdOf } from '../project/project-id';
 import { NOT_ENABLED, projectForTool, type ToolProject } from './shared';
 
 export interface Personal extends ToolProject {
@@ -25,6 +28,37 @@ export function personalForTool(
   if (!graph.ok) return graph;
   const { records, skipped } = readEvidence(found.value.dir);
   return { ok: true, value: { ...found.value, records, skipped, graph: graph.graph } };
+}
+
+export interface PersonalLayer {
+  enabled: boolean;
+  projectId: string | null;
+  assessments: Map<string, Assessment>;
+  discovered: DiscoveredConcept[];
+  warnings: string[];
+}
+
+/** The personal layer for the graph tools. Empty, with enabled false, when the project is not enabled. */
+export function personalLayer(ctx: ToolContext, repoRoot: string | null): PersonalLayer {
+  const empty = { assessments: new Map<string, Assessment>(), discovered: [], warnings: [] };
+  if (repoRoot === null) return { enabled: false, projectId: null, ...empty };
+  let projectId: string;
+  try {
+    projectId = projectIdOf(repoRoot).id;
+  } catch (error) {
+    return { enabled: false, projectId: null, ...empty, warnings: [`No project id: ${(error as Error).message}`] };
+  }
+  if (!isEnabled(ctx.dataHome, projectId)) return { enabled: false, projectId, ...empty };
+  const dir = projectDirOf(ctx.dataHome, projectId);
+  const { records, skipped } = readEvidence(dir);
+  const graph = readPersonalGraph(dir);
+  return {
+    enabled: true,
+    projectId,
+    assessments: assessAll(records),
+    discovered: graph.ok ? graph.graph.discovered : [],
+    warnings: [...skippedWarning(skipped), ...(graph.ok ? [] : [graph.message])],
+  };
 }
 
 /** Up to 5 known ids with the same parent (area.topic) as an unknown one, or with its last segment. */
