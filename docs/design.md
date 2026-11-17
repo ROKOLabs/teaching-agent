@@ -137,6 +137,14 @@ project concept is `required` by default, or `optional` when it has `domain: tru
 `priority` field on the concept overrides both.
 When a PR changes the architecture, the agent proposes a project-graph update.
 
+**The `project-graph` skill** drafts this file. It aims for 8–12 required concepts, so
+onboarding stays near 30 minutes; the rest are `useful`, plus up to 6 project concepts. Large
+repos are not read whole: the `project_scan` tool returns a bounded summary (stack signals,
+the most-used packages, folders, docs, migrations, compose services), and the agent reads only
+the files it points to. The skill writes the file only through `project_graph_write` (§5).
+Any change to a validated graph resets `validated` to `{by: null, date: null}`, so a backend
+developer validates it again.
+
 ### 3.3 Personal graph: levels and confidence
 
 | Level | Checked by | Shows |
@@ -259,7 +267,7 @@ including client repos the pilot does not cover. So the harness is active in a p
 when `~/.roko-learning/projects/<project-id>/` exists. Without that folder:
 
 - Hooks exit 0, write no files, and inject no context.
-- `graph_*`, `project_graph_*` and `project_enable` work as usual, because the `project-graph`
+- `graph_*`, `project_graph_*`, `project_scan` and `project_enable` work as usual, because the `project-graph`
   skill runs before the project is enabled.
 - All other tools return a short "not enabled for this project" tool error. The graph tools
   return `enabled: false` and no personal state, and ignore the `band` filter with a warning.
@@ -297,6 +305,8 @@ error that tells the agent to pass `projectRoot`.
 | `graph_get_concept` | One concept: summary, prerequisites, `can` statements, pointers, personal state |
 | `project_graph_status` | Does a project graph exist, is it validated, schema errors |
 | `project_graph_validate` | Validate a draft project graph against the schema |
+| `project_scan` | Read-only, bounded summary of a repo for drafting its project graph |
+| `project_graph_write` | Write `.learning/project-graph.yaml`, only when it validates; the only code that writes into a project repo |
 | `project_enable` | Opt the project in: create its folder in the data home (§4) |
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
@@ -419,7 +429,7 @@ thorough tests, `evidence_record`, `profile_*` tools. `project_enable` and the p
 personal layer in the graph tools: the `band` filter of `graph_list_concepts` and the personal
 state in `graph_get_concept`.
 
-**M4 Project-graph skill.** Repo scan → draft `.learning/project-graph.yaml` → validation tool.
+**M4 Project-graph skill.** `project_scan` → draft `.learning/project-graph.yaml` with the developer → `project_graph_validate` → `project_graph_write` → `project_enable`.
 
 **M5 Onboarding skill.**
 
