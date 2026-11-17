@@ -1,8 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { type ServerOptions, toolContext } from './context';
+import { registerEvidenceRecord } from './tools/evidence-record';
 import { registerGraphGetConcept } from './tools/graph-get-concept';
 import { registerGraphListConcepts } from './tools/graph-list-concepts';
 import { registerPing } from './tools/ping';
+import { registerProfileAddDiscovered } from './tools/profile-add-discovered';
+import { registerProfileProgress } from './tools/profile-progress';
 import { registerProjectEnable } from './tools/project-enable';
 import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
@@ -19,5 +22,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerProjectGraphStatus(server, ctx);
   registerProjectGraphValidate(server, ctx);
   registerProjectEnable(server, ctx);
+  registerEvidenceRecord(server, ctx);
+  registerProfileProgress(server, ctx);
+  registerProfileAddDiscovered(server, ctx);
   return server;
 }
