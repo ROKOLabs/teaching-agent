@@ -1,4 +1,4 @@
-// The fixture project's graph must stay valid against the shipped graphs.
+// The fixture projects' graphs must stay valid against the shipped graphs.
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,9 +6,9 @@ import { checkProject } from '../src/graph/check';
 import { loadSharedLayers, PROJECT_GRAPH_PATH, parseProjectGraph } from '../src/graph/load';
 
 const root = path.resolve(import.meta.dirname, '../..');
-const fixture = path.join(root, 'fixtures/orders-service');
 
-describe('fixture orders-service', () => {
+describe.each(['orders-service', 'payments-api'])('fixture %s', (name) => {
+  const fixture = path.join(root, 'fixtures', name);
   const parsed = parseProjectGraph(fs.readFileSync(path.join(fixture, PROJECT_GRAPH_PATH), 'utf8'));
 
   it('has a project graph that only lacks validation', () => {

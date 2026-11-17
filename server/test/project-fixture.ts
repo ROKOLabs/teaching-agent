@@ -1,4 +1,4 @@
-// Copies the fixture project to a temp folder and makes it a repo, so the walk-up to .git stops
+// Copies a fixture project to a temp folder and makes it a repo, so the walk-up to .git stops
 // there and not at this repo's root.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,11 +17,11 @@ export interface TempProject {
   cleanup: () => void;
 }
 
-export function tempProject(): TempProject {
+export function tempProject(name = 'orders-service'): TempProject {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-test-'));
-  const repo = path.join(base, 'orders-service');
+  const repo = path.join(base, name);
   const outside = path.join(base, 'outside');
-  fs.cpSync(path.join(root, 'fixtures/orders-service'), repo, { recursive: true });
+  fs.cpSync(path.join(root, 'fixtures', name), repo, { recursive: true });
   fs.mkdirSync(path.join(repo, '.git'));
   fs.mkdirSync(outside);
   return {

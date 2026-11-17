@@ -124,3 +124,62 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     }
   });
 });
+
+describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)', (era) => {
+  let project: TempProject;
+  let conn: Connected;
+
+  beforeAll(async () => {
+    project = tempProject('payments-api');
+    conn = await connect(era, project.options);
+  });
+  afterAll(async () => {
+    await conn.close();
+    project.cleanup();
+  });
+
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await conn.client.callTool({ name, arguments: { projectRoot: project.repo, ...args } });
+    expect(result.isError, textOf(result)).toBeFalsy();
+    return result.structuredContent as Record<string, unknown>;
+  };
+
+  it('applies the dotnet layer named by the project graph', async () => {
+    const out = (await call('graph_list_concepts', {})) as { concepts: Row[]; [k: string]: unknown };
+    expect(out).toMatchObject({ projectGraph: 'valid', stacks: ['dotnet'], stacksFrom: 'project-graph', warnings: [] });
+    expect(out.concepts).toHaveLength(23 + 6 + 2);
+    expect(out.concepts.some((c) => c.area === 'node')).toBe(false);
+  });
+
+  it('lists the required concepts', async () => {
+    const out = (await call('graph_list_concepts', { priority: 'required' })) as { concepts: Row[] };
+    expect(out.concepts.map((c) => c.id).sort()).toEqual([
+      'api.http.idempotency',
+      'data.access.connection-pooling',
+      'data.transactions.basics',
+      'dotnet.async.cancellation',
+      'dotnet.hosting.background-services',
+      'project.idempotency-keys',
+      'security.injection.sql-injection',
+    ]);
+  });
+
+  it('gets a dotnet concept and a generic concept with its dotnet note', async () => {
+    const worker = (
+      (await call('graph_get_concept', { id: 'dotnet.hosting.background-services' })) as {
+        concept: Record<string, unknown>;
+      }
+    ).concept;
+    expect(worker).toMatchObject({ layer: 'stack', area: 'dotnet', priority: 'required', draft: true });
+    expect((worker.prerequisites as Array<{ id: string }>).map((p) => p.id)).toEqual([
+      'dotnet.di.service-lifetimes',
+      'dotnet.async.cancellation',
+    ]);
+    const pooling = (
+      (await call('graph_get_concept', { id: 'data.access.connection-pooling' })) as {
+        concept: Record<string, unknown>;
+      }
+    ).concept;
+    expect(pooling.stackNotes).toEqual([expect.objectContaining({ stack: 'dotnet' })]);
+  });
+});

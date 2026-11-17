@@ -1,0 +1,23 @@
+project: payments-api
+stacks: [dotnet]
+validated: { by: null, date: null }
+priorities:
+  data.transactions.basics: required
+  data.access.connection-pooling: required
+  security.injection.sql-injection: required
+  api.http.idempotency: required
+  dotnet.async.cancellation: required
+  dotnet.hosting.background-services: required
+  reliability.calls.timeouts-and-retries: useful
+  data.indexes.basics: useful
+concepts:
+  - id: project.idempotency-keys
+    name: Our idempotency keys
+    summary: A payment and its idempotency key are inserted in one transaction, so a retried request returns the first payment instead of charging twice.
+    buildsOn: [api.http.idempotency, data.transactions.basics]
+    pointers: [src/Payments/PaymentService.cs, docs/adr/0003-idempotency-keys.md]
+  - id: project.payment-states
+    name: Payment states
+    summary: A payment moves from authorized to captured to settled, or to refunded or failed.
+    pointers: [db/migrations/001_init.sql]
+    domain: true
