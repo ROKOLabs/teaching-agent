@@ -1,0 +1,77 @@
+# .NET stack layer: .NET-specific additions to generic concepts. The notes cover raw Npgsql,
+# Dapper and EF Core where they differ. Draft until the .NET stack lead validates it.
+status: draft
+validated: { by: null, date: null }
+extends:
+  - id: data.access.connection-pooling
+    can:
+      - predict: what happens to the Npgsql pool when code opens an NpgsqlConnection and an exception skips Dispose
+    resources:
+      - https://www.npgsql.org/doc/basic-usage.html
+      - https://www.npgsql.org/doc/connection-string-parameters.html
+      - https://learn.microsoft.com/en-us/ef/core/performance/advanced-performance-topics
+    notes: Npgsql pools connections per connection string, and Open() takes one from the pool. Create one NpgsqlDataSource at startup, open a connection as late as possible and dispose it with await using. Dapper runs on the same connections and pool. EF Core opens and returns connections itself; AddDbContextPool also reuses DbContext instances.
+
+  - id: data.transactions.basics
+    can:
+      - explain: why every command in a transaction must use the same NpgsqlConnection that started it
+    resources:
+      - https://www.npgsql.org/doc/basic-usage.html
+      - https://learn.microsoft.com/en-us/ef/core/saving/transactions
+      - https://github.com/DapperLib/Dapper
+    notes: With Npgsql, call BeginTransactionAsync on one open connection and run every command on that connection. With Dapper, also pass transaction to each Execute or Query call. In EF Core one SaveChanges call is already one transaction; use Database.BeginTransactionAsync only to group several SaveChanges calls or raw SQL.
+
+  - id: security.injection.sql-injection
+    can:
+      - predict: whether EF Core sends a parameter or plain text for FromSql($"... WHERE id = {id}") and for FromSqlRaw("... WHERE id = " + id)
+    resources:
+      - https://www.npgsql.org/doc/basic-usage.html
+      - https://learn.microsoft.com/en-us/ef/core/querying/sql-queries
+      - https://github.com/DapperLib/Dapper
+    notes: With Npgsql, add values as parameters (NpgsqlParameter or $1 placeholders). With Dapper, pass an object such as new { id } and write @id in the SQL. In EF Core, FromSql and SqlQuery with an interpolated string send parameters; FromSqlRaw with string concatenation does not.
+
+  - id: data.access.n-plus-one
+    can:
+      - predict: how many queries EF Core sends when a loop over 50 orders reads order.Customer with lazy loading turned on
+    resources:
+      - https://learn.microsoft.com/en-us/ef/core/querying/related-data/eager
+      - https://learn.microsoft.com/en-us/ef/core/querying/related-data/lazy
+    notes: In EF Core, load related data in the same query with Include or a Select projection, and watch for lazy loading inside loops. With Npgsql or Dapper, the same problem appears as a query inside a foreach; load the rows in one query with WHERE id = ANY(@ids) or a join.
+
+  - id: reliability.calls.timeouts-and-retries
+    can:
+      - explain: what the default HttpClient.Timeout of 100 seconds means for a request that calls a slow partner API
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.timeout
+      - https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience
+    notes: Set HttpClient.Timeout to what the caller can wait, and pass the request's CancellationToken. Microsoft.Extensions.Http.Resilience adds timeouts, retries with backoff and a circuit breaker to clients from IHttpClientFactory (AddStandardResilienceHandler).
+
+  - id: api.design.error-responses
+    can:
+      - explain: what AddProblemDetails and UseExceptionHandler return to the client for an unhandled exception
+    resources:
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling
+      - https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors
+    notes: ASP.NET Core can return errors as ProblemDetails (RFC 9457, which replaced RFC 7807). Register AddProblemDetails and UseExceptionHandler so unhandled exceptions become a 500 ProblemDetails without a stack trace in production.
+
+  - id: api.design.input-validation
+    can:
+      - predict: what a controller with [ApiController] returns when a required property is missing from the JSON body
+    resources:
+      - https://learn.microsoft.com/en-us/aspnet/core/mvc/models/validation
+    notes: With [ApiController], invalid model state returns a 400 ValidationProblemDetails before the action runs. Data annotations such as [Required] and [Range] declare the rules; checks that need the database still belong in the service.
+
+  - id: observability.logging.structured-logs
+    can:
+      - explain: why logger.LogInformation("Order {OrderId} paid", id) is better than an interpolated string
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/logging
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/logger-message-generator
+    notes: ILogger message templates keep OrderId as a field that the log store can search. String interpolation turns it into plain text. NLog and Serilog read the same templates.
+
+  - id: data.documents.transactions
+    can:
+      - explain: why the C# driver's transaction code passes the session to every collection call
+    resources:
+      - https://www.mongodb.com/docs/drivers/csharp/current/crud/transactions/
+    notes: In the MongoDB C# driver, start a session with StartSessionAsync and run the writes in session.WithTransactionAsync, passing the session to each call. The callback can run more than once on a transient error, so keep side effects such as HTTP calls out of it.

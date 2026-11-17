@@ -15,11 +15,11 @@ describe('shipped graphs', () => {
     expect(checkShared(layers)).toEqual([]);
   });
 
-  it('have about 20 generic concepts and a node stack layer', () => {
+  it('have about 20 generic concepts and the node and dotnet stack layers', () => {
     const generic = layers.filter((l) => l.kind === 'generic').flatMap((l) => l.data.concepts);
     expect(generic.length).toBeGreaterThanOrEqual(18);
     expect(generic.length).toBeLessThanOrEqual(25);
-    expect(layers.some((l) => l.kind === 'stack' && l.stack === 'node')).toBe(true);
+    expect([...new Set(layers.map((l) => l.stack).filter(Boolean))].sort()).toEqual(['dotnet', 'node']);
   });
 
   it('keep the generic layer stack-neutral', () => {
@@ -40,10 +40,11 @@ describe('shipped graphs', () => {
     }
   });
 
-  it('apply every node extension to its generic concept', () => {
-    const merged = mergeGraph({ layers, stacks: ['node'] });
-    const withNotes = merged.concepts.filter((c) => c.stackNotes.some((n) => n.stack === 'node'));
-    const extensions = layers.filter((l) => l.stack === 'node').flatMap((l) => l.data.extends);
+  it.each(['node', 'dotnet'])('apply every %s extension to its generic concept', (stack) => {
+    const merged = mergeGraph({ layers, stacks: [stack] });
+    const withNotes = merged.concepts.filter((c) => c.stackNotes.some((n) => n.stack === stack));
+    const extensions = layers.filter((l) => l.stack === stack).flatMap((l) => l.data.extends);
+    expect(extensions.length).toBeGreaterThan(0);
     expect(withNotes.map((c) => c.id).sort()).toEqual(extensions.map((e) => e.id).sort());
   });
 });

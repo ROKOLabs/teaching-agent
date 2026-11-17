@@ -75,7 +75,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     const out = await list({});
     expect(out).toMatchObject({ repoRoot: null, projectGraph: 'no-repo', stacksFrom: 'all-layers' });
     expect(out.warnings[0]).toMatch(/Pass projectRoot/);
-    expect(out.concepts).toHaveLength(23 + 4);
+    expect(out.concepts).toHaveLength(23 + 4 + 6);
   });
 
   it('gets a generic concept with its node extension and its dependents', async () => {

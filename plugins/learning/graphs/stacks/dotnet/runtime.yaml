@@ -1,0 +1,89 @@
+# .NET stack layer: runtime concepts. Draft until the .NET stack lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: dotnet.async.sync-over-async
+    name: Blocking on async code
+    area: dotnet
+    topic: async
+    summary: Calling .Result, .Wait() or GetAwaiter().GetResult() on a Task blocks a thread-pool thread until the work finishes. Under load the pool runs out of threads and every request slows down.
+    can:
+      - explain: why a request that calls httpClient.GetAsync(url).Result holds a thread that await would have released
+      - predict: what happens to response times when traffic doubles and many requests block on .Result at the same time
+      - decide: how to make a call chain async from the controller down when one library method is still synchronous
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices
+      - https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/task-based-asynchronous-pattern-tap
+
+  - id: dotnet.async.cancellation
+    name: Cancellation tokens
+    area: dotnet
+    topic: async
+    summary: A CancellationToken passed down the call chain lets a request or a worker stop its database and HTTP calls when the client disconnects or the host shuts down.
+    can:
+      - explain: where the token in an ASP.NET Core action comes from and when it is cancelled
+      - predict: what keeps running on the server when a client closes the browser during a slow report query that ignores the token
+      - decide: which calls in a request should receive the token and which work must finish even when it is cancelled
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/standard/threading/cancellation-in-managed-threads
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/best-practices
+
+  - id: dotnet.di.service-lifetimes
+    name: Service lifetimes
+    area: dotnet
+    topic: di
+    summary: A DI container creates services as singleton, scoped (once per request) or transient. A singleton that holds a scoped service keeps it alive for the whole process, which is called a captive dependency.
+    can:
+      - explain: why a DbContext or an open connection is registered as scoped and not as a singleton
+      - predict: what happens when a singleton cache service takes a scoped repository in its constructor
+      - decide: the lifetime of a service that holds configuration, one that holds per-request user data, and one that wraps an HttpClient
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/dependency-injection-guidelines
+
+  - id: dotnet.http.httpclient-lifetime
+    name: HttpClient lifetime
+    area: dotnet
+    topic: http
+    summary: Creating a new HttpClient for each call opens new connections every time, which can exhaust sockets. One long-lived client ignores DNS changes unless its connections are recycled. IHttpClientFactory handles both.
+    can:
+      - explain: why wrapping new HttpClient() in a using block for every call still causes problems under load
+      - predict: what happens to calls from a long-running service after the partner API moves to new IP addresses
+      - decide: whether a client should come from IHttpClientFactory or be one static instance with PooledConnectionLifetime set
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/httpclient-factory
+
+  - id: dotnet.hosting.background-services
+    name: Background services
+    area: dotnet
+    topic: hosting
+    summary: A BackgroundService runs a loop next to the web app or in a worker process. It needs its own DI scope for scoped services, must watch stoppingToken, and by default an unhandled exception in it stops the whole host.
+    prerequisites: [dotnet.di.service-lifetimes, dotnet.async.cancellation]
+    can:
+      - explain: why a BackgroundService creates a scope with IServiceScopeFactory before it uses a repository
+      - predict: what happens to the process when ExecuteAsync throws an exception that nothing catches
+      - decide: how a worker that processes a batch every minute reacts to a shutdown in the middle of a batch
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/workers
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services
+      - https://learn.microsoft.com/en-us/dotnet/core/extensions/generic-host
+
+  - id: dotnet.aspnetcore.middleware-pipeline
+    name: The middleware pipeline
+    area: dotnet
+    topic: aspnetcore
+    summary: Each request passes through middleware in the order the app registers it, and the response goes back in reverse. The order decides which errors are handled and which requests are authenticated.
+    can:
+      - explain: why UseAuthentication must come before UseAuthorization
+      - predict: what the client receives when an exception is thrown in middleware registered before UseExceptionHandler
+      - decide: where to add a middleware that logs the duration of every request
+    stacks: [dotnet]
+    resources:
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/
+      - https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling
