@@ -47,6 +47,8 @@ Notes from the developer: $ARGUMENTS
    priority, evidence file) and project concepts (id, summary, pointers). In update mode, list
    what you added, removed or changed. Apply the developer's corrections. When the notes above
    say to accept the draft as is, take it as accepted. Done when the developer accepts.
+   In update mode with nothing to change, keep the file as it is, so its validation stays: tell
+   the developer the graph is current and go to step 9.
 
 7. **Validate.** Call `project_graph_validate` with the YAML as `content`. Fix every error and
    validate again. The "not validated yet" warning is expected; a pointer warning means a path
