@@ -160,9 +160,58 @@ Rules (all numbers are initial values in `server/src/model/config.ts`, tuned in 
   "I don't know" evidence), introduced (1–34), familiar (35–69), proficient (70–100).
 
 Evidence sources, strongest first: preceptor confirms > applied in real work > level 3–4 answer
-> level 1–2 answer > self-rating. Each record stores source, level, outcome
-(`correct | partial | wrong | dont_know`), the developer's confidence rating
-(`low | medium | high`), date, and a short note.
+> level 1–2 answer > self-rating.
+
+**The evidence record** (one JSON line in `evidence.jsonl`):
+
+| Field | Content |
+| --- | --- |
+| `id`, `at`, `day` | Record id, ISO time, and the developer's local date (for the spacing rule) |
+| `conceptId` | A concept of the merged graph or a discovered concept |
+| `source` | `answer`, `applied`, `preceptor` or `self_rating` |
+| `level` | 1–4; required for `answer` |
+| `outcome` | `correct`, `partial`, `wrong` or `dont_know` |
+| `selfConfidence` | The developer's rating: `low`, `medium` or `high` (optional) |
+| `context` | `onboarding`, `learning_session`, `work` or `exercise` |
+| `question`, `canStatement` | The generated question and the `can` item it targeted, so a wrong grade can be traced to a bad question |
+| `note`, `sessionId` | A short note, and the session it came from (optional) |
+
+The developer's own answer text is not stored; the note summarizes it.
+
+A **self-rating** maps to an outcome: "I know it well" is `correct`, "I've heard of it" is
+`partial`, and "never heard of it" is `dont_know`, which marks a gap without testing.
+
+**The model.** Pure functions in `server/src/model/` compute everything from the evidence
+list on every read. Confidence = ceiling × success, then the gates:
+
+1. **Ceiling:** the highest ceiling among correct items. An answer at level 1–4 gives
+   30 / 55 / 80 / 100, `applied` and `preceptor` give 100, and `self_rating` gives 30. A
+   partial item counts one level lower (a partial level-1 answer gives 15).
+2. **Success:** a weighted share of good outcomes, from 0 to 1. Items score 1 (`correct`),
+   0.5 (`partial`) or 0 (`wrong`, `dont_know`); a correct answer with low `selfConfidence`
+   scores 0.75. Weights: by source (answer 1, applied 1.5, preceptor 2, self_rating 0.5), by
+   age (newest ×1, then ×0.7 per older item), and ×1.5 for a wrong answer given with high
+   `selfConfidence`. A prior item scoring 0 with weight 0.2 is in the sum, so one answer is
+   not full proof.
+3. **Gates:** 70 or more needs correct evidence from 2+ levels or sources, in 2+ contexts, on
+   2+ days, else the cap is 69 (spacing). When all evidence is from onboarding, the cap is 69.
+
+The highest scores each evidence kind can reach: level 1 ≈ 28, level 2 ≈ 52, level 3 ≈ 75,
+level 4 / applied / preceptor ≈ 94.
+
+**Level** walks the evidence in time order: a correct answer at level L raises it to at least
+L, a wrong answer or "I don't know" at L lowers it to at most L−1. `applied` counts as level
+3 and `preceptor` as level 4. **The next check** follows the latest answer: correct → L+1 (up
+to 4), partial → L, wrong or "I don't know" → L−1 (down to 1), no answers yet → 2.
+
+Worked examples:
+1. One correct level-2 answer: 55 × 1/1.2 = 46, familiar.
+2. Three correct level-3 answers in one learning session: 80 × 2.19/2.39 = 73, capped at 69
+   by the spacing gate, familiar.
+3. A correct level-2 answer, then a wrong level-3 answer with high confidence:
+   55 × 0.7/2.4 = 16, introduced.
+
+No time decay in v1.
 
 Multiple choice is the weakest evidence: wrong options come from common misconceptions,
 every question includes "I don't know", and the correct option must not be identifiable by
@@ -171,7 +220,8 @@ length or hedging.
 ### 3.4 Growth
 
 - A concept a task needs but no graph has → added to the personal graph as
-  `discovered: true`.
+  `discovered: true`, with the id `discovered.<kebab-name>`. Adding it again records another
+  occurrence (date, note, work item), so repeated discoveries can be counted.
 - Concepts discovered repeatedly are proposed for the project graph (or generic graph).
   A backend developer approves them.
 
@@ -180,8 +230,9 @@ length or hedging.
 ```
 ~/.roko-learning/                        # ROKO_LEARNING_HOME overrides
   projects/<project-id>/
-    personal-graph.json                  # levels, confidence, discovered concepts
-    evidence.jsonl                       # append-only evidence log
+    project.json                         # id, repo name, normalized remote, enabledAt
+    personal-graph.json                  # discovered concepts
+    evidence.jsonl                       # append-only evidence log, the source of truth
     moments/<session-id>.jsonl           # raw moments from work sessions
     pending-sessions.jsonl               # from the session hooks
     handoffs/<handoff-id>.json           # consolidated, ready to teach
@@ -189,9 +240,19 @@ length or hedging.
   progress/<project-id>.html             # generated progress view
 ```
 
-`<project-id>`: derived from the git remote URL (normalized, hashed) or, without a remote,
-from the repo root path. Because of this, every worktree of a repo maps to the same project.
-Files are human-readable so a developer can inspect or delete them.
+`<project-id>` is `<repo-name>-<hash8>`, for example `rockport-val-3f2a9c1b`:
+- The hash is SHA-256 of the normalized remote URL (`origin`, else the first remote), and the
+  repo name is the URL's last path segment. Normalizing strips the protocol, any
+  `user:token@` part and the `.git` suffix, and lowercases the URL, so `git@host:org/repo` and
+  `https://host/org/repo` give the same id.
+- Without a remote, the hash comes from the main repo path (lowercased on Windows).
+- The server reads `.git/config` itself, following `gitdir:` and `commondir`, so every
+  worktree of a repo maps to the same project. It never runs `git`.
+- A move to a new remote host gives a new id; the old evidence stays in the old folder.
+
+Levels and confidence are not stored: the server computes them from `evidence.jsonl` on every
+read, so deleting a line takes effect at once. Files are human-readable so a developer can
+inspect or delete them.
 
 **Per-project opt-in.** A user-scope plugin runs in every session of the agent, in every repo,
 including client repos the pilot does not cover. So the harness is active in a project only
@@ -200,7 +261,8 @@ when `~/.roko-learning/projects/<project-id>/` exists. Without that folder:
 - Hooks exit 0, write no files, and inject no context.
 - `graph_*`, `project_graph_*` and `project_enable` work as usual, because the `project-graph`
   skill runs before the project is enabled.
-- All other tools return a short "not enabled for this project" result.
+- All other tools return a short "not enabled for this project" tool error. The graph tools
+  return `enabled: false` and no personal state, and ignore the `band` filter with a warning.
 
 `project_enable` creates the folder. Only the `onboard` and `project-graph` skills call it,
 when the developer runs them in that repo.
