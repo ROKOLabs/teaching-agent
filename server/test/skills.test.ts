@@ -16,6 +16,15 @@ function frontmatter(skill: string): Record<string, string> {
   return YAML.parse(match[1]);
 }
 
+describe('area-scanner agent', () => {
+  it('can only read', () => {
+    const text = fs.readFileSync(path.resolve(skillsDir, '../agents/area-scanner.md'), 'utf8');
+    const fm = YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '');
+    expect(fm.name).toBe('area-scanner');
+    expect(String(fm.tools).split(/,\s*/)).toEqual(['Read', 'Glob', 'Grep']);
+  });
+});
+
 describe('project-graph skill', () => {
   const fm = frontmatter('project-graph');
 

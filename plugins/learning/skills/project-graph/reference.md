@@ -1,8 +1,15 @@
-# Project graph rules
+# Project graph format
 
-## Shape
+## Files
+
+```
+.learning/
+  project-graph.yaml        # the root
+  areas/<area-id>.yaml      # one file per area; the path comes from the area id
+```
 
 ```yaml
+# .learning/project-graph.yaml
 project: payments-api                 # the repo name
 stacks: [dotnet]                      # the stacks agreed in step 2
 validated: { by: null, date: null }   # always null in a draft; a backend developer fills it in
@@ -10,48 +17,45 @@ priorities:                           # generic and stack concept ids from graph
   data.transactions.basics: required
   dotnet.async.cancellation: required
   data.indexes.basics: useful
-concepts:                             # project-specific concepts
-  - id: project.idempotency-keys
+areas:
+  - id: payments
+    name: Payments
+    summary: The payments API, idempotency keys and payment states.
+  - id: settlement
+    name: Settlement
+    summary: The background worker that settles captured payments.
+```
+
+```yaml
+# .learning/areas/payments.yaml
+area: payments                        # the same id as in the root's list
+validated: { by: null, date: null }
+concepts:
+  - id: project.payments.idempotency-keys
     name: Our idempotency keys
     summary: A payment and its idempotency key are inserted in one transaction, so a retried request returns the first payment instead of charging twice.
     buildsOn: [api.http.idempotency, data.transactions.basics]
     pointers: [src/Payments/PaymentService.cs, docs/adr/0003-idempotency-keys.md]
-  - id: project.payment-states
+  - id: project.payments.payment-states
     name: Payment states
     summary: A payment moves from authorized to captured to settled, or to refunded or failed.
     pointers: [db/migrations/001_init.sql]
     domain: true
 ```
 
-Every priority key is an id that `graph_list_concepts` returned. Every `buildsOn` id is one too.
-
-## Priorities
-
-- **required**: the project uses the concept, *and* a frontend developer's backend task will
-  touch it. Typical: the API contract (status codes, validation, error responses), the data
-  access pattern that feature code uses, transactions in feature code, async and cancellation in
-  request handlers. Aim for 8–12. Onboarding checks every required concept, in about 30 minutes.
-- **useful**: the project uses it, but mostly in code the backend team owns: infrastructure,
-  workers, deployment, tuning.
-- **optional**: rarely; for concepts the project touches only at the edges.
-- A concept that is **not seen** in step 4 gets no priority.
-
-## Project concepts
-
-Up to 6. A project concept is a mechanism or rule specific to this repo that a frontend
-developer must understand to change it safely: an outbox, an idempotency scheme, a tenancy
-rule, an auth flow, a calculation pipeline.
-
-- `id`: `project.<kebab-name>`.
-- `name`: a few words; "Our ..." helps.
-- `summary`: one sentence on what it does and why, in the project's own terms.
-- `buildsOn`: the generic or stack concepts it relies on.
-- `pointers`: repo-relative paths of files or folders you opened in step 4.
-- `domain: true` for business domain knowledge (states, pricing rules) rather than backend
-  technique. Domain concepts default to optional; others default to required.
+- Every priority key and every `buildsOn` id is an id that `graph_list_concepts` returned, or a
+  project concept id from any area.
+- Priorities of generic concepts live only in the root. Project concepts carry their own
+  defaults (required, or optional with `domain: true`) and an optional `priority`.
+- There is no limit on concepts or areas. The coverage checklist decides when the graph is
+  complete.
 
 ## Update mode
 
-- Keep existing ids, so the developers' evidence stays attached to them.
-- Set `validated` back to `{ by: null, date: null }` whenever anything changes.
-- In step 6, list each added, removed or changed priority and project concept.
+- Keep existing ids, so the developers' evidence stays attached to them. A concept that moves to
+  another area gets the new area's id prefix; mention the move in the review.
+- Pass only changed files to validate and write. Every changed file has
+  `validated: { by: null, date: null }`, so a backend developer reviews it again; unchanged files
+  keep their validation.
+- An area that no longer exists: drop it from the root's `areas` list and pass its id in
+  `remove`.

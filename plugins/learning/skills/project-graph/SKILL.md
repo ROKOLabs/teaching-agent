@@ -1,6 +1,6 @@
 ---
-description: Draft, validate and write this repo's learning project graph (.learning/project-graph.yaml) together with the developer.
-argument-hint: "[notes, for example focus areas or 'accept the draft as is']"
+description: Draft, validate and write this repo's learning project graph (.learning/) together with the developer.
+argument-hint: "[notes, for example 'area calc-engine' or 'accept the draft as is']"
 disable-model-invocation: true
 allowed-tools: mcp__plugin_learning_learning__project_graph_status mcp__plugin_learning_learning__project_scan mcp__plugin_learning_learning__graph_list_concepts mcp__plugin_learning_learning__graph_get_concept mcp__plugin_learning_learning__project_graph_validate Read Glob Grep
 disallowed-tools: Write Edit NotebookEdit
@@ -9,8 +9,9 @@ disallowed-tools: Write Edit NotebookEdit
 # Project graph
 
 The project graph tells the learning harness which backend concepts matter in this repo, so
-frontend developers learn what their tasks touch. You draft it from evidence in the code, the
-developer corrects it, and a backend developer validates it later in a PR.
+frontend developers learn what their tasks touch. It covers the **whole** backend: one area file
+per part of the repo, drafted from evidence in the code, corrected by the developer, and
+validated later by backend developers in a PR, area by area.
 
 Pass your working directory as `projectRoot` on every learning tool call.
 
@@ -18,50 +19,77 @@ Notes from the developer: $ARGUMENTS
 
 ## Steps
 
-1. **Mode.** Call `project_graph_status`. With `exists: false` you are in create mode. With
-   `exists: true` you are in update mode: read the current file, and your draft starts from it.
+1. **Mode.** Call `project_graph_status`.
+   - `exists: false`: create mode.
+   - `exists: true` and the files parse: update mode. Read the current files; the draft starts
+     from them. When the notes name areas ("area calc-engine"), update only those areas.
+   - An error that says project concepts now live in `.learning/areas/`: convert mode. Read the
+     old file and use its concepts as input; otherwise work as in create mode.
+
    Done when you know the mode.
 
-2. **Stacks.** Call `project_scan`. A backend stack counts when the scan shows it:
-   `dotnet` when `stacks.dotnet.projects` is above 0, and `node` when
-   `stacks.node.backendPackageJsons` lists a file. A frontend `package.json` (Angular, React)
-   is the developer's own stack, not a backend stack. Tell the developer which stacks you found
-   and why, and use the stacks they confirm. Done when the stack list is agreed.
+2. **Stacks.** Call `project_scan`. A backend stack counts when the scan shows it: `dotnet` when
+   `stacks.dotnet.projects` is above 0, `node` when `stacks.node.backendPackageJsons` lists a
+   file. A frontend `package.json` (Angular, React) is the developer's own stack. Tell the
+   developer which stacks you found and why, and use the stacks they confirm. Done when the
+   stack list is agreed.
 
-3. **Candidates.** Call `graph_list_concepts` with those `stacks`. Every concept it returns is
-   a candidate. Done when you have the full list.
+3. **Areas.** From the scan, propose the areas: compose services, backend solution folders and
+   the biggest backend folders, merged where they form one part of the system. Give each an id
+   (kebab-case), a name, a one-line summary and its folders. Then build the **coverage
+   checklist**: every compose service and every backend folder from the scan, each mapped to an
+   area or marked "not project-specific" or "not backend" with a reason (tests, archive,
+   frontend). Confirm the areas with the developer. Done when every entry of the checklist has a
+   place.
 
-4. **Evidence.** Read the files the scan points to: entry points (`Program.cs`, `Startup.cs`,
-   the main server file), data access code, message consumers and workers, compose files, and
-   ADRs. Use the package counts as leads: `Npgsql`, `Dapper` or `EntityFrameworkCore` point to
-   data access, `MongoDB.Driver` to document data, a queue client to messaging. Read about 15
-   files; follow a lead with `Grep` rather than reading folders whole. Done when every
-   candidate concept is either **used**, with one file as evidence, or **not seen**.
+4. **Candidates.** Call `graph_list_concepts` with the agreed `stacks`. Keep each concept's id
+   and summary. Done when you have the list.
 
-5. **Draft.** Read [reference.md](${CLAUDE_SKILL_DIR}/reference.md), then write the draft YAML
-   by its rules: 8–12 `required` concepts, the other used concepts as `useful`, and up to 6
-   project concepts whose pointers are files you read. Done when every used concept has a
-   priority and every pointer is a path you opened.
+5. **Scan the areas.** Start one `learning:area-scanner` subagent per area, up to 10 at a time,
+   in parallel and in the foreground (`run_in_background: false`), so their results come back in
+   this turn and this skill's tool rules stay in force. Give each: the area's id, name, summary and folders; the stacks; the candidate
+   list; in update mode the area's current file; and the developer's notes. When the scan counted
+   fewer than 100 files and the notes don't ask for subagents, read the areas yourself by the
+   scanner's steps instead. Done when every area has its area file and its list of used generic
+   concepts.
 
-6. **Review with the developer.** Show the draft as two short tables: priorities (concept,
-   priority, evidence file) and project concepts (id, summary, pointers). In update mode, list
-   what you added, removed or changed. Apply the developer's corrections. When the notes above
-   say to accept the draft as is, take it as accepted. Done when the developer accepts.
-   In update mode with nothing to change, keep the file as it is, so its validation stays: tell
-   the developer the graph is current and go to step 9.
+6. **Merge.** Build the draft:
+   - the root: `project`, `stacks`, `validated: { by: null, date: null }`, the `priorities` of
+     the generic concepts (the highest priority any area gave: required, then useful, then
+     optional), and the `areas` list;
+   - one area file per area, as the scanners returned them, with every `buildsOn` id existing in
+     the candidates or in an area.
 
-7. **Validate.** Call `project_graph_validate` with the YAML as `content`. Fix every error and
-   validate again. The "not validated yet" warning is expected; a pointer warning means a path
-   to fix. Done when `errors` is empty.
+   [reference.md](${CLAUDE_SKILL_DIR}/reference.md) has the format and the update rules, and
+   [area-scanner.md](${CLAUDE_PLUGIN_ROOT}/agents/area-scanner.md) the rules for priorities and
+   project concepts. Done when every area has a file and every used generic concept a priority.
 
-8. **Write.** Call `project_graph_write` with the YAML, and `replace: true` in update mode. It is
-   the only way to write the file.
+7. **Review with the developer.** Show:
+   - the coverage checklist;
+   - per area, a short table of its project concepts (id, summary, priority);
+   - the generic priorities with one evidence file each;
+   - in update mode, what you added, removed or changed, per file.
 
-9. **Enable.** Call `project_enable`, so the developer's learning tools work in this repo.
+   Apply the developer's corrections. When the notes say to accept the draft as is, take it as
+   accepted. In update mode with nothing to change, keep the files as they are, so their
+   validation stays, and go to step 10. Done when the developer accepts.
 
-10. **Hand off.** Tell the developer:
-    - the file path, and that the graph is a draft until a backend developer validates it;
-    - next steps: commit `.learning/project-graph.yaml` on a branch, open a PR, and ask a backend
-      developer to review it and fill in `validated` with their name and the date.
+8. **Validate.** Call `project_graph_validate` with the draft as `files` (paths relative to
+   `.learning/`: `project-graph.yaml` and `areas/<id>.yaml`); in update mode pass only the
+   changed files, and the ids of dropped areas as `remove`. Fix every error and validate again.
+   "Not validated yet" warnings are expected; a pointer warning means a path to fix. Done when
+   `errors` is empty.
+
+9. **Write.** Call `project_graph_write` with the same `files` and `remove`, and `replace: true`
+   when files exist. It is the only way to write the graph; files you pass unchanged keep their
+   validation.
+
+10. **Enable.** Call `project_enable`, so the developer's learning tools work in this repo.
+
+11. **Hand off.** Tell the developer:
+    - the files written, and that each stays a draft until a backend developer validates it;
+    - next steps: commit `.learning/` on a branch, open a PR, and ask backend developers to
+      review the root and the areas they own, and fill in `validated` with their name and the
+      date in each file they approve.
 
     Leave committing and pushing to the developer.
