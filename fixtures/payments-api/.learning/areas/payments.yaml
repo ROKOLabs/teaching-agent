@@ -1,0 +1,13 @@
+area: payments
+validated: { by: null, date: null }
+concepts:
+  - id: project.payments.idempotency-keys
+    name: Our idempotency keys
+    summary: A payment and its idempotency key are inserted in one transaction, so a retried request returns the first payment instead of charging twice.
+    buildsOn: [api.http.idempotency, data.transactions.basics]
+    pointers: [src/Payments/PaymentService.cs, docs/adr/0003-idempotency-keys.md]
+  - id: project.payments.payment-states
+    name: Payment states
+    summary: A payment moves from authorized to captured to settled, or to refunded or failed.
+    pointers: [db/migrations/001_init.sql]
+    domain: true

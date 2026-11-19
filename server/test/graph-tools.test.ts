@@ -50,13 +50,13 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
       'data.transactions.basics',
       'messaging.queues.delivery-guarantees',
       'node.async.error-handling',
-      'project.outbox',
+      'project.orders.outbox',
       'reliability.consistency.dual-write',
     ]);
     const tx = await list({ projectRoot: project.repo, area: 'data', topic: 'transactions' });
     expect(tx.concepts.map((c) => c.id)).toEqual(['data.transactions.basics', 'data.transactions.isolation-levels']);
     const projectOnly = await list({ projectRoot: project.repo, area: 'project' });
-    expect(projectOnly.concepts.map((c) => c.id)).toEqual(['project.outbox', 'project.order-states']);
+    expect(projectOnly.concepts.map((c) => c.id)).toEqual(['project.orders.outbox', 'project.orders.order-states']);
   });
 
   it('lets the stacks argument override the project graph', async () => {
@@ -94,7 +94,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     expect(c.stackNotes).toEqual([expect.objectContaining({ stack: 'node' })]);
     expect(c.can).toContainEqual(expect.objectContaining({ verb: 'explain', stack: 'node' }));
     expect((c.usedBy as Array<{ id: string }>).map((r) => r.id)).toEqual(
-      expect.arrayContaining(['data.transactions.isolation-levels', 'project.outbox']),
+      expect.arrayContaining(['data.transactions.isolation-levels', 'project.orders.outbox']),
     );
   });
 
@@ -104,10 +104,10 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
       area: 'node',
       priority: 'required',
     });
-    const states = await get('project.order-states');
-    expect(states).toMatchObject({ layer: 'project', priority: 'optional', domain: true, topic: null });
+    const states = await get('project.orders.order-states');
+    expect(states).toMatchObject({ layer: 'project', priority: 'optional', domain: true, topic: 'orders' });
     expect(states.pointers).toEqual(['db/migrations/001_init.sql']);
-    const outbox = await get('project.outbox');
+    const outbox = await get('project.orders.outbox');
     expect(outbox.prerequisites).toEqual([
       { id: 'data.transactions.basics', name: 'Transactions' },
       { id: 'reliability.consistency.dual-write', name: 'The dual-write problem' },
@@ -157,7 +157,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)
   it('applies the dotnet layer named by the project graph', async () => {
     const out = (await call('graph_list_concepts', {})) as { concepts: Row[]; [k: string]: unknown };
     expect(out).toMatchObject({ projectGraph: 'valid', stacks: ['dotnet'], stacksFrom: 'project-graph', warnings: [] });
-    expect(out.concepts).toHaveLength(23 + 6 + 2);
+    expect(out.concepts).toHaveLength(23 + 6 + 3);
     expect(out.concepts.some((c) => c.area === 'node')).toBe(false);
   });
 
@@ -169,7 +169,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)
       'data.transactions.basics',
       'dotnet.async.cancellation',
       'dotnet.hosting.background-services',
-      'project.idempotency-keys',
+      'project.payments.idempotency-keys',
       'security.injection.sql-injection',
     ]);
   });

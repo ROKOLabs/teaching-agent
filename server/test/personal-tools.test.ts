@@ -148,7 +148,7 @@ describe.each<Era>(['legacy', 'modern'])('personal tools (%s era)', (era) => {
     expect(asyncTopic.concepts).toEqual([
       expect.objectContaining({ id: 'dotnet.async.cancellation', band: 'introduced', confidence: 16 }),
     ]);
-    expect(out.topics.map((t: { topic: string }) => t.topic)).toContain('project');
+    expect(out.topics.map((t: { topic: string }) => t.topic)).toContain('project.payments');
     expect(out.discovered).toEqual([
       {
         id: 'discovered.npgsql-copy-import',

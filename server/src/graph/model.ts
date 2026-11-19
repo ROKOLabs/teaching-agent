@@ -1,5 +1,5 @@
 // Types shared by the loader, the checks and the merge.
-import type { CanVerb, GraphFile, Priority, ProjectGraph } from './schema';
+import type { AreaGraph, CanVerb, GraphFile, Priority, ProjectConcept, ProjectGraph } from './schema';
 
 export interface Issue {
   severity: 'error' | 'warning';
@@ -19,9 +19,26 @@ export interface SharedLayer {
   data: GraphFile;
 }
 
+/** One area file of a project graph: .learning/areas/<id>.yaml. */
+export interface AreaLayer {
+  /** The area id, from the root's area list. */
+  id: string;
+  file: string;
+  data: AreaGraph;
+}
+
+/** A project graph: the root file and the area files it lists that could be read. */
 export interface ProjectLayer {
   file: string;
   data: ProjectGraph;
+  areas: AreaLayer[];
+}
+
+/** Every project concept with its area and position, for checks and merge. */
+export function projectConcepts(
+  project: ProjectLayer,
+): Array<{ concept: ProjectConcept; area: AreaLayer; index: number }> {
+  return project.areas.flatMap((area) => area.data.concepts.map((concept, index) => ({ concept, area, index })));
 }
 
 export interface MergedCan {
@@ -35,7 +52,7 @@ export interface MergedConcept {
   id: string;
   name: string;
   area: string;
-  /** null for project concepts, which have no topic. */
+  /** The area for project concepts; null for discovered concepts. */
   topic: string | null;
   summary: string;
   /** Prerequisites for generic and stack concepts, buildsOn for project concepts. */

@@ -5,9 +5,15 @@ import type { CallToolResult } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
 import { checkProject, checkShared } from '../graph/check';
-import { loadProjectGraph, loadSharedLayers, PROJECT_GRAPH_PATH, parseProjectGraph } from '../graph/load';
+import {
+  loadProjectGraph,
+  loadSharedLayers,
+  PROJECT_GRAPH_PATH,
+  type ProjectFiles,
+  parseProjectFiles,
+} from '../graph/load';
 import { mergeGraph } from '../graph/merge';
-import type { Issue, MergedGraph, ProjectLayer, SharedLayer } from '../graph/model';
+import { type Issue, type MergedGraph, type ProjectLayer, projectConcepts, type SharedLayer } from '../graph/model';
 import { NAME } from '../graph/schema';
 import { isEnabled, projectDirOf } from '../home/data-home';
 import { type ProjectInfo, projectIdOf } from '../project/project-id';
@@ -102,7 +108,7 @@ export function graphForTool(
     const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
     return { ok: true, value: { graph, repoRoot, projectGraph: 'unreadable', warnings } };
   }
-  const projectErrors = errorsOf(checkProject(shared.layers, file.data));
+  const projectErrors = errorsOf([...file.issues, ...checkProject(shared.layers, file.data)]);
   if (projectErrors.length > 0) {
     warnings.push(`The project graph has ${projectErrors.length} error(s). Run project_graph_status for details.`);
   }
@@ -141,28 +147,28 @@ export function projectForTool(
   };
 }
 
-/** Errors and warnings of a project graph: schema, references to the shared layers, and pointers. */
+/** Errors and warnings of a project graph: schema, area files, references to the shared layers, and pointers. */
 export function reviewProjectGraph(
   layers: SharedLayer[],
-  text: string,
+  files: ProjectFiles,
   repoRoot: string | null,
 ): { project: ProjectLayer | null; errors: Issue[]; warnings: Issue[] } {
-  const parsed = parseProjectGraph(text);
+  const parsed = parseProjectFiles(files);
   if (!parsed.ok) return { project: null, errors: errorsOf(parsed.issues), warnings: [] };
-  const issues = checkProject(layers, parsed.data);
+  const issues = [...parsed.issues, ...checkProject(layers, parsed.data)];
   if (repoRoot) {
-    parsed.data.data.concepts.forEach((c, i) => {
-      c.pointers.forEach((p, j) => {
+    for (const { concept, area, index } of projectConcepts(parsed.data)) {
+      concept.pointers.forEach((p, j) => {
         if (!fs.existsSync(path.join(repoRoot, p))) {
           issues.push({
             severity: 'warning',
-            file: PROJECT_GRAPH_PATH,
-            at: `concepts.${i}.pointers.${j}`,
+            file: area.file,
+            at: `concepts.${index}.pointers.${j}`,
             message: `${p} does not exist in the repo.`,
           });
         }
       });
-    });
+    }
   }
   return {
     project: parsed.data,

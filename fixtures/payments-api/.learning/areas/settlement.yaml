@@ -1,0 +1,9 @@
+area: settlement
+validated: { by: null, date: null }
+concepts:
+  - id: project.settlement.batch-worker
+    name: Our settlement worker
+    summary: A background service settles up to 100 captured payments every minute and logs a failed batch instead of stopping.
+    buildsOn: [dotnet.hosting.background-services, project.payments.payment-states]
+    pointers: [src/Workers/SettlementWorker.cs]
+    priority: useful

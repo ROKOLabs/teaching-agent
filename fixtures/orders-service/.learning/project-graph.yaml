@@ -10,14 +10,7 @@ priorities:
   reliability.consistency.dual-write: required
   api.http.idempotency: useful
   node.async.error-handling: required
-concepts:
-  - id: project.outbox
-    name: Our transactional outbox
-    summary: The order transaction writes the event to the outbox table, and a relay publishes it at least once.
-    buildsOn: [data.transactions.basics, reliability.consistency.dual-write]
-    pointers: [src/outbox/, docs/adr/0007-outbox.md]
-  - id: project.order-states
-    name: Order states
-    summary: An order moves from pending to paid to shipped, or to cancelled.
-    pointers: [db/migrations/001_init.sql]
-    domain: true
+areas:
+  - id: orders
+    name: Orders
+    summary: Order intake, the transactional outbox and order states.

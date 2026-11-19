@@ -3,27 +3,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkProject } from '../src/graph/check';
-import { loadSharedLayers, PROJECT_GRAPH_PATH, parseProjectGraph } from '../src/graph/load';
+import { loadProjectGraph, loadSharedLayers } from '../src/graph/load';
+import { projectConcepts } from '../src/graph/model';
 
 const root = path.resolve(import.meta.dirname, '../..');
 
 describe.each(['orders-service', 'payments-api'])('fixture %s', (name) => {
   const fixture = path.join(root, 'fixtures', name);
-  const parsed = parseProjectGraph(fs.readFileSync(path.join(fixture, PROJECT_GRAPH_PATH), 'utf8'));
+  const loaded = loadProjectGraph(fixture);
 
-  it('has a project graph that only lacks validation', () => {
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+  it('has a project graph whose files only lack validation', () => {
+    expect(loaded.exists && loaded.ok).toBe(true);
+    if (!loaded.exists || !loaded.ok) return;
+    expect(loaded.issues).toEqual([]);
     const { layers } = loadSharedLayers(path.join(root, 'plugins/learning/graphs'));
-    expect(checkProject(layers, parsed.data)).toEqual([
-      expect.objectContaining({ severity: 'warning', at: 'validated' }),
-    ]);
+    const issues = checkProject(layers, loaded.data);
+    expect(issues.length).toBe(1 + loaded.data.areas.length);
+    for (const issue of issues) expect(issue).toMatchObject({ severity: 'warning', at: 'validated' });
   });
 
   it('has every pointer on disk', () => {
-    if (!parsed.ok) throw new Error('invalid fixture graph');
-    for (const c of parsed.data.data.concepts) {
-      for (const p of c.pointers) expect(fs.existsSync(path.join(fixture, p)), p).toBe(true);
+    if (!loaded.exists || !loaded.ok) throw new Error('invalid fixture graph');
+    for (const { concept } of projectConcepts(loaded.data)) {
+      for (const p of concept.pointers) expect(fs.existsSync(path.join(fixture, p)), p).toBe(true);
     }
   });
 });

@@ -4,11 +4,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
 import type * as z from 'zod/v4';
-import type { Issue, ProjectLayer, SharedLayer } from './model';
-import { GraphFile, ProjectGraph } from './schema';
+import type { AreaLayer, Issue, ProjectLayer, SharedLayer } from './model';
+import { AreaGraph, GraphFile, ProjectGraph } from './schema';
 
 /** Where a project keeps its graph, relative to the repo root. */
+export const PROJECT_GRAPH_DIR = '.learning';
 export const PROJECT_GRAPH_PATH = '.learning/project-graph.yaml';
+export const AREAS_DIR = '.learning/areas';
+export const areaPath = (id: string) => `${AREAS_DIR}/${id}.yaml`;
+
+/** The files of a project graph: repo-relative path → YAML text. */
+export type ProjectFiles = Map<string, string>;
 
 export type Parsed<T> = { ok: true; data: T } | { ok: false; issues: Issue[] };
 
@@ -76,18 +82,90 @@ export function loadSharedLayers(graphsDir: string): { layers: SharedLayer[]; is
   return { layers, issues };
 }
 
-export function parseProjectGraph(text: string, file = PROJECT_GRAPH_PATH): Parsed<ProjectLayer> {
-  const parsed = parseYaml(text, file, ProjectGraph);
-  return parsed.ok ? { ok: true, data: { file, data: parsed.data } } : parsed;
+export type ParsedProject = { ok: true; data: ProjectLayer; issues: Issue[] } | { ok: false; issues: Issue[] };
+
+/**
+ * Parses a project graph from its files. Fails only when the root cannot be read; problems with
+ * area files (missing, invalid, not listed) come back as issues next to the parsed layer.
+ */
+export function parseProjectFiles(files: ProjectFiles): ParsedProject {
+  const rootText = files.get(PROJECT_GRAPH_PATH);
+  if (rootText === undefined) {
+    return {
+      ok: false,
+      issues: [{ severity: 'error', file: PROJECT_GRAPH_PATH, message: 'The root file is missing.' }],
+    };
+  }
+  const root = parseYaml(rootText, PROJECT_GRAPH_PATH, ProjectGraph);
+  if (!root.ok) {
+    if (root.issues.some((i) => /concepts/.test(i.message))) {
+      root.issues.push({
+        severity: 'error',
+        file: PROJECT_GRAPH_PATH,
+        message: `Project concepts now live in ${AREAS_DIR}/<area>.yaml, and the root lists the areas. Run the project-graph skill to convert the graph.`,
+      });
+    }
+    return root;
+  }
+
+  const issues: Issue[] = [];
+  const areas: AreaLayer[] = [];
+  const listed = new Set<string>();
+  root.data.areas.forEach((ref, i) => {
+    const file = areaPath(ref.id);
+    listed.add(file);
+    const text = files.get(file);
+    if (text === undefined) {
+      issues.push({ severity: 'error', file: PROJECT_GRAPH_PATH, at: `areas.${i}`, message: `No area file ${file}.` });
+      return;
+    }
+    const parsed = parseYaml(text, file, AreaGraph);
+    if (!parsed.ok) {
+      issues.push(...parsed.issues);
+      return;
+    }
+    if (parsed.data.area !== ref.id) {
+      issues.push({
+        severity: 'error',
+        file,
+        at: 'area',
+        message: `Expected area: ${ref.id}, the id in the root's area list.`,
+      });
+    }
+    if (!areas.some((a) => a.id === ref.id)) areas.push({ id: ref.id, file, data: parsed.data });
+  });
+  for (const file of files.keys()) {
+    if (file.startsWith(`${AREAS_DIR}/`) && !listed.has(file)) {
+      issues.push({
+        severity: 'warning',
+        file,
+        message: 'Not in the area list of project-graph.yaml, so it is ignored.',
+      });
+    }
+  }
+  return { ok: true, data: { file: PROJECT_GRAPH_PATH, data: root.data, areas }, issues };
 }
 
-export type ProjectGraphFile =
-  | { exists: false; path: string }
-  | ({ exists: true; path: string } & Parsed<ProjectLayer>);
+/** Reads the root file and every .yaml file in .learning/areas/ of the repo. */
+export function readProjectFiles(repoRoot: string): ProjectFiles {
+  const files: ProjectFiles = new Map();
+  const root = path.join(repoRoot, PROJECT_GRAPH_PATH);
+  if (fs.existsSync(root)) files.set(PROJECT_GRAPH_PATH, fs.readFileSync(root, 'utf8'));
+  const areasDir = path.join(repoRoot, AREAS_DIR);
+  if (fs.existsSync(areasDir)) {
+    for (const name of yamlFiles(areasDir)) {
+      files.set(`${AREAS_DIR}/${name}`, fs.readFileSync(path.join(areasDir, name), 'utf8'));
+    }
+  }
+  return files;
+}
 
-/** Reads <repoRoot>/.learning/project-graph.yaml. */
+export type ProjectGraphFile = { exists: false; path: string } | ({ exists: true; path: string } & ParsedProject);
+
+/** Reads the project graph of the repo: the root file and its area files. */
 export function loadProjectGraph(repoRoot: string): ProjectGraphFile {
   const full = path.join(repoRoot, PROJECT_GRAPH_PATH);
-  if (!fs.existsSync(full)) return { exists: false, path: full };
-  return { exists: true, path: full, ...parseProjectGraph(fs.readFileSync(full, 'utf8')) };
+  const files = readProjectFiles(repoRoot);
+  if (!files.has(PROJECT_GRAPH_PATH)) return { exists: false, path: full };
+  return { exists: true, path: full, ...parseProjectFiles(files) };
 }

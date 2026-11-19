@@ -118,17 +118,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path12) {
-      const ctrl = callVisitor(key, node2, visitor, path12);
+    function visit_(key, node2, visitor, path10) {
+      const ctrl = callVisitor(key, node2, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path12, ctrl);
-        return visit_(key, ctrl, visitor, path12);
+        replaceNode(key, path10, ctrl);
+        return visit_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path12 = Object.freeze(path12.concat(node2));
+          path10 = Object.freeze(path10.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path12);
+            const ci = visit_(i, node2.items[i], visitor, path10);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -139,13 +139,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path12 = Object.freeze(path12.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path12);
+          path10 = Object.freeze(path10.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path12);
+          const cv = visit_("value", node2.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -166,17 +166,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path12) {
-      const ctrl = await callVisitor(key, node2, visitor, path12);
+    async function visitAsync_(key, node2, visitor, path10) {
+      const ctrl = await callVisitor(key, node2, visitor, path10);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path12, ctrl);
-        return visitAsync_(key, ctrl, visitor, path12);
+        replaceNode(key, path10, ctrl);
+        return visitAsync_(key, ctrl, visitor, path10);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path12 = Object.freeze(path12.concat(node2));
+          path10 = Object.freeze(path10.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path12);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path10);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -187,13 +187,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path12 = Object.freeze(path12.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path12);
+          path10 = Object.freeze(path10.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path10);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path12);
+          const cv = await visitAsync_("value", node2.value, visitor, path10);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -220,23 +220,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path12) {
+    function callVisitor(key, node2, visitor, path10) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path12);
+        return visitor(key, node2, path10);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path12);
+        return visitor.Map?.(key, node2, path10);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path12);
+        return visitor.Seq?.(key, node2, path10);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path12);
+        return visitor.Pair?.(key, node2, path10);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path12);
+        return visitor.Scalar?.(key, node2, path10);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path12);
+        return visitor.Alias?.(key, node2, path10);
       return void 0;
     }
-    function replaceNode(key, path12, node2) {
-      const parent = path12[path12.length - 1];
+    function replaceNode(key, path10, node2) {
+      const parent = path10[path10.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -848,10 +848,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path12, value) {
+    function collectionFromPath(schema, path10, value) {
       let v = value;
-      for (let i = path12.length - 1; i >= 0; --i) {
-        const k = path12[i];
+      for (let i = path10.length - 1; i >= 0; --i) {
+        const k = path10[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -870,7 +870,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path12) => path12 == null || typeof path12 === "object" && !!path12[Symbol.iterator]().next().done;
+    var isEmptyPath = (path10) => path10 == null || typeof path10 === "object" && !!path10[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -900,11 +900,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path12, value) {
-        if (isEmptyPath(path12))
+      addIn(path10, value) {
+        if (isEmptyPath(path10))
           this.add(value);
         else {
-          const [key, ...rest] = path12;
+          const [key, ...rest] = path10;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -918,8 +918,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path12) {
-        const [key, ...rest] = path12;
+      deleteIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -933,8 +933,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path12, keepScalar) {
-        const [key, ...rest] = path12;
+      getIn(path10, keepScalar) {
+        const [key, ...rest] = path10;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -952,8 +952,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path12) {
-        const [key, ...rest] = path12;
+      hasIn(path10) {
+        const [key, ...rest] = path10;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -963,8 +963,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path12, value) {
-        const [key, ...rest] = path12;
+      setIn(path10, value) {
+        const [key, ...rest] = path10;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3479,9 +3479,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path12, value) {
+      addIn(path10, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path12, value);
+          this.contents.addIn(path10, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3556,14 +3556,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path12) {
-        if (Collection.isEmptyPath(path12)) {
+      deleteIn(path10) {
+        if (Collection.isEmptyPath(path10)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path12) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path10) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3578,10 +3578,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path12, keepScalar) {
-        if (Collection.isEmptyPath(path12))
+      getIn(path10, keepScalar) {
+        if (Collection.isEmptyPath(path10))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path12, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path10, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3592,10 +3592,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path12) {
-        if (Collection.isEmptyPath(path12))
+      hasIn(path10) {
+        if (Collection.isEmptyPath(path10))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path12) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path10) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3612,13 +3612,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path12, value) {
-        if (Collection.isEmptyPath(path12)) {
+      setIn(path10, value) {
+        if (Collection.isEmptyPath(path10)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path12), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path10), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path12, value);
+          this.contents.setIn(path10, value);
         }
       }
       /**
@@ -5579,9 +5579,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path12) => {
+    visit.itemAtPath = (cst, path10) => {
       let item = cst;
-      for (const [field, index] of path12) {
+      for (const [field, index] of path10) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5590,23 +5590,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path12) => {
-      const parent = visit.itemAtPath(cst, path12.slice(0, -1));
-      const field = path12[path12.length - 1][0];
+    visit.parentCollection = (cst, path10) => {
+      const parent = visit.itemAtPath(cst, path10.slice(0, -1));
+      const field = path10[path10.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path12, item, visitor) {
-      let ctrl = visitor(item, path12);
+    function _visit(path10, item, visitor) {
+      let ctrl = visitor(item, path10);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path12.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path10.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5617,10 +5617,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path12);
+            ctrl = ctrl(item, path10);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path12) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path10) : ctrl;
     }
     exports.visit = visit;
   }
@@ -6922,14 +6922,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs11 = this.flowScalar(this.type);
+              const fs9 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs11, sep: [] });
+                map.items.push({ start, key: fs9, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs11);
+                this.stack.push(fs9);
               } else {
-                Object.assign(it, { key: fs11, sep: [] });
+                Object.assign(it, { key: fs9, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7057,13 +7057,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs11 = this.flowScalar(this.type);
+              const fs9 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs11, sep: [] });
+                fc.items.push({ start: [], key: fs9, sep: [] });
               else if (it.sep)
-                this.stack.push(fs11);
+                this.stack.push(fs9);
               else
-                Object.assign(it, { key: fs11, sep: [] });
+                Object.assign(it, { key: fs9, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7252,7 +7252,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument2(source, options = {}) {
+    function parseDocument3(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7278,7 +7278,7 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument2(src, options);
+      const doc = parseDocument3(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
@@ -7314,7 +7314,7 @@ var require_public_api = __commonJS({
     }
     exports.parse = parse2;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument2;
+    exports.parseDocument = parseDocument3;
     exports.stringify = stringify;
   }
 });
@@ -7665,10 +7665,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path12) {
-  if (!path12)
+function getElementAtPath(obj, path10) {
+  if (!path10)
     return obj;
-  return path12.reduce((acc, key) => acc?.[key], obj);
+  return path10.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -8008,11 +8008,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path12, issues) {
+function prefixIssues(path10, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path12);
+    iss.path.unshift(path10);
     return iss;
   });
 }
@@ -8473,16 +8473,16 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
 }
 function formatError(error2, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error3, path12 = []) => {
+  const processError = (error3, path10 = []) => {
     for (const issue2 of error3.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path12, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path10, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path10, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path12, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path10, ...issue2.path]);
       } else {
-        const fullpath = [...path12, ...issue2.path];
+        const fullpath = [...path10, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -8521,8 +8521,8 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path12 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path12) {
+  const path10 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path10) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -17882,9 +17882,9 @@ var rev2026Codec = {
     });
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(meta2);
     if (!parsed.success) for (const issue2 of parsed.error.issues) {
-      const path12 = issue2.path.map(String);
-      const key = path12.length > 0 ? path12.join(".") : "_meta";
-      if (path12.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
+      const path10 = issue2.path.map(String);
+      const key = path10.length > 0 ? path10.join(".") : "_meta";
+      if (path10.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
       issues.push({
         key,
         problem: issue2.message
@@ -18211,17 +18211,17 @@ function scanXMcpHeaderDeclarations(inputSchema) {
   const declarations = [];
   const seenLower = /* @__PURE__ */ new Map();
   let numberFault;
-  const visit = (node2, path12, reachable) => {
+  const visit = (node2, path10, reachable) => {
     if (node2 === null || typeof node2 !== "object") return void 0;
     const schema = node2;
     if (X_MCP_HEADER_KEY in schema) {
-      if (!reachable || path12.length === 0) return `${pathName(path12)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
+      if (!reachable || path10.length === 0) return `${pathName(path10)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
       const raw = schema[X_MCP_HEADER_KEY];
-      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path12)}: x-mcp-header MUST be a non-empty string`;
-      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path12)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
+      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path10)}: x-mcp-header MUST be a non-empty string`;
+      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path10)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
       const type = typeof schema.type === "string" ? schema.type : void 0;
       if (type === void 0 || !PERMITTED_X_MCP_HEADER_TYPES.has(type)) {
-        const fault$1 = `${pathName(path12)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
+        const fault$1 = `${pathName(path10)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
         if (type !== "number") return fault$1;
         numberFault ??= fault$1;
       }
@@ -18230,14 +18230,14 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (prior !== void 0) return `x-mcp-header '${raw}' is not case-insensitively unique (also declared as '${prior}')`;
       seenLower.set(lower, raw);
       declarations.push({
-        path: path12,
+        path: path10,
         headerName: raw,
         type
       });
     }
     const properties = schema.properties;
     if (properties !== null && typeof properties === "object") for (const [key, child] of Object.entries(properties)) {
-      const fault$1 = visit(child, [...path12, key], reachable);
+      const fault$1 = visit(child, [...path10, key], reachable);
       if (fault$1 !== void 0) return fault$1;
     }
     for (const k of NON_REACHABLE_SUBSCHEMA_KEYWORDS) {
@@ -18245,7 +18245,7 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (sub === void 0) continue;
       const branches = Array.isArray(sub) ? sub : sub !== null && typeof sub === "object" && OBJECT_VALUED_SUBSCHEMA_KEYWORDS.has(k) ? Object.values(sub) : [sub];
       for (const branch of branches) {
-        const fault$1 = visit(branch, [...path12, `<${k}>`], false);
+        const fault$1 = visit(branch, [...path10, `<${k}>`], false);
         if (fault$1 !== void 0) return fault$1;
       }
     }
@@ -18290,8 +18290,8 @@ var OBJECT_VALUED_SUBSCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
   "$defs",
   "definitions"
 ]);
-function pathName(path12) {
-  return path12.length === 0 ? "<root>" : path12.join(".");
+function pathName(path10) {
+  return path10.length === 0 ? "<root>" : path10.join(".");
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
 var INBOUND_VALIDATION_LADDER = [
@@ -18583,7 +18583,7 @@ var PROPERTY_KEYS_BY_TYPE = {
   array: shapeKeys([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema])
 };
 var SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
-function walkProperty(node2, path12, vendor, unsupported) {
+function walkProperty(node2, path10, vendor, unsupported) {
   if (!isJsonObject(node2)) return node2;
   const allowedKeys = typeof node2.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node2.type) ? PROPERTY_KEYS_BY_TYPE[node2.type] : void 0;
   if (allowedKeys === void 0) return node2;
@@ -18591,8 +18591,8 @@ function walkProperty(node2, path12, vendor, unsupported) {
   for (const [key, value] of Object.entries(node2)) if (allowedKeys.has(key) || isAnnotationOnlyJsonSchemaKeyword(key)) pruned[key] = value;
   else if (key === "pattern" && node2.type === "string" && typeof node2.format === "string") {
     if (!SUPPORTED_STRING_FORMATS.has(node2.format)) pruned[key] = value;
-    else if (typeof value !== "string" || !isLibraryFormatPattern(node2.format, value, vendor)) unsupported.push(`${path12}.${key}`);
-  } else unsupported.push(`${path12}.${key}`);
+    else if (typeof value !== "string" || !isLibraryFormatPattern(node2.format, value, vendor)) unsupported.push(`${path10}.${key}`);
+  } else unsupported.push(`${path10}.${key}`);
   return pruned;
 }
 function walkRequestedSchema(converted, vendor) {
@@ -18609,11 +18609,11 @@ function describeUnsupportedProperties(pruned, fallback) {
   const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name2]) => `properties.${name2}`);
   return offenders.length > 0 ? offenders.join(", ") : fallback;
 }
-function findDroppedConstraintPaths(original, parsed, path12 = "") {
-  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path12}[${index}]`));
+function findDroppedConstraintPaths(original, parsed, path10 = "") {
+  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path10}[${index}]`));
   if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
   return Object.entries(original).flatMap(([key, value]) => {
-    const childPath = path12 ? `${path12}.${key}` : key;
+    const childPath = path10 ? `${path10}.${key}` : key;
     if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
     return findDroppedConstraintPaths(value, parsed[key], childPath);
   });
@@ -22754,8 +22754,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     for (let i = 0; i < str.length; i++) if (str[i] === token) ind++;
     return ind;
   }
-  function removeDotSegments(path12) {
-    let input = path12;
+  function removeDotSegments(path10) {
+    let input = path10;
     const output = [];
     let nextSlash = -1;
     let len = 0;
@@ -23093,8 +23093,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (wsComponent.resourceName) {
       const queryIndex = wsComponent.resourceName.indexOf("?");
-      const path12 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-      wsComponent.path = path12 && path12 !== "/" ? path12 : void 0;
+      const path10 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+      wsComponent.path = path10 && path10 !== "/" ? path10 : void 0;
       wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
       wsComponent.resourceName = void 0;
     }
@@ -27197,11 +27197,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name2}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs11, exportName) {
+  function addFormats2(ajv, list, fs9, exportName) {
     var _a3;
     var _b;
     (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs11[f]);
+    for (const f of list) ajv.addFormat(f, fs9[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -30008,6 +30008,11 @@ function projectIdOf(repoRoot) {
 import fs6 from "node:fs";
 import path7 from "node:path";
 
+// server/src/graph/model.ts
+function projectConcepts(project) {
+  return project.areas.flatMap((area) => area.data.concepts.map((concept, index) => ({ concept, area, index })));
+}
+
 // server/src/graph/check.ts
 function findCycles(edges) {
   const state = /* @__PURE__ */ new Map();
@@ -30092,40 +30097,59 @@ function checkShared(layers) {
 function checkProject(layers, project) {
   const issues = [];
   const { file, data } = project;
-  const add = (severity, at, message) => issues.push({ severity, file, at, message });
+  const add = (severity, where, at, message) => issues.push({ severity, file: where, at, message });
   const shared = /* @__PURE__ */ new Map();
   for (const layer of layers) for (const c of layer.data.concepts) shared.set(c.id, layer);
   const stackLayers = new Set(layers.filter((l) => l.kind === "stack").map((l) => l.stack));
   data.stacks.forEach((s, i) => {
     if (!stackLayers.has(s))
-      add("warning", `stacks.${i}`, `There is no ${s} stack layer yet, so only generic concepts apply for it.`);
+      add("warning", file, `stacks.${i}`, `There is no ${s} stack layer yet, so only generic concepts apply for it.`);
   });
   for (const id of Object.keys(data.priorities)) {
     const layer = shared.get(id);
-    if (!layer) add("error", `priorities.${id}`, `Unknown concept ${id}.`);
+    if (!layer) add("error", file, `priorities.${id}`, `Unknown concept ${id}.`);
     else if (layer.kind === "stack" && !data.stacks.includes(layer.stack ?? "")) {
       add(
         "warning",
+        file,
         `priorities.${id}`,
         `${id} belongs to the ${layer.stack} stack, which this project does not list.`
       );
     }
   }
+  const areaIds = /* @__PURE__ */ new Set();
+  data.areas.forEach((a, i) => {
+    if (areaIds.has(a.id)) add("error", file, `areas.${i}.id`, `Duplicate area ${a.id}.`);
+    areaIds.add(a.id);
+  });
+  const concepts = projectConcepts(project);
   const projectIds = /* @__PURE__ */ new Set();
-  data.concepts.forEach((c, i) => {
-    if (projectIds.has(c.id)) add("error", `concepts.${i}.id`, `Duplicate id ${c.id}.`);
-    projectIds.add(c.id);
-  });
-  data.concepts.forEach((c, i) => {
-    c.buildsOn.forEach((b, j) => {
-      if (!shared.has(b) && !projectIds.has(b)) add("error", `concepts.${i}.buildsOn.${j}`, `Unknown concept ${b}.`);
+  for (const { concept, area, index } of concepts) {
+    if (!concept.id.startsWith(`project.${area.id}.`)) {
+      add(
+        "error",
+        area.file,
+        `concepts.${index}.id`,
+        `${concept.id} must start with project.${area.id}. in this area.`
+      );
+    }
+    if (projectIds.has(concept.id)) add("error", area.file, `concepts.${index}.id`, `Duplicate id ${concept.id}.`);
+    projectIds.add(concept.id);
+  }
+  for (const { concept, area, index } of concepts) {
+    concept.buildsOn.forEach((b, j) => {
+      if (!shared.has(b) && !projectIds.has(b)) {
+        add("error", area.file, `concepts.${index}.buildsOn.${j}`, `Unknown concept ${b}.`);
+      }
     });
-  });
+  }
   const edges = /* @__PURE__ */ new Map();
-  for (const c of data.concepts) edges.set(c.id, c.buildsOn);
-  for (const cycle of findCycles(edges)) add("error", void 0, `buildsOn cycle: ${cycle.join(" \u2192 ")}.`);
-  if (data.validated.by === null) {
-    add("warning", "validated", "Not validated yet. A backend developer on the project validates it through a PR.");
+  for (const { concept } of concepts) edges.set(concept.id, concept.buildsOn);
+  for (const cycle of findCycles(edges)) add("error", file, void 0, `buildsOn cycle: ${cycle.join(" \u2192 ")}.`);
+  const notValidated = "Not validated yet. A backend developer on the project validates it through a PR.";
+  if (data.validated.by === null) add("warning", file, "validated", notValidated);
+  for (const area of project.areas) {
+    if (area.data.validated.by === null) add("warning", area.file, "validated", notValidated);
   }
   return issues;
 }
@@ -30138,7 +30162,7 @@ import path5 from "node:path";
 // server/src/graph/schema.ts
 var SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
 var CONCEPT_ID = new RegExp(`^${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}$`);
-var PROJECT_CONCEPT_ID = new RegExp(`^project(?:\\.${SEGMENT})+$`);
+var PROJECT_CONCEPT_ID = new RegExp(`^project\\.${SEGMENT}\\.${SEGMENT}$`);
 var NAME = new RegExp(`^${SEGMENT}$`);
 var conceptId = string2().regex(CONCEPT_ID, "Expected an id like area.topic.concept in kebab-case.");
 var anyConceptId = string2().refine((id) => CONCEPT_ID.test(id) || PROJECT_CONCEPT_ID.test(id), "Expected a concept id.");
@@ -30177,7 +30201,7 @@ var GraphFile = strictObject({
 });
 var pointer = string2().min(1).refine((p) => !/^([a-zA-Z]:)?[\\/]/.test(p) && !p.split(/[\\/]/).includes(".."), "Expected a path inside the repo.");
 var ProjectConcept = strictObject({
-  id: string2().regex(PROJECT_CONCEPT_ID, "Expected an id like project.<kebab-case>."),
+  id: string2().regex(PROJECT_CONCEPT_ID, "Expected an id like project.<area>.<concept> in kebab-case."),
   name: text,
   summary: text,
   buildsOn: array(anyConceptId).default([]),
@@ -30185,16 +30209,29 @@ var ProjectConcept = strictObject({
   domain: boolean2().default(false),
   priority: Priority.optional()
 });
+var AreaRef = strictObject({
+  id: name,
+  name: text,
+  summary: text
+});
 var ProjectGraph = strictObject({
   project: name,
   stacks: array(name).min(1),
   validated: Validated,
   priorities: record(conceptId, Priority).default({}),
+  areas: array(AreaRef).default([])
+});
+var AreaGraph = strictObject({
+  area: name,
+  validated: Validated,
   concepts: array(ProjectConcept).default([])
 });
 
 // server/src/graph/load.ts
+var PROJECT_GRAPH_DIR = ".learning";
 var PROJECT_GRAPH_PATH = ".learning/project-graph.yaml";
+var AREAS_DIR = ".learning/areas";
+var areaPath = (id) => `${AREAS_DIR}/${id}.yaml`;
 function parseYaml(text2, file, schema) {
   const doc = (0, import_yaml.parseDocument)(text2);
   if (doc.errors.length > 0) {
@@ -30248,14 +30285,79 @@ function loadSharedLayers(graphsDir) {
   }
   return { layers, issues };
 }
-function parseProjectGraph(text2, file = PROJECT_GRAPH_PATH) {
-  const parsed = parseYaml(text2, file, ProjectGraph);
-  return parsed.ok ? { ok: true, data: { file, data: parsed.data } } : parsed;
+function parseProjectFiles(files) {
+  const rootText = files.get(PROJECT_GRAPH_PATH);
+  if (rootText === void 0) {
+    return {
+      ok: false,
+      issues: [{ severity: "error", file: PROJECT_GRAPH_PATH, message: "The root file is missing." }]
+    };
+  }
+  const root = parseYaml(rootText, PROJECT_GRAPH_PATH, ProjectGraph);
+  if (!root.ok) {
+    if (root.issues.some((i) => /concepts/.test(i.message))) {
+      root.issues.push({
+        severity: "error",
+        file: PROJECT_GRAPH_PATH,
+        message: `Project concepts now live in ${AREAS_DIR}/<area>.yaml, and the root lists the areas. Run the project-graph skill to convert the graph.`
+      });
+    }
+    return root;
+  }
+  const issues = [];
+  const areas = [];
+  const listed = /* @__PURE__ */ new Set();
+  root.data.areas.forEach((ref, i) => {
+    const file = areaPath(ref.id);
+    listed.add(file);
+    const text2 = files.get(file);
+    if (text2 === void 0) {
+      issues.push({ severity: "error", file: PROJECT_GRAPH_PATH, at: `areas.${i}`, message: `No area file ${file}.` });
+      return;
+    }
+    const parsed = parseYaml(text2, file, AreaGraph);
+    if (!parsed.ok) {
+      issues.push(...parsed.issues);
+      return;
+    }
+    if (parsed.data.area !== ref.id) {
+      issues.push({
+        severity: "error",
+        file,
+        at: "area",
+        message: `Expected area: ${ref.id}, the id in the root's area list.`
+      });
+    }
+    if (!areas.some((a) => a.id === ref.id)) areas.push({ id: ref.id, file, data: parsed.data });
+  });
+  for (const file of files.keys()) {
+    if (file.startsWith(`${AREAS_DIR}/`) && !listed.has(file)) {
+      issues.push({
+        severity: "warning",
+        file,
+        message: "Not in the area list of project-graph.yaml, so it is ignored."
+      });
+    }
+  }
+  return { ok: true, data: { file: PROJECT_GRAPH_PATH, data: root.data, areas }, issues };
+}
+function readProjectFiles(repoRoot) {
+  const files = /* @__PURE__ */ new Map();
+  const root = path5.join(repoRoot, PROJECT_GRAPH_PATH);
+  if (fs4.existsSync(root)) files.set(PROJECT_GRAPH_PATH, fs4.readFileSync(root, "utf8"));
+  const areasDir = path5.join(repoRoot, AREAS_DIR);
+  if (fs4.existsSync(areasDir)) {
+    for (const name2 of yamlFiles(areasDir)) {
+      files.set(`${AREAS_DIR}/${name2}`, fs4.readFileSync(path5.join(areasDir, name2), "utf8"));
+    }
+  }
+  return files;
 }
 function loadProjectGraph(repoRoot) {
   const full = path5.join(repoRoot, PROJECT_GRAPH_PATH);
-  if (!fs4.existsSync(full)) return { exists: false, path: full };
-  return { exists: true, path: full, ...parseProjectGraph(fs4.readFileSync(full, "utf8")) };
+  const files = readProjectFiles(repoRoot);
+  if (!files.has(PROJECT_GRAPH_PATH)) return { exists: false, path: full };
+  return { exists: true, path: full, ...parseProjectFiles(files) };
 }
 
 // server/src/graph/merge.ts
@@ -30304,18 +30406,18 @@ function mergeGraph({ layers, project, stacks }) {
     }
   }
   if (project) {
-    const { data, file } = project;
+    const { data } = project;
     for (const [id, priority] of Object.entries(data.priorities)) {
       const target = byId.get(id);
       if (target) target.priority = priority;
     }
-    for (const c of data.concepts) {
+    for (const { concept: c, area } of projectConcepts(project)) {
       if (byId.has(c.id)) continue;
       byId.set(c.id, {
         id: c.id,
         name: c.name,
         area: "project",
-        topic: null,
+        topic: area.id,
         summary: c.summary,
         prerequisites: [...c.buildsOn],
         can: [],
@@ -30326,8 +30428,8 @@ function mergeGraph({ layers, project, stacks }) {
         domain: c.domain,
         priority: c.priority ?? (c.domain ? "optional" : "required"),
         layer: "project",
-        source: file,
-        draft: data.validated.by === null
+        source: area.file,
+        draft: area.data.validated.by === null
       });
     }
   }
@@ -30424,7 +30526,7 @@ function graphForTool(ctx, input) {
     const graph2 = mergeGraph({ layers: shared.layers, stacks: input.stacks });
     return { ok: true, value: { graph: graph2, repoRoot, projectGraph: "unreadable", warnings } };
   }
-  const projectErrors = errorsOf(checkProject(shared.layers, file.data));
+  const projectErrors = errorsOf([...file.issues, ...checkProject(shared.layers, file.data)]);
   if (projectErrors.length > 0) {
     warnings.push(`The project graph has ${projectErrors.length} error(s). Run project_graph_status for details.`);
   }
@@ -30448,23 +30550,23 @@ function projectForTool(ctx, projectRoot) {
     value: { repoRoot: resolution.repoRoot, project, dir, enabled: isEnabled(ctx.dataHome, project.id) }
   };
 }
-function reviewProjectGraph(layers, text2, repoRoot) {
-  const parsed = parseProjectGraph(text2);
+function reviewProjectGraph(layers, files, repoRoot) {
+  const parsed = parseProjectFiles(files);
   if (!parsed.ok) return { project: null, errors: errorsOf(parsed.issues), warnings: [] };
-  const issues = checkProject(layers, parsed.data);
+  const issues = [...parsed.issues, ...checkProject(layers, parsed.data)];
   if (repoRoot) {
-    parsed.data.data.concepts.forEach((c, i) => {
-      c.pointers.forEach((p, j) => {
+    for (const { concept, area, index } of projectConcepts(parsed.data)) {
+      concept.pointers.forEach((p, j) => {
         if (!fs6.existsSync(path7.join(repoRoot, p))) {
           issues.push({
             severity: "warning",
-            file: PROJECT_GRAPH_PATH,
-            at: `concepts.${i}.pointers.${j}`,
+            file: area.file,
+            at: `concepts.${index}.pointers.${j}`,
             message: `${p} does not exist in the repo.`
           });
         }
       });
-    });
+    }
   }
   return {
     project: parsed.data,
@@ -30916,7 +31018,7 @@ function registerProfileProgress(server, ctx) {
       const topics = /* @__PURE__ */ new Map();
       for (const c of selected) {
         const a = assessments.get(c.id) ?? NOT_ASSESSED;
-        const topic = c.layer === "project" ? "project" : `${c.area}.${c.topic}`;
+        const topic = `${c.area}.${c.topic}`;
         const row = {
           id: c.id,
           name: c.name,
@@ -30981,13 +31083,12 @@ function registerProjectEnable(server, ctx) {
 }
 
 // server/src/tools/project-graph-status.ts
-import fs7 from "node:fs";
-import path8 from "node:path";
+var ValidatedOutput = object({ by: string2().nullable(), date: string2().nullable() });
 function registerProjectGraphStatus(server, ctx) {
   server.registerTool(
     "project_graph_status",
     {
-      description: `Report on the project graph of the repo at projectRoot (${PROJECT_GRAPH_PATH}): whether it exists, whether it is valid against the schema and the shared graphs, who validated it, its stacks, the number of priorities and of project-specific concepts, and every error and warning. Works before the project is enabled.`,
+      description: `Report on the project graph of the repo at projectRoot (${PROJECT_GRAPH_PATH} and .learning/areas/): whether it exists, whether it is valid against the schema and the shared graphs, its stacks, the number of priorities and of project-specific concepts, every file with who validated it, and every error and warning. Works before the project is enabled.`,
       inputSchema: object({ projectRoot: projectRootInput }),
       outputSchema: object({
         repoRoot: string2(),
@@ -30995,10 +31096,11 @@ function registerProjectGraphStatus(server, ctx) {
         exists: boolean2(),
         valid: boolean2(),
         project: string2().nullable(),
-        validated: object({ by: string2().nullable(), date: string2().nullable() }).nullable(),
+        validated: ValidatedOutput.nullable(),
         stacks: array(string2()),
         priorityCount: number2(),
         projectConceptCount: number2(),
+        files: array(object({ path: string2(), validated: ValidatedOutput, concepts: number2() })),
         errors: array(IssueOutput),
         warnings: array(IssueOutput)
       })
@@ -31009,9 +31111,9 @@ function registerProjectGraphStatus(server, ctx) {
       const shared = loadShared(ctx);
       if (!shared.ok) return fail(shared.message);
       const repoRoot = resolution.repoRoot;
-      const file = path8.join(repoRoot, PROJECT_GRAPH_PATH);
-      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, projectConceptCount: 0 };
-      if (!fs7.existsSync(file)) {
+      const files = readProjectFiles(repoRoot);
+      const empty = { project: null, validated: null, stacks: [], priorityCount: 0, projectConceptCount: 0, files: [] };
+      if (!files.has(PROJECT_GRAPH_PATH)) {
         return ok({
           repoRoot,
           path: PROJECT_GRAPH_PATH,
@@ -31022,19 +31124,27 @@ function registerProjectGraphStatus(server, ctx) {
           warnings: []
         });
       }
-      const review = reviewProjectGraph(shared.layers, fs7.readFileSync(file, "utf8"), repoRoot);
-      const data = review.project?.data;
+      const review = reviewProjectGraph(shared.layers, files, repoRoot);
+      const layer = review.project;
       return ok({
         repoRoot,
         path: PROJECT_GRAPH_PATH,
         exists: true,
         valid: review.errors.length === 0,
-        ...data ? {
-          project: data.project,
-          validated: data.validated,
-          stacks: data.stacks,
-          priorityCount: Object.keys(data.priorities).length,
-          projectConceptCount: data.concepts.length
+        ...layer ? {
+          project: layer.data.project,
+          validated: layer.data.validated,
+          stacks: layer.data.stacks,
+          priorityCount: Object.keys(layer.data.priorities).length,
+          projectConceptCount: layer.areas.reduce((n, a) => n + a.data.concepts.length, 0),
+          files: [
+            { path: layer.file, validated: layer.data.validated, concepts: 0 },
+            ...layer.areas.map((a) => ({
+              path: a.file,
+              validated: a.data.validated,
+              concepts: a.data.concepts.length
+            }))
+          ]
         } : empty,
         errors: review.errors,
         warnings: review.warnings
@@ -31043,48 +31153,59 @@ function registerProjectGraphStatus(server, ctx) {
   );
 }
 
+// server/src/tools/project-files.ts
+var DRAFT_PATH = /^(project-graph\.yaml|areas\/[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.yaml)$/;
+var DraftFiles = array(
+  object({
+    path: string2().regex(DRAFT_PATH, "Expected project-graph.yaml or areas/<area-id>.yaml.").describe("Relative to .learning/: project-graph.yaml or areas/<area-id>.yaml."),
+    content: string2().min(1).max(5e5).describe("The YAML of the file.")
+  })
+).max(200);
+var RemoveAreas = array(string2().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)).max(200).describe("Ids of area files to delete, for areas the root no longer lists.");
+var repoPath = (draftPath) => `${PROJECT_GRAPH_DIR}/${draftPath}`;
+function overlay(repoRoot, draft, remove = []) {
+  const files = repoRoot ? readProjectFiles(repoRoot) : /* @__PURE__ */ new Map();
+  for (const id of remove) files.delete(areaPath(id));
+  for (const f of draft) files.set(repoPath(f.path), f.content);
+  return files;
+}
+
 // server/src/tools/project-graph-validate.ts
-import fs8 from "node:fs";
-import path9 from "node:path";
 function registerProjectGraphValidate(server, ctx) {
   server.registerTool(
     "project_graph_validate",
     {
-      description: `Validate a draft project graph against the schema and the generic and stack graphs. Pass the YAML as content to check a draft before writing it, or omit content to check ${PROJECT_GRAPH_PATH} in the repo at projectRoot. Errors must be fixed; warnings (not validated yet, pointers that do not exist) may stay. Writes nothing.`,
+      description: "Validate a project graph against the schema and the generic and stack graphs. Pass draft files (project-graph.yaml and areas/<area-id>.yaml, relative to .learning/) to check them before writing; they are laid over the files already in the repo, so pass only the files you changed. Omit files to check the graph in the repo. Errors must be fixed; warnings (not validated yet, pointers that do not exist, area files not listed) may stay. Writes nothing.",
       inputSchema: object({
         projectRoot: projectRootInput,
-        content: string2().max(5e5).optional().describe("The project graph YAML to check.")
+        files: DraftFiles.optional(),
+        remove: RemoveAreas.optional()
       }),
       outputSchema: object({
-        source: _enum(["content", "file"]),
+        source: _enum(["draft", "repo"]),
         repoRoot: string2().nullable(),
         valid: boolean2(),
         errors: array(IssueOutput),
         warnings: array(IssueOutput)
       })
     },
-    async ({ projectRoot, content }) => {
+    async ({ projectRoot, files, remove }) => {
       const shared = loadShared(ctx);
       if (!shared.ok) return fail(shared.message);
       const resolution = resolveProject({ projectRoot, env: ctx.env, cwd: ctx.cwd });
       const repoRoot = resolution.ok ? resolution.repoRoot : null;
-      let text2 = content;
-      if (text2 === void 0) {
-        if (!resolution.ok) return fail(noRepoMessage(resolution.tried));
-        const file = path9.join(resolution.repoRoot, PROJECT_GRAPH_PATH);
-        if (!fs8.existsSync(file)) {
-          return fail(
-            `No project graph at ${PROJECT_GRAPH_PATH} in ${resolution.repoRoot}. Pass the draft as content.`
-          );
-        }
-        text2 = fs8.readFileSync(file, "utf8");
+      const draft = files !== void 0 || remove !== void 0;
+      if (!draft && !resolution.ok) return fail(noRepoMessage(resolution.tried));
+      const all = overlay(repoRoot, files ?? [], remove);
+      if (!all.has(PROJECT_GRAPH_PATH)) {
+        return fail(`No project graph at ${PROJECT_GRAPH_PATH}. Pass the draft as files.`);
       }
-      const review = reviewProjectGraph(shared.layers, text2, repoRoot);
-      if (repoRoot === null && review.project?.data.concepts.some((c) => c.pointers.length > 0)) {
+      const review = reviewProjectGraph(shared.layers, all, repoRoot);
+      if (repoRoot === null && review.project?.areas.some((a) => a.data.concepts.some((c) => c.pointers.length > 0))) {
         review.warnings.push({ severity: "warning", message: "Pointers were not checked, because no repo was found." });
       }
       return ok({
-        source: content === void 0 ? "file" : "content",
+        source: draft ? "draft" : "repo",
         repoRoot,
         valid: review.errors.length === 0,
         errors: review.errors,
@@ -31095,61 +31216,87 @@ function registerProjectGraphValidate(server, ctx) {
 }
 
 // server/src/tools/project-graph-write.ts
-import fs9 from "node:fs";
-import path10 from "node:path";
+var import_yaml2 = __toESM(require_dist2(), 1);
+import fs7 from "node:fs";
+import path8 from "node:path";
+function claimsValidation(content) {
+  const v = (0, import_yaml2.parseDocument)(content).toJS()?.validated;
+  return Boolean(v && (v.by != null || v.date != null));
+}
 function registerProjectGraphWrite(server, ctx) {
   server.registerTool(
     "project_graph_write",
     {
-      description: `Write the project graph to ${PROJECT_GRAPH_PATH} in the repo at projectRoot. It writes only a graph that passes project_graph_validate, and only with validated: { by: null, date: null }, because a backend developer fills that in when reviewing the PR. An existing file is replaced only with replace: true. Use it after the developer accepted the draft; it writes no other file.`,
+      description: "Write project graph files under .learning/ in the repo at projectRoot: project-graph.yaml and areas/<area-id>.yaml. The files are laid over the ones already there, and nothing is written unless the whole graph passes project_graph_validate. Every written file must have validated: { by: null, date: null }, because a backend developer fills it in when reviewing the PR; pass only changed files, so the others keep their validation (a file identical to the one on disk is skipped). Existing files are replaced only with replace: true. remove deletes area files the root no longer lists. Use it after the developer accepted the draft; it writes nothing else.",
       inputSchema: object({
         projectRoot: projectRootInput,
-        content: string2().min(1).max(5e5).describe("The project graph YAML."),
-        replace: boolean2().default(false).describe("Replace an existing project graph.")
+        files: DraftFiles.min(1),
+        remove: RemoveAreas.optional(),
+        replace: boolean2().default(false).describe("Replace existing files.")
       }),
       outputSchema: object({
         repoRoot: string2(),
-        path: string2(),
-        created: boolean2(),
+        written: array(string2()),
+        unchanged: array(string2()),
+        removed: array(string2()),
         warnings: array(IssueOutput)
       })
     },
-    async ({ projectRoot, content, replace }) => {
+    async ({ projectRoot, files, remove = [], replace }) => {
       const resolution = resolveProject({ projectRoot, env: ctx.env, cwd: ctx.cwd });
       if (!resolution.ok) return fail(noRepoMessage(resolution.tried));
       const shared = loadShared(ctx);
       if (!shared.ok) return fail(shared.message);
       const { repoRoot } = resolution;
-      const review = reviewProjectGraph(shared.layers, content, repoRoot);
-      if (review.errors.length > 0 || !review.project) {
-        const list = review.errors.map((e) => [e.at, e.message].filter(Boolean).join(": ")).join("; ");
+      const onDisk = readProjectFiles(repoRoot);
+      const changed = files.filter((f) => onDisk.get(repoPath(f.path)) !== f.content);
+      const unchanged = files.filter((f) => !changed.includes(f)).map((f) => repoPath(f.path));
+      const claiming = changed.filter((f) => claimsValidation(f.content)).map((f) => f.path);
+      if (claiming.length > 0) {
+        return fail(
+          `Not written: set validated to { by: null, date: null } in ${claiming.join(", ")}. A backend developer fills it in when reviewing the PR, and a changed file needs a new review.`
+        );
+      }
+      const existing = changed.filter((f) => onDisk.has(repoPath(f.path))).map((f) => f.path);
+      if (existing.length > 0 && !replace) {
+        return fail(
+          `Not written: ${existing.join(", ")} already exist. Show the developer the changes, then pass replace: true.`
+        );
+      }
+      const review = reviewProjectGraph(shared.layers, overlay(repoRoot, files, remove), repoRoot);
+      if (review.errors.length > 0) {
+        const list = review.errors.map((e) => [e.file, e.at, e.message].filter(Boolean).join(": ")).join("; ");
         return fail(`Not written: the project graph has errors. ${list}`);
       }
-      const { validated } = review.project.data;
-      if (validated.by !== null || validated.date !== null) {
-        return fail(
-          "Not written: set validated to { by: null, date: null }. A backend developer fills it in when reviewing the PR, and any change to the graph needs a new review."
-        );
-      }
-      const file = path10.join(repoRoot, PROJECT_GRAPH_PATH);
-      const exists = fs9.existsSync(file);
-      if (exists && !replace) {
-        return fail(
-          `Not written: ${PROJECT_GRAPH_PATH} already exists. Show the developer the changes, then pass replace: true.`
-        );
-      }
-      fs9.mkdirSync(path10.dirname(file), { recursive: true });
-      fs9.writeFileSync(file, content.endsWith("\n") ? content : `${content}
+      for (const f of changed) {
+        const full = path8.join(repoRoot, repoPath(f.path));
+        fs7.mkdirSync(path8.dirname(full), { recursive: true });
+        fs7.writeFileSync(full, f.content.endsWith("\n") ? f.content : `${f.content}
 `);
-      return ok({ repoRoot, path: PROJECT_GRAPH_PATH, created: !exists, warnings: review.warnings });
+      }
+      const removed = [];
+      for (const id of remove) {
+        const full = path8.join(repoRoot, areaPath(id));
+        if (fs7.existsSync(full)) {
+          fs7.rmSync(full);
+          removed.push(areaPath(id));
+        }
+      }
+      return ok({
+        repoRoot,
+        written: changed.map((f) => repoPath(f.path)),
+        unchanged,
+        removed,
+        warnings: review.warnings
+      });
     }
   );
 }
 
 // server/src/scan/scan.ts
-var import_yaml2 = __toESM(require_dist2(), 1);
-import fs10 from "node:fs";
-import path11 from "node:path";
+var import_yaml3 = __toESM(require_dist2(), 1);
+import fs8 from "node:fs";
+import path9 from "node:path";
 var MAX_FILES = 5e4;
 var MAX_MANIFEST_BYTES = 1e6;
 var LIST_LIMIT = 50;
@@ -31210,7 +31357,7 @@ function parsePackageJson(text2) {
 }
 function parseComposeServices(text2) {
   try {
-    const doc = import_yaml2.default.parse(text2);
+    const doc = import_yaml3.default.parse(text2);
     return Object.keys(doc?.services ?? {});
   } catch {
     return [];
@@ -31224,8 +31371,8 @@ function top(counts, limit) {
 }
 function readSmall(file) {
   try {
-    if (fs10.statSync(file).size > MAX_MANIFEST_BYTES) return null;
-    return fs10.readFileSync(file, "utf8");
+    if (fs8.statSync(file).size > MAX_MANIFEST_BYTES) return null;
+    return fs8.readFileSync(file, "utf8");
   } catch {
     return null;
   }
@@ -31251,7 +31398,7 @@ function scanRepo(root, maxFiles = MAX_FILES) {
     const rel = stack.pop() ?? "";
     let entries;
     try {
-      entries = fs10.readdirSync(path11.join(root, rel), { withFileTypes: true });
+      entries = fs8.readdirSync(path9.join(root, rel), { withFileTypes: true });
     } catch {
       continue;
     }
@@ -31276,7 +31423,7 @@ function scanRepo(root, maxFiles = MAX_FILES) {
       if (segments.length > 2) bump(folderFiles, `${segments[0]}/${segments[1]}`);
       const name2 = entry.name;
       const lower = name2.toLowerCase();
-      const full = path11.join(root, relPath);
+      const full = path9.join(root, relPath);
       if (lower.endsWith(".csproj")) {
         projects++;
         const text2 = readSmall(full);

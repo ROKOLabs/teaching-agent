@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkProject, checkShared } from '../src/graph/check';
-import { loadSharedLayers, parseProjectGraph, parseYaml } from '../src/graph/load';
+import { loadSharedLayers, parseProjectFiles, parseYaml } from '../src/graph/load';
 import { mergeGraph } from '../src/graph/merge';
 import type { Issue, ProjectLayer, SharedLayer } from '../src/graph/model';
 import { GraphFile } from '../src/graph/schema';
@@ -16,9 +16,23 @@ function shared(kind: SharedLayer['kind'], file: string, body: string, stack?: s
   return { kind, file, stack, data: parsed.data };
 }
 
-function project(body: string): ProjectLayer {
-  const parsed = parseProjectGraph(`project: shop\nvalidated: { by: null, date: null }\n${body}`);
-  if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
+/** Project graph files: the root body, plus area id -> the YAML lines of its concepts list. */
+function projectFiles(body: string, areas: Record<string, string> = {}): Map<string, string> {
+  const list = Object.keys(areas)
+    .map((id) => `  - { id: ${id}, name: ${id}, summary: S }\n`)
+    .join('');
+  const root = `project: shop\nvalidated: { by: null, date: null }\n${body}${list ? `areas:\n${list}` : ''}`;
+  const files = new Map([['.learning/project-graph.yaml', root]]);
+  for (const [id, concepts] of Object.entries(areas)) {
+    const items = concepts ? `\n${concepts}` : ' []\n';
+    files.set(`.learning/areas/${id}.yaml`, `area: ${id}\nvalidated: { by: null, date: null }\nconcepts:${items}`);
+  }
+  return files;
+}
+
+function project(body: string, areas: Record<string, string> = {}): ProjectLayer {
+  const parsed = parseProjectFiles(projectFiles(body, areas));
+  if (!parsed.ok || parsed.issues.length > 0) throw new Error(JSON.stringify(parsed.issues));
   return parsed.data;
 }
 
@@ -70,10 +84,43 @@ describe('schema', () => {
   });
 
   it('rejects a project graph pointer outside the repo', () => {
-    const result = parseProjectGraph(
-      'project: shop\nstacks: [node]\nvalidated: { by: null, date: null }\nconcepts:\n  - { id: project.x, name: X, summary: S, pointers: [../secret] }\n',
+    const result = parseProjectFiles(
+      projectFiles('stacks: [node]\n', {
+        orders: '  - { id: project.orders.x, name: X, summary: S, pointers: [../secret] }\n',
+      }),
     );
+    expect(result.ok && result.issues.map((i) => i.at)).toEqual(['concepts.0.pointers.0']);
+  });
+
+  it('explains the old single-file format', () => {
+    const result = parseProjectFiles(projectFiles('stacks: [node]\nconcepts: []\n'));
     expect(result.ok).toBe(false);
+    expect(messages(result.issues)).toMatch(/Project concepts now live in \.learning\/areas/);
+  });
+});
+
+describe('parseProjectFiles', () => {
+  it('reads the root and the listed area files', () => {
+    const result = parseProjectFiles(projectFiles('stacks: [node]\n', { orders: '', billing: '' }));
+    expect(result.ok && result.data.areas.map((a) => [a.id, a.file])).toEqual([
+      ['orders', '.learning/areas/orders.yaml'],
+      ['billing', '.learning/areas/billing.yaml'],
+    ]);
+  });
+
+  it('reports a missing root, a missing area file, an area name mismatch and an unlisted file', () => {
+    expect(parseProjectFiles(new Map()).ok).toBe(false);
+    const files = projectFiles('stacks: [node]\n', { orders: '', billing: '' });
+    files.delete('.learning/areas/billing.yaml');
+    files.set('.learning/areas/orders.yaml', 'area: shipping\nvalidated: { by: null, date: null }\n');
+    files.set('.learning/areas/old.yaml', 'area: old\nvalidated: { by: null, date: null }\n');
+    const result = parseProjectFiles(files);
+    expect(result.ok).toBe(true);
+    expect(result.issues.map((i) => `${i.severity} ${i.file} ${i.message}`)).toEqual([
+      "error .learning/areas/orders.yaml Expected area: orders, the id in the root's area list.",
+      'error .learning/project-graph.yaml No area file .learning/areas/billing.yaml.',
+      'warning .learning/areas/old.yaml Not in the area list of project-graph.yaml, so it is ignored.',
+    ]);
   });
 });
 
@@ -153,39 +200,81 @@ describe('checkShared', () => {
 });
 
 describe('checkProject', () => {
-  it('only warns that a clean project graph is not validated', () => {
-    const issues = checkProject([generic, node], project('stacks: [node]\npriorities: { data.tx.basics: required }\n'));
-    expect(issues).toEqual([expect.objectContaining({ severity: 'warning', at: 'validated' })]);
+  it('only warns that each file of a clean project graph is not validated', () => {
+    const issues = checkProject(
+      [generic, node],
+      project('stacks: [node]\npriorities: { data.tx.basics: required }\n', { shop: '' }),
+    );
+    expect(issues.map((i) => [i.severity, i.file, i.at])).toEqual([
+      ['warning', '.learning/project-graph.yaml', 'validated'],
+      ['warning', '.learning/areas/shop.yaml', 'validated'],
+    ]);
   });
 
   it.each([
     [
       'an unknown priority key',
       'stacks: [node]\npriorities: { data.tx.nope: required }\n',
+      {},
       'error',
       /Unknown concept data\.tx\.nope/,
     ],
     [
       'an unknown buildsOn id',
-      'stacks: [node]\nconcepts:\n  - { id: project.a, name: A, summary: S, buildsOn: [data.tx.nope] }\n',
+      'stacks: [node]\n',
+      { shop: '  - { id: project.shop.a, name: A, summary: S, buildsOn: [data.tx.nope] }\n' },
       'error',
       /Unknown concept data\.tx\.nope/,
     ],
     [
       'a buildsOn cycle',
-      'stacks: [node]\nconcepts:\n  - { id: project.a, name: A, summary: S, buildsOn: [project.b] }\n  - { id: project.b, name: B, summary: S, buildsOn: [project.a] }\n',
+      'stacks: [node]\n',
+      {
+        shop: '  - { id: project.shop.a, name: A, summary: S, buildsOn: [project.billing.b] }\n',
+        billing: '  - { id: project.billing.b, name: B, summary: S, buildsOn: [project.shop.a] }\n',
+      },
       'error',
       /buildsOn cycle/,
     ],
-    ['a stack without a layer', 'stacks: [dotnet]\n', 'warning', /no dotnet stack layer/],
+    [
+      'a concept id from another area',
+      'stacks: [node]\n',
+      { shop: '  - { id: project.billing.a, name: A, summary: S }\n' },
+      'error',
+      /project\.billing\.a must start with project\.shop\./,
+    ],
+    [
+      'a duplicate id across areas',
+      'stacks: [node]\n',
+      {
+        shop: '  - { id: project.shop.a, name: A, summary: S }\n',
+        billing: '  - { id: project.shop.a, name: A, summary: S }\n',
+      },
+      'error',
+      /Duplicate id project\.shop\.a/,
+    ],
+    [
+      'a duplicate area id',
+      'stacks: [node]\nareas:\n  - { id: shop, name: S, summary: S }\n  - { id: shop, name: S, summary: S }\n',
+      {},
+      'error',
+      /Duplicate area shop/,
+    ],
+    ['a stack without a layer', 'stacks: [dotnet]\n', {}, 'warning', /no dotnet stack layer/],
     [
       'a priority from an unlisted stack',
       'stacks: [python]\npriorities: { node.loop.blocking: useful }\n',
+      {},
       'warning',
       /node stack, which this project does not list/,
     ],
-  ])('reports %s', (_name, body, severity, expected) => {
-    const issues = checkProject([generic, node], project(body)).filter((i) => i.severity === severity);
+  ])('reports %s', (_name, body, areas, severity, expected) => {
+    const files = projectFiles(body, areas as Record<string, string>);
+    if (/Duplicate area/.test(String(expected)))
+      files.set('.learning/areas/shop.yaml', 'area: shop\nvalidated: { by: null, date: null }\n');
+    const parsed = parseProjectFiles(files);
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
+    const issues = checkProject([generic, node], parsed.data).filter((i) => i.severity === severity);
     expect(messages(issues)).toMatch(expected);
   });
 });
@@ -223,25 +312,27 @@ describe('mergeGraph', () => {
   it('sets priorities and adds project concepts with default priorities', () => {
     const merged = mergeGraph({
       layers: [generic, node],
-      project: project(
-        'stacks: [node]\npriorities: { data.tx.isolation: useful }\nconcepts:\n' +
-          '  - { id: project.outbox, name: O, summary: S, buildsOn: [data.tx.basics], pointers: [src/outbox/] }\n' +
-          '  - { id: project.states, name: St, summary: S, domain: true }\n' +
-          '  - { id: project.override, name: Ov, summary: S, domain: true, priority: useful }\n',
-      ),
+      project: project('stacks: [node]\npriorities: { data.tx.isolation: useful }\n', {
+        orders:
+          '  - { id: project.orders.outbox, name: O, summary: S, buildsOn: [data.tx.basics], pointers: [src/outbox/] }\n' +
+          '  - { id: project.orders.states, name: St, summary: S, domain: true }\n' +
+          '  - { id: project.orders.override, name: Ov, summary: S, domain: true, priority: useful }\n',
+      }),
     });
     const get = (id: string) => merged.concepts.find((c) => c.id === id);
     expect(get('data.tx.isolation')?.priority).toBe('useful');
     expect(get('data.tx.basics')?.priority).toBeNull();
-    expect(get('project.outbox')).toMatchObject({
+    expect(get('project.orders.outbox')).toMatchObject({
       priority: 'required',
       layer: 'project',
       area: 'project',
-      topic: null,
+      topic: 'orders',
+      source: '.learning/areas/orders.yaml',
+      draft: true,
     });
-    expect(get('project.outbox')?.prerequisites).toEqual(['data.tx.basics']);
-    expect(get('project.states')?.priority).toBe('optional');
-    expect(get('project.override')?.priority).toBe('useful');
+    expect(get('project.orders.outbox')?.prerequisites).toEqual(['data.tx.basics']);
+    expect(get('project.orders.states')?.priority).toBe('optional');
+    expect(get('project.orders.override')?.priority).toBe('useful');
   });
 });
 

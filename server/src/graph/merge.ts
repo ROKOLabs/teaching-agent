@@ -1,6 +1,13 @@
 // Merges the generic, stack and project layers into one view (docs/design.md §3).
 // Pure function. It expects layers that passed checkShared; it skips what it cannot place.
-import type { MergedCan, MergedConcept, MergedGraph, ProjectLayer, SharedLayer } from './model';
+import {
+  type MergedCan,
+  type MergedConcept,
+  type MergedGraph,
+  type ProjectLayer,
+  projectConcepts,
+  type SharedLayer,
+} from './model';
 import { CAN_VERBS, type CanItem } from './schema';
 
 function toCan(item: CanItem, stack?: string): MergedCan {
@@ -59,18 +66,18 @@ export function mergeGraph({ layers, project, stacks }: MergeInput): MergedGraph
   }
 
   if (project) {
-    const { data, file } = project;
+    const { data } = project;
     for (const [id, priority] of Object.entries(data.priorities)) {
       const target = byId.get(id);
       if (target) target.priority = priority;
     }
-    for (const c of data.concepts) {
+    for (const { concept: c, area } of projectConcepts(project)) {
       if (byId.has(c.id)) continue;
       byId.set(c.id, {
         id: c.id,
         name: c.name,
         area: 'project',
-        topic: null,
+        topic: area.id,
         summary: c.summary,
         prerequisites: [...c.buildsOn],
         can: [],
@@ -81,8 +88,8 @@ export function mergeGraph({ layers, project, stacks }: MergeInput): MergedGraph
         domain: c.domain,
         priority: c.priority ?? (c.domain ? 'optional' : 'required'),
         layer: 'project',
-        source: file,
-        draft: data.validated.by === null,
+        source: area.file,
+        draft: area.data.validated.by === null,
       });
     }
   }

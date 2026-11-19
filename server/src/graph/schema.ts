@@ -6,8 +6,8 @@ const SEGMENT = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
 
 /** Generic and stack concepts: area.topic.concept, each part kebab-case. */
 export const CONCEPT_ID = new RegExp(`^${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}$`);
-/** Project concepts: project.<kebab>, optionally with more parts. */
-export const PROJECT_CONCEPT_ID = new RegExp(`^project(?:\\.${SEGMENT})+$`);
+/** Project concepts: project.<area>.<concept>, each part kebab-case. */
+export const PROJECT_CONCEPT_ID = new RegExp(`^project\\.${SEGMENT}\\.${SEGMENT}$`);
 /** Stack names and project names. */
 export const NAME = new RegExp(`^${SEGMENT}$`);
 
@@ -75,7 +75,7 @@ const pointer = z
   .refine((p) => !/^([a-zA-Z]:)?[\\/]/.test(p) && !p.split(/[\\/]/).includes('..'), 'Expected a path inside the repo.');
 
 export const ProjectConcept = z.strictObject({
-  id: z.string().regex(PROJECT_CONCEPT_ID, 'Expected an id like project.<kebab-case>.'),
+  id: z.string().regex(PROJECT_CONCEPT_ID, 'Expected an id like project.<area>.<concept> in kebab-case.'),
   name: text,
   summary: text,
   buildsOn: z.array(anyConceptId).default([]),
@@ -85,12 +85,27 @@ export const ProjectConcept = z.strictObject({
 });
 export type ProjectConcept = z.infer<typeof ProjectConcept>;
 
-/** <project repo>/.learning/project-graph.yaml */
+/** One entry of the root's area list. The area file is .learning/areas/<id>.yaml. */
+export const AreaRef = z.strictObject({
+  id: name,
+  name: text,
+  summary: text,
+});
+
+/** <project repo>/.learning/project-graph.yaml: the root of the project graph. */
 export const ProjectGraph = z.strictObject({
   project: name,
   stacks: z.array(name).min(1),
   validated: Validated,
   priorities: z.record(conceptId, Priority).default({}),
-  concepts: z.array(ProjectConcept).default([]),
+  areas: z.array(AreaRef).default([]),
 });
 export type ProjectGraph = z.infer<typeof ProjectGraph>;
+
+/** <project repo>/.learning/areas/<id>.yaml: the project concepts of one area. */
+export const AreaGraph = z.strictObject({
+  area: name,
+  validated: Validated,
+  concepts: z.array(ProjectConcept).default([]),
+});
+export type AreaGraph = z.infer<typeof AreaGraph>;

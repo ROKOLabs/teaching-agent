@@ -1,5 +1,5 @@
 // Rules that span graph files. Pure functions: layers in, issues out.
-import type { Issue, ProjectLayer, SharedLayer } from './model';
+import { type Issue, type ProjectLayer, projectConcepts, type SharedLayer } from './model';
 
 function findCycles(edges: Map<string, string[]>): string[][] {
   const state = new Map<string, 'visiting' | 'done'>();
@@ -88,12 +88,12 @@ export function checkShared(layers: SharedLayer[]): Issue[] {
   return issues;
 }
 
-/** Checks a project graph against the shared layers. */
+/** Checks a project graph (root and area files) against the shared layers. */
 export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issue[] {
   const issues: Issue[] = [];
   const { file, data } = project;
-  const add = (severity: Issue['severity'], at: string | undefined, message: string) =>
-    issues.push({ severity, file, at, message });
+  const add = (severity: Issue['severity'], where: string, at: string | undefined, message: string) =>
+    issues.push({ severity, file: where, at, message });
 
   const shared = new Map<string, SharedLayer>();
   for (const layer of layers) for (const c of layer.data.concepts) shared.set(c.id, layer);
@@ -101,38 +101,58 @@ export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issu
 
   data.stacks.forEach((s, i) => {
     if (!stackLayers.has(s))
-      add('warning', `stacks.${i}`, `There is no ${s} stack layer yet, so only generic concepts apply for it.`);
+      add('warning', file, `stacks.${i}`, `There is no ${s} stack layer yet, so only generic concepts apply for it.`);
   });
 
   for (const id of Object.keys(data.priorities)) {
     const layer = shared.get(id);
-    if (!layer) add('error', `priorities.${id}`, `Unknown concept ${id}.`);
+    if (!layer) add('error', file, `priorities.${id}`, `Unknown concept ${id}.`);
     else if (layer.kind === 'stack' && !data.stacks.includes(layer.stack ?? '')) {
       add(
         'warning',
+        file,
         `priorities.${id}`,
         `${id} belongs to the ${layer.stack} stack, which this project does not list.`,
       );
     }
   }
 
+  const areaIds = new Set<string>();
+  data.areas.forEach((a, i) => {
+    if (areaIds.has(a.id)) add('error', file, `areas.${i}.id`, `Duplicate area ${a.id}.`);
+    areaIds.add(a.id);
+  });
+
+  const concepts = projectConcepts(project);
   const projectIds = new Set<string>();
-  data.concepts.forEach((c, i) => {
-    if (projectIds.has(c.id)) add('error', `concepts.${i}.id`, `Duplicate id ${c.id}.`);
-    projectIds.add(c.id);
-  });
-  data.concepts.forEach((c, i) => {
-    c.buildsOn.forEach((b, j) => {
-      if (!shared.has(b) && !projectIds.has(b)) add('error', `concepts.${i}.buildsOn.${j}`, `Unknown concept ${b}.`);
+  for (const { concept, area, index } of concepts) {
+    if (!concept.id.startsWith(`project.${area.id}.`)) {
+      add(
+        'error',
+        area.file,
+        `concepts.${index}.id`,
+        `${concept.id} must start with project.${area.id}. in this area.`,
+      );
+    }
+    if (projectIds.has(concept.id)) add('error', area.file, `concepts.${index}.id`, `Duplicate id ${concept.id}.`);
+    projectIds.add(concept.id);
+  }
+  for (const { concept, area, index } of concepts) {
+    concept.buildsOn.forEach((b, j) => {
+      if (!shared.has(b) && !projectIds.has(b)) {
+        add('error', area.file, `concepts.${index}.buildsOn.${j}`, `Unknown concept ${b}.`);
+      }
     });
-  });
+  }
 
   const edges = new Map<string, string[]>();
-  for (const c of data.concepts) edges.set(c.id, c.buildsOn);
-  for (const cycle of findCycles(edges)) add('error', undefined, `buildsOn cycle: ${cycle.join(' → ')}.`);
+  for (const { concept } of concepts) edges.set(concept.id, concept.buildsOn);
+  for (const cycle of findCycles(edges)) add('error', file, undefined, `buildsOn cycle: ${cycle.join(' → ')}.`);
 
-  if (data.validated.by === null) {
-    add('warning', 'validated', 'Not validated yet. A backend developer on the project validates it through a PR.');
+  const notValidated = 'Not validated yet. A backend developer on the project validates it through a PR.';
+  if (data.validated.by === null) add('warning', file, 'validated', notValidated);
+  for (const area of project.areas) {
+    if (area.data.validated.by === null) add('warning', area.file, 'validated', notValidated);
   }
   return issues;
 }
