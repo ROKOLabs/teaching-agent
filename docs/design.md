@@ -278,6 +278,7 @@ length or hedging.
     project.json                         # id, repo name, normalized remote, enabledAt
     personal-graph.json                  # discovered concepts
     evidence.jsonl                       # append-only evidence log, the source of truth
+    onboarding.json                      # the developer's focus areas (a preference, not the plan)
     moments/<session-id>.jsonl           # raw moments from work sessions
     pending-sessions.jsonl               # from the session hooks
     handoffs/<handoff-id>.json           # consolidated, ready to teach
@@ -346,7 +347,7 @@ error that tells the agent to pass `projectRoot`.
 | `project_graph_validate` | Validate a draft project graph (a set of files) against the schema and the shared graphs |
 | `project_scan` | Read-only, bounded summary of a repo for drafting its project graph |
 | `project_graph_write` | Write the project graph files under `.learning/`, only when the whole graph validates; the only code that writes into a project repo |
-| `onboarding_next` | The next onboarding part and "part N of M" (M5) |
+| `onboarding_next` | The next onboarding part and "part N of M"; takes the developer's 1–2 focus areas and saves them |
 | `project_enable` | Opt the project in: create its folder in the data home (§4) |
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
@@ -399,6 +400,7 @@ error a command writes one line to stderr and exits 0.
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
 | Skill (command) | `progress` | Generate and open the local progress page |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
+| Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
 | Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
 | Hook | SessionStart | `cli.js session-started`: queue the session, inject the capture reminder through `additionalContext` |
 | Hook | SessionEnd | `cli.js session-ended`: mark the queued session as ended |
@@ -420,16 +422,30 @@ tell developers to run `gh auth login` and `gh auth setup-git`, or to set up an 
 GitHub, and to run `claude plugin marketplace update` or turn on marketplace auto-update.
 
 **Onboarding in parts.** The personal graph is not built in one interview. The developer runs
-short parts when they have time, most important first:
-- **The plan** is a pure function of the merged graph and the evidence log, never stored: the
-  concepts that are not assessed, sorted by priority (required, useful, optional; domain
-  concepts last within their priority), with prerequisites before the concepts that build on
-  them, grouped into parts of 3–5 concepts (about 10 minutes). Concepts added to the graph later
-  join the plan by themselves. `onboarding_next` returns the next part and "part N of M".
-- **In a part:** start at a mid-level check; a good answer goes deeper; a wrong answer or "I don't
-  know" marks a gap, checks one prerequisite, and stops the branch. Never-heard-of concepts are
-  marked as gaps without testing. Scenario questions, not definitions. Confidence rating after
-  each answer. The onboarding cap applies to all of it.
+short parts when they have time, most important first. A large project has too many concepts to
+check them all (rockport-val: 129 required), so onboarding covers a scope and leaves the rest to
+the just-in-time offer and learning sessions.
+- **Scope.** The generic and stack concepts with a priority in the root, plus the project
+  concepts of 1–2 **focus areas** the developer picks (the areas they work in). A prerequisite
+  (`prerequisites` or `buildsOn`) of a concept in scope joins the scope with the rank of the
+  concept that needs it, also when it has no priority. A project concept from an area outside the
+  focus joins as extra at most. Measured on rockport-val: one area gives 23–42 core concepts
+  (6–11 parts), two areas about 40.
+- **Core and extra.** Core is everything required, including the prerequisites it pulled in.
+  Extra is useful, then optional, and the developer may skip it. Domain concepts go last within
+  their priority. "Part N of M" counts core parts.
+- **The plan** is a pure function of the merged graph, the evidence log and the focus areas,
+  never stored: the open concepts in scope, sorted by rank with prerequisites first, grouped by
+  topic into parts of 3–5 concepts (about 10 minutes). Concepts added to the graph later join the
+  plan by themselves. A concept leaves the plan with any `answer`, `applied` or `preceptor`
+  evidence, or with a "never heard of it" self-rating (a gap). "I know this" keeps it in the plan.
+- **In a part:** a quick triage first (know it, heard of it, never heard of it). Never-heard-of
+  concepts are marked as gaps without testing. The others get a check: start at the next check
+  level; a good answer goes one level deeper; a wrong answer or "I don't know" checks one open
+  prerequisite and stops the branch. At most 2 questions per concept. Scenario questions, not
+  definitions. Confidence rating after each answer. Project concepts have no `can` statements, so
+  the agent reads 1–2 of their pointers and asks about this project's code. The onboarding cap
+  applies to all of it.
 - **The review exercise** is its own part. Exercises are written by the preceptor and stored in
   the project graph folder (`.learning/exercises/`).
 
@@ -500,8 +516,10 @@ parallel read-only `learning:area-scanner` subagents. `project_graph_validate` a
 only the hook enforces constraint 3, in every permission mode and in subagents. Bash commands are
 not checked.
 
-**M5 Onboarding in parts.** The onboarding plan as a pure function, `onboarding_next`, and the
-`onboard` skill, which runs one part at a time.
+**M5 Onboarding in parts.** The onboarding plan as a pure function over 1–2 focus areas, with
+core and extra parts; `onboarding_next`, which saves the focus areas; the `onboard` skill, which
+runs one part at a time; and the `allow-tools` hook, because a skill's `allowed-tools` end after
+the developer's first reply and onboarding takes many replies.
 
 **M6 Capture.** `capture` skill, `moments_record`, SessionStart and SessionEnd hooks and CLI,
 per-project opt-in check. The just-in-time offer for concepts that are not assessed, and
