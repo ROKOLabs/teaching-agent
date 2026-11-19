@@ -25,15 +25,15 @@ describe('area-scanner agent', () => {
   });
 });
 
-describe('project-graph skill', () => {
-  const fm = frontmatter('project-graph');
+describe.each(['project-graph', 'onboard'])('%s skill', (skill) => {
+  const fm = frontmatter(skill);
 
   it('is a command skill that cannot write files itself', () => {
     expect(fm['disable-model-invocation']).toBe(true);
     expect(fm['disallowed-tools']?.split(/\s+/)).toEqual(expect.arrayContaining(['Write', 'Edit', 'NotebookEdit']));
   });
 
-  it('pre-approves only read-only learning tools that exist', async () => {
+  it('pre-approves only learning tools that exist, and not the ones that write to the repo or opt in', async () => {
     const allowed = (fm['allowed-tools'] ?? '').split(/\s+/).filter((t) => t.startsWith(PREFIX));
     const conn = await connect('legacy');
     try {
