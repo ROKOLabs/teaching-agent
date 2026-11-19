@@ -31785,7 +31785,7 @@ function registerProjectScan(server, ctx) {
 }
 
 // server/src/version.ts
-var PLUGIN_VERSION = "0.6.1";
+var PLUGIN_VERSION = "0.7.0";
 
 // server/src/create-server.ts
 function createServer(options = {}) {

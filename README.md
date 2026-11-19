@@ -5,15 +5,23 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: split project graph (M4.1). Run `/learning:project-graph` in a project repo to draft its
-graph under `.learning/` with the agent: a root file plus one file per area of the repo. Then
-commit it on a branch and ask backend developers to validate the root and the areas they own in
-the PR. A hook keeps the agent's file tools out of `.learning/`, so the agent writes those
-files only through `project_graph_write`. To fill in `validated`, edit the file yourself. The plugin has tools for the backend knowledge graph (`graph_list_concepts`,
-`graph_get_concept`), for a project's graph (`project_scan`, `project_graph_status`,
-`project_graph_validate`, `project_graph_write`), and for the developer's own progress
-(`project_enable`, `evidence_record`, `profile_progress`, `profile_add_discovered`). Personal data
-stays in `~/.roko-learning/` on your machine, and only for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
+Status: onboarding in parts (M5).
+- **Project graph.** Run `/learning:project-graph` in a project repo to draft its graph under
+  `.learning/` with the agent: a root file plus one file per area of the repo. Then commit it on a
+  branch and ask backend developers to validate the root and the areas they own in the PR. A hook
+  keeps the agent's file tools out of `.learning/`, so the agent writes those files only through
+  `project_graph_write`. To fill in `validated`, edit the file yourself.
+- **Onboarding.** Run `/learning:onboard` for one short part (about 10 minutes) that checks what
+  you already know. The first run asks for 1-2 areas you work in. Onboarding covers the required
+  concepts and those areas, most important first; run it again whenever you have time.
+
+The plugin's tools cover the backend knowledge graph (`graph_list_concepts`,
+`graph_get_concept`), a project's graph (`project_scan`, `project_graph_status`,
+`project_graph_validate`, `project_graph_write`), and your own progress (`project_enable`,
+`onboarding_next`, `evidence_record`, `profile_progress`, `profile_add_discovered`). A hook allows
+the tools that only read or write your data home without asking; `project_graph_write` and
+`project_enable` always ask. Personal data stays in `~/.roko-learning/` on your machine, and only
+for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
 `dotnet` stack layers. It is a draft until backend leads validate it. Test projects are in
 `fixtures/`: `orders-service` (Node) and `payments-api` (C#).
 
