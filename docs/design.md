@@ -303,7 +303,9 @@ inspect or delete them.
 including client repos the pilot does not cover. So the harness is active in a project only
 when `~/.roko-learning/projects/<project-id>/` exists. Without that folder:
 
-- Hooks exit 0, write no files, and inject no context.
+- Hooks exit 0, write no files, and inject no context. The `.learning/` guard is the exception:
+  it denies file-tool writes under `.learning/` in every repo, because the `project-graph` skill
+  runs before the project is enabled.
 - `graph_*`, `project_graph_*`, `project_scan` and `project_enable` work as usual, because the `project-graph`
   skill runs before the project is enabled.
 - All other tools return a short "not enabled for this project" tool error. The graph tools
@@ -385,7 +387,8 @@ second entry in Cursor's `mcp.json` would start a duplicate server. M9 picks one
   Cursor hooks for the session queue. The plugin's MCP server must then not also load in Cursor.
 
 A small **CLI** (`dist/cli.js`) shares code with the server. It's used by hooks, for example
-`session-started` and `session-ended`, which read hook input from stdin.
+`guard-graph`, `session-started` and `session-ended`, which read hook input from stdin. On any
+error a command writes one line to stderr and exits 0.
 
 ## 6. Plugin components
 
@@ -396,6 +399,7 @@ A small **CLI** (`dist/cli.js`) shares code with the server. It's used by hooks,
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
 | Skill (command) | `progress` | Generate and open the local progress page |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
+| Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
 | Hook | SessionStart | `cli.js session-started`: queue the session, inject the capture reminder through `additionalContext` |
 | Hook | SessionEnd | `cli.js session-ended`: mark the queued session as ended |
 | MCP server | `learning` | `dist/server.js` |
@@ -491,7 +495,10 @@ state in `graph_get_concept`.
 **M4.1 Split graph.** The project graph is split into a root file and area files, each with its
 own `validated`. No limit on concepts; coverage is the stop rule. The skill scans areas with
 parallel read-only `learning:area-scanner` subagents. `project_graph_validate` and
-`project_graph_write` take sets of files.
+`project_graph_write` take sets of files. A PreToolUse guard keeps the agent's file tools out of
+`.learning/`: a skill's `disallowed-tools` ends with the turn, so after the developer's first reply
+only the hook enforces constraint 3, in every permission mode and in subagents. Bash commands are
+not checked.
 
 **M5 Onboarding in parts.** The onboarding plan as a pure function, `onboarding_next`, and the
 `onboard` skill, which runs one part at a time.

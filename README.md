@@ -8,7 +8,8 @@ your machine, and no personal data leaves it. See [docs/design.md](docs/design.m
 Status: split project graph (M4.1). Run `/learning:project-graph` in a project repo to draft its
 graph under `.learning/` with the agent: a root file plus one file per area of the repo. Then
 commit it on a branch and ask backend developers to validate the root and the areas they own in
-the PR. The plugin has tools for the backend knowledge graph (`graph_list_concepts`,
+the PR. A hook keeps the agent's file tools out of `.learning/`, so the agent writes those
+files only through `project_graph_write`. To fill in `validated`, edit the file yourself. The plugin has tools for the backend knowledge graph (`graph_list_concepts`,
 `graph_get_concept`), for a project's graph (`project_scan`, `project_graph_status`,
 `project_graph_validate`, `project_graph_write`), and for the developer's own progress
 (`project_enable`, `evidence_record`, `profile_progress`, `profile_add_discovered`). Personal data

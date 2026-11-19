@@ -1,5 +1,5 @@
-// Bundles the MCP server into plugins/learning/dist/server.js. The bundle is committed, so
-// the output must be deterministic: same sources and lockfile, same bytes on every OS.
+// Bundles the MCP server and the hook CLI into plugins/learning/dist/server.js and cli.js. The
+// bundles are committed, so the output must be deterministic: same sources and lockfile, same bytes on every OS.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const plugin = JSON.parse(fs.readFileSync(path.join(root, 'plugins/learning/.claude-plugin/plugin.json'), 'utf8'));
-const outfile = 'plugins/learning/dist/server.js';
+const outdir = 'plugins/learning/dist';
 
 // CLAUDE.md constraint 1: personal data never leaves the machine. Fail the build if anything
 // in the bundle imports a Node networking module.
@@ -15,8 +15,8 @@ const NETWORK_MODULES = new Set(['http', 'https', 'http2', 'net', 'tls', 'dgram'
 
 const result = await build({
   absWorkingDir: root,
-  entryPoints: ['server/src/server.ts'],
-  outfile,
+  entryPoints: { server: 'server/src/server.ts', cli: 'server/src/cli.ts' },
+  outdir,
   bundle: true,
   platform: 'node',
   format: 'esm',
@@ -40,9 +40,11 @@ const result = await build({
 const imports = Object.values(result.metafile.outputs).flatMap((o) => o.imports.map((i) => i.path));
 const network = imports.filter((p) => NETWORK_MODULES.has(p.replace(/^node:/, '').split('/')[0]));
 if (network.length > 0) {
-  console.error(`build: the bundle imports networking modules: ${[...new Set(network)].join(', ')}`);
+  console.error(`build: a bundle imports networking modules: ${[...new Set(network)].join(', ')}`);
   process.exit(1);
 }
 
-const bytes = fs.statSync(path.join(root, outfile)).size;
-console.log(`build: ${outfile} ${(bytes / 1024).toFixed(0)} KiB, version ${plugin.version}`);
+for (const name of ['server.js', 'cli.js']) {
+  const bytes = fs.statSync(path.join(root, outdir, name)).size;
+  console.log(`build: ${outdir}/${name} ${(bytes / 1024).toFixed(0)} KiB, version ${plugin.version}`);
+}

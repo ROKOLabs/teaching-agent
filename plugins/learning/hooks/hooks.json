@@ -1,0 +1,18 @@
+{
+  "description": "Keep the project graph under .learning/ written only through project_graph_write",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "guard-graph"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
