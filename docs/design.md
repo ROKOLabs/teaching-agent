@@ -429,14 +429,15 @@ the just-in-time offer and learning sessions.
   concepts of 1–2 **focus areas** the developer picks (the areas they work in). A prerequisite
   (`prerequisites` or `buildsOn`) of a concept in scope joins the scope with the rank of the
   concept that needs it, also when it has no priority. A project concept from an area outside the
-  focus joins as extra at most. Measured on rockport-val: one area gives 23–42 core concepts
-  (6–11 parts), two areas about 40.
+  focus joins as extra at most. Measured on rockport-val: one area gives 23–45 core concepts
+  (7–11 parts), and the first 5–6 parts are generic concepts.
 - **Core and extra.** Core is everything required, including the prerequisites it pulled in.
   Extra is useful, then optional, and the developer may skip it. Domain concepts go last within
   their priority. "Part N of M" counts core parts.
 - **The plan** is a pure function of the merged graph, the evidence log and the focus areas,
   never stored: the open concepts in scope, sorted by rank with prerequisites first, grouped by
-  topic into parts of 3–5 concepts (about 10 minutes). Concepts added to the graph later join the
+  area into parts of 3–5 concepts (about 10 minutes); a short last part is split evenly with
+  the one before it. Concepts added to the graph later join the
   plan by themselves. A concept leaves the plan with any `answer`, `applied` or `preceptor`
   evidence, or with a "never heard of it" self-rating (a gap). "I know this" keeps it in the plan.
 - **In a part:** a quick triage first (know it, heard of it, never heard of it). Never-heard-of

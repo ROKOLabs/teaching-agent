@@ -30990,9 +30990,13 @@ function cut(ids, byId) {
     current.push(id);
   }
   if (current.length > 0) {
-    const previous = parts.at(-1);
-    if (previous && current.length < partMin && previous.length + current.length <= partMax) previous.push(...current);
-    else parts.push(current);
+    const previous = parts.pop();
+    if (!previous || current.length >= partMin) parts.push(...previous ? [previous] : [], current);
+    else {
+      const both = [...previous, ...current];
+      const half = both.length <= partMax ? both.length : Math.ceil(both.length / 2);
+      parts.push(both.slice(0, half), ...half < both.length ? [both.slice(half)] : []);
+    }
   }
   return parts;
 }
