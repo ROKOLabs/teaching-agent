@@ -29725,6 +29725,7 @@ var EvidenceRecord = EvidenceFields.extend({
 // server/src/home/personal-store.ts
 var EVIDENCE_FILE = "evidence.jsonl";
 var PERSONAL_GRAPH_FILE = "personal-graph.json";
+var ONBOARDING_FILE = "onboarding.json";
 var DISCOVERED_ID = /^discovered\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 var Occurrence = object({
   at: iso_exports.datetime({ offset: true }),
@@ -29775,12 +29776,33 @@ function readPersonalGraph(projectDir) {
     return { ok: false, message: `${PERSONAL_GRAPH_FILE} cannot be read: ${error2.message}` };
   }
 }
-function writePersonalGraph(projectDir, graph) {
-  const file = path3.join(projectDir, PERSONAL_GRAPH_FILE);
+function writeJson(file, data) {
   const temp = `${file}.${process.pid}.tmp`;
-  fs2.writeFileSync(temp, `${JSON.stringify(graph, null, 2)}
+  fs2.writeFileSync(temp, `${JSON.stringify(data, null, 2)}
 `);
   fs2.renameSync(temp, file);
+}
+function writePersonalGraph(projectDir, graph) {
+  writeJson(path3.join(projectDir, PERSONAL_GRAPH_FILE), graph);
+}
+var OnboardingState = object({
+  version: literal(1),
+  focusAreas: array(string2()).min(1),
+  updatedAt: iso_exports.datetime({ offset: true })
+});
+function readOnboarding(projectDir) {
+  const file = path3.join(projectDir, ONBOARDING_FILE);
+  if (!fs2.existsSync(file)) return { ok: true, state: null };
+  try {
+    const parsed = OnboardingState.safeParse(JSON.parse(fs2.readFileSync(file, "utf8")));
+    if (parsed.success) return { ok: true, state: parsed.data };
+    return { ok: false, message: `${ONBOARDING_FILE} is invalid: ${prettifyError(parsed.error)}` };
+  } catch (error2) {
+    return { ok: false, message: `${ONBOARDING_FILE} cannot be read: ${error2.message}` };
+  }
+}
+function writeOnboarding(projectDir, state) {
+  writeJson(path3.join(projectDir, ONBOARDING_FILE), state);
 }
 
 // server/src/model/config.ts
@@ -30883,6 +30905,256 @@ function registerGraphListConcepts(server, ctx) {
   );
 }
 
+// server/src/model/onboarding.ts
+var PRIORITY_RANK = { required: 0, useful: 1, optional: 2 };
+var DOMAIN_STEP = 0.5;
+var EXTRA_RANK = 1;
+var rankOf = (c) => c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
+var groupOf = (c) => c.layer === "project" ? `project.${c.topic}` : c.area;
+function onboardingScope(concepts, focusAreas) {
+  const byId = new Map(concepts.map((c) => [c.id, c]));
+  const focus = new Set(focusAreas);
+  const scope = /* @__PURE__ */ new Map();
+  for (const c of concepts) {
+    const rank = rankOf(c);
+    if (rank === null) continue;
+    if (c.layer === "project" && !focus.has(c.topic ?? "")) continue;
+    scope.set(c.id, { rank, neededBy: null });
+  }
+  const queue = [...scope.keys()];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    const entry = scope.get(id);
+    for (const preId of byId.get(id)?.prerequisites ?? []) {
+      const pre = byId.get(preId);
+      if (!pre) continue;
+      const outside = pre.layer === "project" && !focus.has(pre.topic ?? "");
+      const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
+      const current = scope.get(preId);
+      if (current && current.rank <= rank) continue;
+      scope.set(preId, { rank, neededBy: id });
+      queue.push(preId);
+    }
+  }
+  return scope;
+}
+function coreSize(concepts, focusAreas) {
+  return [...onboardingScope(concepts, focusAreas).values()].filter((e) => e.rank < EXTRA_RANK).length;
+}
+function checkedIds(records) {
+  const checked = /* @__PURE__ */ new Set();
+  for (const r of records) {
+    const negative = r.outcome === "dont_know" || r.outcome === "wrong";
+    if (r.source !== "self_rating" || negative) checked.add(r.conceptId);
+  }
+  return checked;
+}
+function order(ids, scope, byId) {
+  const index = new Map([...byId.keys()].map((id, i) => [id, i]));
+  const groupIndex = /* @__PURE__ */ new Map();
+  for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
+  const key = (id) => {
+    const c = byId.get(id);
+    return [scope.get(id).rank, groupIndex.get(groupOf(c)) ?? 0, index.get(id) ?? 0];
+  };
+  const before = (a, b) => {
+    const [ka, kb] = [key(a), key(b)];
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i];
+    return false;
+  };
+  const remaining = new Set(ids);
+  const waitsOn = (id) => (byId.get(id)?.prerequisites ?? []).filter((p) => p !== id && remaining.has(p));
+  const result = [];
+  while (remaining.size > 0) {
+    let next = null;
+    for (const id of remaining) if (waitsOn(id).length === 0 && (next === null || before(id, next))) next = id;
+    if (next === null) {
+      for (const id of remaining) if (next === null || before(id, next)) next = id;
+    }
+    remaining.delete(next);
+    result.push(next);
+  }
+  return result;
+}
+function cut(ids, byId) {
+  const { partMin, partMax } = MODEL.onboarding;
+  const parts = [];
+  let current = [];
+  for (const id of ids) {
+    const last = current.at(-1);
+    const groupChange = last !== void 0 && groupOf(byId.get(last)) !== groupOf(byId.get(id));
+    if (current.length >= partMax || current.length >= partMin && groupChange) {
+      parts.push(current);
+      current = [];
+    }
+    current.push(id);
+  }
+  if (current.length > 0) {
+    const previous = parts.at(-1);
+    if (previous && current.length < partMin && previous.length + current.length <= partMax) previous.push(...current);
+    else parts.push(current);
+  }
+  return parts;
+}
+function onboardingPlan(input) {
+  const byId = new Map(input.concepts.map((c) => [c.id, c]));
+  const scope = onboardingScope(input.concepts, input.focusAreas);
+  const checked = checkedIds(input.records);
+  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id);
+  const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id]) => id);
+  const open2 = (ids) => ids.filter((id) => !checked.has(id));
+  const toPart = (ids) => ({
+    concepts: ids.map((id) => {
+      const c = byId.get(id);
+      return {
+        id,
+        name: c.name,
+        layer: c.layer,
+        area: c.area,
+        topic: c.topic,
+        priority: c.priority,
+        domain: c.domain,
+        neededBy: scope.get(id).neededBy
+      };
+    })
+  });
+  const core = cut(order(open2(coreIds), scope, byId), byId).map(toPart);
+  const extra = cut(order(open2(extraIds), scope, byId), byId).map(toPart);
+  const partsOf = cut(order(coreIds, scope, byId), byId).length;
+  return {
+    core,
+    extra,
+    progress: {
+      coreTotal: coreIds.length,
+      coreChecked: coreIds.length - open2(coreIds).length,
+      corePartsLeft: core.length,
+      extraPartsLeft: extra.length,
+      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
+      partsOf
+    }
+  };
+}
+
+// server/src/tools/onboarding-next.ts
+var NO_GRAPH = "This project has no readable project graph, so there is nothing to onboard. Run /learning:project-graph first, or project_graph_status to see what is wrong.";
+var PartConcept = object({
+  id: string2(),
+  name: string2(),
+  layer: _enum(["generic", "stack", "project"]),
+  topic: string2().nullable(),
+  priority: Priority.nullable(),
+  domain: boolean2(),
+  neededBy: string2().nullable().describe("Set when the concept is in the plan as a prerequisite of this one."),
+  band: BandOutput,
+  nextCheckLevel: number2()
+});
+function registerOnboardingNext(server, ctx) {
+  const { maxFocusAreas, minutesPerConcept } = MODEL.onboarding;
+  server.registerTool(
+    "onboarding_next",
+    {
+      description: 'The next onboarding part for the developer in this project: 3-5 concepts to check, most important first, with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus areas the developer picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or change the focus (it is saved). Until a focus is set, part is null and areas lists the choices. Works only in an enabled project with a project graph.',
+      inputSchema: object({
+        projectRoot: projectRootInput,
+        focusAreas: array(string2()).min(1).max(maxFocusAreas).optional().describe(
+          `1-${maxFocusAreas} area ids of the project graph that the developer works in. Saved for later calls.`
+        )
+      }),
+      outputSchema: object({
+        repoRoot: string2(),
+        projectId: string2(),
+        projectGraph: ProjectGraphState,
+        areas: array(
+          object({
+            id: string2(),
+            name: string2(),
+            summary: string2(),
+            coreConcepts: number2().describe("Core concepts when this area alone is the focus, generic ones included."),
+            projectConcepts: number2(),
+            focus: boolean2()
+          })
+        ),
+        focusAreas: array(string2()).nullable(),
+        part: object({
+          kind: _enum(["core", "extra"]),
+          minutes: number2(),
+          concepts: array(PartConcept)
+        }).nullable(),
+        progress: object({
+          coreTotal: number2(),
+          coreChecked: number2(),
+          corePartsLeft: number2(),
+          extraPartsLeft: number2(),
+          partNumber: number2(),
+          partsOf: number2()
+        }).nullable(),
+        coreDone: boolean2(),
+        warnings: array(string2())
+      })
+    },
+    async ({ projectRoot, focusAreas }) => {
+      const personal = personalForTool(ctx, projectRoot);
+      if (!personal.ok) return fail(personal.message);
+      const { repoRoot, project, dir, records, skipped } = personal.value;
+      const loaded = graphForTool(ctx, { projectRoot: repoRoot });
+      if (!loaded.ok) return fail(loaded.message);
+      const { graph, projectGraph } = loaded.value;
+      const file = loadProjectGraph(repoRoot);
+      if (!file.exists || !file.ok || projectGraph !== "valid" && projectGraph !== "has-errors")
+        return fail(NO_GRAPH);
+      const areaRefs = file.data.data.areas;
+      const known = new Set(areaRefs.map((a) => a.id));
+      const warnings = [...loaded.value.warnings, ...skippedWarning(skipped)];
+      if (focusAreas) {
+        const unknown2 = focusAreas.filter((a) => !known.has(a));
+        if (unknown2.length > 0) {
+          return fail(`Unknown area(s): ${unknown2.join(", ")}. Areas of this project: ${[...known].join(", ")}.`);
+        }
+        writeOnboarding(dir, { version: 1, focusAreas: [...new Set(focusAreas)], updatedAt: ctx.now().toISOString() });
+      }
+      const saved = readOnboarding(dir);
+      if (!saved.ok) return fail(saved.message);
+      const savedFocus = saved.state?.focusAreas ?? [];
+      const gone = savedFocus.filter((a) => !known.has(a));
+      if (gone.length > 0) warnings.push(`Focus area(s) no longer in the project graph: ${gone.join(", ")}.`);
+      const focus = savedFocus.filter((a) => known.has(a));
+      const areas = areaRefs.map((a) => ({
+        id: a.id,
+        name: a.name,
+        summary: a.summary,
+        coreConcepts: coreSize(graph.concepts, [a.id]),
+        projectConcepts: graph.concepts.filter((c) => c.layer === "project" && c.topic === a.id).length,
+        focus: focus.includes(a.id)
+      }));
+      const base = { repoRoot, projectId: project.id, projectGraph, areas };
+      if (focus.length === 0) {
+        return ok({ ...base, focusAreas: null, part: null, progress: null, coreDone: false, warnings });
+      }
+      const plan = onboardingPlan({ concepts: graph.concepts, records, focusAreas: focus });
+      const assessments = assessAll(records);
+      const toPart = (kind, part2) => ({
+        kind,
+        minutes: part2.concepts.length * minutesPerConcept,
+        concepts: part2.concepts.map(({ area: _area, ...c }) => {
+          const a = assessments.get(c.id) ?? NOT_ASSESSED;
+          return { ...c, band: a.band, nextCheckLevel: a.nextCheckLevel };
+        })
+      });
+      const [nextCore] = plan.core;
+      const [nextExtra] = plan.extra;
+      const part = nextCore ? toPart("core", nextCore) : nextExtra ? toPart("extra", nextExtra) : null;
+      return ok({
+        ...base,
+        focusAreas: focus,
+        part,
+        progress: plan.progress,
+        coreDone: plan.core.length === 0,
+        warnings
+      });
+    }
+  );
+}
+
 // server/src/tools/ping.ts
 function registerPing(server) {
   server.registerTool(
@@ -31530,6 +31802,7 @@ function createServer(options = {}) {
   registerEvidenceRecord(server, ctx);
   registerProfileProgress(server, ctx);
   registerProfileAddDiscovered(server, ctx);
+  registerOnboardingNext(server, ctx);
   return server;
 }
 

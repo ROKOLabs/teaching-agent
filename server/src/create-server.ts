@@ -3,6 +3,7 @@ import { type ServerOptions, toolContext } from './context';
 import { registerEvidenceRecord } from './tools/evidence-record';
 import { registerGraphGetConcept } from './tools/graph-get-concept';
 import { registerGraphListConcepts } from './tools/graph-list-concepts';
+import { registerOnboardingNext } from './tools/onboarding-next';
 import { registerPing } from './tools/ping';
 import { registerProfileAddDiscovered } from './tools/profile-add-discovered';
 import { registerProfileProgress } from './tools/profile-progress';
@@ -29,5 +30,6 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerEvidenceRecord(server, ctx);
   registerProfileProgress(server, ctx);
   registerProfileAddDiscovered(server, ctx);
+  registerOnboardingNext(server, ctx);
   return server;
 }
