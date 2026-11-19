@@ -1,5 +1,5 @@
 {
-  "description": "Keep the project graph under .learning/ written only through project_graph_write",
+  "description": "Keep .learning/ written only through project_graph_write, and allow the learning tools that stay local",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,6 +9,17 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "guard-graph"],
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__plugin_learning_learning__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "allow-tools"],
             "timeout": 10
           }
         ]

@@ -1,6 +1,7 @@
 // Entry point of the bundled hook CLI (plugins/learning/dist/cli.js): `node cli.js <command>`
 // with the hook input on stdin. Soft mode (CLAUDE.md constraint 5): on any error it writes a
 // line to stderr and exits 0, so a hook never fails the session.
+import { allowTools } from './hooks/allow-tools';
 import { guardGraph } from './hooks/guard-graph';
 
 async function readStdin(): Promise<string> {
@@ -10,6 +11,7 @@ async function readStdin(): Promise<string> {
 }
 
 const COMMANDS: Record<string, (input: unknown) => unknown> = {
+  'allow-tools': allowTools,
   'guard-graph': guardGraph,
 };
 

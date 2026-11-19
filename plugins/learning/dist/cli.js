@@ -2,6 +2,35 @@
 import { createRequire as __createRequire } from 'node:module';
 const require = __createRequire(import.meta.url);
 
+// server/src/hooks/allow-tools.ts
+var TOOL_PREFIX = "mcp__plugin_learning_learning__";
+var ALLOWED_TOOLS = [
+  "ping",
+  "graph_list_concepts",
+  "graph_get_concept",
+  "project_graph_status",
+  "project_graph_validate",
+  "project_scan",
+  "profile_progress",
+  "profile_add_discovered",
+  "evidence_record",
+  "onboarding_next"
+];
+var ALLOW_REASON = "A learning tool that only reads, or writes only to the local data home.";
+function allowTools(input) {
+  if (typeof input !== "object" || input === null) return null;
+  const tool = input.tool_name;
+  if (typeof tool !== "string" || !tool.startsWith(TOOL_PREFIX)) return null;
+  if (!ALLOWED_TOOLS.includes(tool.slice(TOOL_PREFIX.length))) return null;
+  return {
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: "allow",
+      permissionDecisionReason: ALLOW_REASON
+    }
+  };
+}
+
 // server/src/hooks/guard-graph.ts
 var PATH_FIELDS = {
   Write: "file_path",
@@ -39,6 +68,7 @@ async function readStdin() {
   return Buffer.concat(chunks).toString("utf8");
 }
 var COMMANDS = {
+  "allow-tools": allowTools,
   "guard-graph": guardGraph
 };
 async function main() {
