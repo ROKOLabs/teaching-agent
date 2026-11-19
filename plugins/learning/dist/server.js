@@ -29815,7 +29815,9 @@ var MODEL = {
   spacing: { minKinds: 2, minContexts: 2, minDays: 2 },
   /** The cap when the spacing gate or the onboarding cap applies (top of "familiar"). */
   gatedCap: 69,
-  levels: { applied: 3, preceptorDefault: 4, firstCheck: 2, max: 4 }
+  levels: { applied: 3, preceptorDefault: 4, firstCheck: 2, max: 4 },
+  /** The onboarding plan (docs/design.md §6): part size, time per concept, focus areas. */
+  onboarding: { partMin: 3, partMax: 5, minutesPerConcept: 2, maxFocusAreas: 2 }
 };
 
 // server/src/model/confidence.ts

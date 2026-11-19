@@ -1,0 +1,210 @@
+// The onboarding plan (docs/design.md §6) as pure functions over the merged graph, the evidence
+// log and the developer's focus areas. Nothing here is stored: the plan is computed on every call.
+import type { MergedConcept } from '../graph/model';
+import type { Priority } from '../graph/schema';
+import { MODEL } from './config';
+import type { EvidenceRecord } from './evidence';
+
+const PRIORITY_RANK: Record<Priority, number> = { required: 0, useful: 1, optional: 2 };
+/** Domain concepts go last within their priority. */
+const DOMAIN_STEP = 0.5;
+/** Ranks below this are core; the rest is extra. */
+const EXTRA_RANK = 1;
+
+export interface ScopeEntry {
+  rank: number;
+  /** The concept that pulled this one into the scope or raised its rank, if any. */
+  neededBy: string | null;
+}
+
+export interface PlanConcept {
+  id: string;
+  name: string;
+  layer: MergedConcept['layer'];
+  area: string;
+  topic: string | null;
+  priority: Priority | null;
+  domain: boolean;
+  neededBy: string | null;
+}
+
+export interface PlanPart {
+  concepts: PlanConcept[];
+}
+
+export interface OnboardingProgress {
+  coreTotal: number;
+  coreChecked: number;
+  corePartsLeft: number;
+  extraPartsLeft: number;
+  /** "Part N of M" for the next core part; N = M when core is done. */
+  partNumber: number;
+  partsOf: number;
+}
+
+export interface OnboardingPlan {
+  core: PlanPart[];
+  extra: PlanPart[];
+  progress: OnboardingProgress;
+}
+
+const rankOf = (c: MergedConcept): number | null =>
+  c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
+
+/** Parts group by area for generic and stack concepts (their topics hold 1-3 concepts), and by
+ * project area for project concepts. */
+const groupOf = (c: MergedConcept): string => (c.layer === 'project' ? `project.${c.topic}` : c.area);
+
+/**
+ * The concepts onboarding covers, with their rank. Seeds: generic and stack concepts with a
+ * priority, and the project concepts of the focus areas. Prerequisites join with the rank of the
+ * concept that needs them; a project concept outside the focus joins as extra at most.
+ */
+export function onboardingScope(
+  concepts: readonly MergedConcept[],
+  focusAreas: readonly string[],
+): Map<string, ScopeEntry> {
+  const byId = new Map(concepts.map((c) => [c.id, c]));
+  const focus = new Set(focusAreas);
+  const scope = new Map<string, ScopeEntry>();
+  for (const c of concepts) {
+    const rank = rankOf(c);
+    if (rank === null) continue;
+    if (c.layer === 'project' && !focus.has(c.topic ?? '')) continue;
+    scope.set(c.id, { rank, neededBy: null });
+  }
+
+  const queue = [...scope.keys()];
+  while (queue.length > 0) {
+    const id = queue.shift() as string;
+    const entry = scope.get(id) as ScopeEntry;
+    for (const preId of byId.get(id)?.prerequisites ?? []) {
+      const pre = byId.get(preId);
+      if (!pre) continue;
+      const outside = pre.layer === 'project' && !focus.has(pre.topic ?? '');
+      const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
+      const current = scope.get(preId);
+      if (current && current.rank <= rank) continue;
+      scope.set(preId, { rank, neededBy: id });
+      queue.push(preId);
+    }
+  }
+  return scope;
+}
+
+/** The number of core concepts for a focus, for choosing areas. */
+export function coreSize(concepts: readonly MergedConcept[], focusAreas: readonly string[]): number {
+  return [...onboardingScope(concepts, focusAreas).values()].filter((e) => e.rank < EXTRA_RANK).length;
+}
+
+/**
+ * Concept ids that have left the plan: any answer, applied or preceptor evidence, or a negative
+ * self-rating ("never heard of it" marks a gap). "I know this" alone keeps a concept open.
+ */
+export function checkedIds(records: readonly EvidenceRecord[]): Set<string> {
+  const checked = new Set<string>();
+  for (const r of records) {
+    const negative = r.outcome === 'dont_know' || r.outcome === 'wrong';
+    if (r.source !== 'self_rating' || negative) checked.add(r.conceptId);
+  }
+  return checked;
+}
+
+/** Topological order, prerequisites first; among ready concepts by rank, group, graph order. */
+function order(ids: readonly string[], scope: Map<string, ScopeEntry>, byId: Map<string, MergedConcept>): string[] {
+  const index = new Map([...byId.keys()].map((id, i) => [id, i]));
+  const groupIndex = new Map<string, number>();
+  for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
+  const key = (id: string): [number, number, number] => {
+    const c = byId.get(id) as MergedConcept;
+    return [(scope.get(id) as ScopeEntry).rank, groupIndex.get(groupOf(c)) ?? 0, index.get(id) ?? 0];
+  };
+  const before = (a: string, b: string): boolean => {
+    const [ka, kb] = [key(a), key(b)];
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return (ka[i] as number) < (kb[i] as number);
+    return false;
+  };
+
+  const remaining = new Set(ids);
+  const waitsOn = (id: string) => (byId.get(id)?.prerequisites ?? []).filter((p) => p !== id && remaining.has(p));
+  const result: string[] = [];
+  while (remaining.size > 0) {
+    let next: string | null = null;
+    for (const id of remaining) if (waitsOn(id).length === 0 && (next === null || before(id, next))) next = id;
+    // A cycle (the graph checks reject them): take the first remaining concept by key.
+    if (next === null) for (const id of remaining) if (next === null || before(id, next)) next = id;
+    remaining.delete(next as string);
+    result.push(next as string);
+  }
+  return result;
+}
+
+/** Cut an ordered list into parts of up to partMax, starting a new part at a group change once a
+ * part has partMin concepts. */
+function cut(ids: readonly string[], byId: Map<string, MergedConcept>): string[][] {
+  const { partMin, partMax } = MODEL.onboarding;
+  const parts: string[][] = [];
+  let current: string[] = [];
+  for (const id of ids) {
+    const last = current.at(-1);
+    const groupChange =
+      last !== undefined && groupOf(byId.get(last) as MergedConcept) !== groupOf(byId.get(id) as MergedConcept);
+    if (current.length >= partMax || (current.length >= partMin && groupChange)) {
+      parts.push(current);
+      current = [];
+    }
+    current.push(id);
+  }
+  if (current.length > 0) {
+    const previous = parts.at(-1);
+    if (previous && current.length < partMin && previous.length + current.length <= partMax) previous.push(...current);
+    else parts.push(current);
+  }
+  return parts;
+}
+
+/** The onboarding plan: open core and extra parts in order, and the progress. */
+export function onboardingPlan(input: {
+  concepts: readonly MergedConcept[];
+  records: readonly EvidenceRecord[];
+  focusAreas: readonly string[];
+}): OnboardingPlan {
+  const byId = new Map(input.concepts.map((c) => [c.id, c]));
+  const scope = onboardingScope(input.concepts, input.focusAreas);
+  const checked = checkedIds(input.records);
+  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id);
+  const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id]) => id);
+  const open = (ids: string[]) => ids.filter((id) => !checked.has(id));
+
+  const toPart = (ids: string[]): PlanPart => ({
+    concepts: ids.map((id) => {
+      const c = byId.get(id) as MergedConcept;
+      return {
+        id,
+        name: c.name,
+        layer: c.layer,
+        area: c.area,
+        topic: c.topic,
+        priority: c.priority,
+        domain: c.domain,
+        neededBy: (scope.get(id) as ScopeEntry).neededBy,
+      };
+    }),
+  });
+
+  const core = cut(order(open(coreIds), scope, byId), byId).map(toPart);
+  const extra = cut(order(open(extraIds), scope, byId), byId).map(toPart);
+  const partsOf = cut(order(coreIds, scope, byId), byId).length;
+  return {
+    core,
+    extra,
+    progress: {
+      coreTotal: coreIds.length,
+      coreChecked: coreIds.length - open(coreIds).length,
+      corePartsLeft: core.length,
+      extraPartsLeft: extra.length,
+      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
+      partsOf,
+    },
+  };
+}
