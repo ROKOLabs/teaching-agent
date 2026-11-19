@@ -20,10 +20,11 @@ Notes from the developer: $ARGUMENTS
 ## Steps
 
 1. **Project.** Call `project_graph_status`. Without a project graph, tell the developer to run
-   `/learning:project-graph` first, and stop. Then call `project_enable` (it asks the developer
-   the first time). Done when the project is enabled.
+   `/learning:project-graph` first, and stop. Done when the graph exists.
 
-2. **Focus.** Call `onboarding_next`. When `focusAreas` is null, or the notes name areas, show
+2. **Focus.** Call `onboarding_next`. When it answers that learning is not enabled for this
+   project, call `project_enable` (the developer approves it once per project) and call
+   `onboarding_next` again. When `focusAreas` is null, or the notes name areas, show
    the `areas` as a table (name, summary, `coreConcepts`) and ask which 1–2 areas the developer
    works in. Call `onboarding_next` again with their `focusAreas`. Done when `part` is set, or
    when `part` is null because everything is checked: then say so and stop.
@@ -32,7 +33,9 @@ Notes from the developer: $ARGUMENTS
    `part.minutes`; for an extra part say "extra part, K left") and list the part's concepts by
    name. Ask once, for all of them: know it, heard of it, or never heard of it. Record each
    "never heard of it" with `evidence_record` (`source: self_rating`, `outcome: dont_know`,
-   `context: onboarding`) and skip its questions. Done when every concept has a triage answer.
+   `context: onboarding`) and skip its questions. "Know it" and "heard of it" only send the
+   concept to the checks; the checks record the evidence. Done when every concept has a triage
+   answer.
 
 4. **Checks.** For each remaining concept, in the part's order:
    - Prepare: `graph_get_concept` gives the `can` statements and `nextCheckLevel`. A project
