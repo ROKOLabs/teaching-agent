@@ -37,4 +37,8 @@ export const MODEL = {
   levels: { applied: 3, preceptorDefault: 4, firstCheck: 2, max: 4 },
   /** The onboarding plan (docs/design.md §6): part size, time per concept, focus areas. */
   onboarding: { partMin: 3, partMax: 5, minutesPerConcept: 2, maxFocusAreas: 2 },
+  /** Days a "not now" holds back the just-in-time offer of a concept (docs/design.md §6). */
+  offerCooldownDays: 3,
+  /** The most concepts work_concepts returns for one task. */
+  workConceptsMax: 20,
 } as const;

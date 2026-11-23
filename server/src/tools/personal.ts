@@ -1,11 +1,13 @@
 // Helpers for the tools that read or write a developer's personal data.
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
-import { isEnabled, projectDirOf } from '../home/data-home';
+import { isEnabled, localDay, projectDirOf } from '../home/data-home';
 import { type DiscoveredConcept, type PersonalGraph, readEvidence, readPersonalGraph } from '../home/personal-store';
+import { readDeclines } from '../home/work-store';
 import { type Assessment, BANDS } from '../model/confidence';
 import type { EvidenceRecord } from '../model/evidence';
-import { assessAll } from '../model/profile';
+import { offerDue } from '../model/offer';
+import { assessAll, NOT_ASSESSED } from '../model/profile';
 import { projectIdOf } from '../project/project-id';
 import { NOT_ENABLED, projectForTool, type ToolProject } from './shared';
 
@@ -35,12 +37,14 @@ export interface PersonalLayer {
   projectId: string | null;
   assessments: Map<string, Assessment>;
   discovered: DiscoveredConcept[];
+  /** Whether the just-in-time offer of a concept is due (docs/design.md §6). False when not enabled. */
+  offerDue: (conceptId: string) => boolean;
   warnings: string[];
 }
 
 /** The personal layer for the graph tools. Empty, with enabled false, when the project is not enabled. */
 export function personalLayer(ctx: ToolContext, repoRoot: string | null): PersonalLayer {
-  const empty = { assessments: new Map<string, Assessment>(), discovered: [], warnings: [] };
+  const empty = { assessments: new Map<string, Assessment>(), discovered: [], offerDue: () => false, warnings: [] };
   if (repoRoot === null) return { enabled: false, projectId: null, ...empty };
   let projectId: string;
   try {
@@ -52,12 +56,21 @@ export function personalLayer(ctx: ToolContext, repoRoot: string | null): Person
   const dir = projectDirOf(ctx.dataHome, projectId);
   const { records, skipped } = readEvidence(dir);
   const graph = readPersonalGraph(dir);
+  const assessments = assessAll(records);
+  const { declines, skipped: badDeclines } = readDeclines(dir);
+  const today = localDay(ctx.now());
+  const declinedDays = (id: string) => declines.filter((d) => d.conceptId === id).map((d) => d.day);
   return {
     enabled: true,
     projectId,
-    assessments: assessAll(records),
+    assessments,
     discovered: graph.ok ? graph.graph.discovered : [],
-    warnings: [...skippedWarning(skipped), ...(graph.ok ? [] : [graph.message])],
+    offerDue: (id) => offerDue((assessments.get(id) ?? NOT_ASSESSED).band, declinedDays(id), today),
+    warnings: [
+      ...skippedWarning(skipped),
+      ...(graph.ok ? [] : [graph.message]),
+      ...(badDeclines > 0 ? [`${badDeclines} line(s) of offers.jsonl could not be read and were skipped.`] : []),
+    ],
   };
 }
 

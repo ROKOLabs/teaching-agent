@@ -37,7 +37,8 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on ' +
         'it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, ' +
         'stack notes, and code pointers for project concepts. In an enabled project, personal gives what the ' +
-        'developer knows of it: confidence, band, level and the level of the next check. Also takes ' +
+        'developer knows of it: confidence, band, level, the level of the next check, and offerDue (offer a ' +
+        'quick check during work). Also takes ' +
         'discovered.<name> ids. Works before the project is enabled.',
       inputSchema: z.object({
         id: z.string().min(1).describe('Concept id, for example data.transactions.basics or project.outbox.'),
@@ -51,7 +52,7 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         warnings: z.array(z.string()),
         concept: ConceptDetail,
         /** Null when the project is not enabled. */
-        personal: AssessmentOutput.nullable(),
+        personal: AssessmentOutput.extend({ offerDue: z.boolean() }).nullable(),
       }),
     },
     async ({ id, projectRoot, stacks }) => {
@@ -62,7 +63,9 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
       const warnings = [...loaded.value.warnings, ...personal.warnings];
       const byId = new Map(graph.concepts.map((c) => [c.id, c]));
       const ref = (other: string) => ({ id: other, name: byId.get(other)?.name ?? '(not in the selected layers)' });
-      const personalState = personal.enabled ? (personal.assessments.get(id) ?? NOT_ASSESSED) : null;
+      const personalState = personal.enabled
+        ? { ...(personal.assessments.get(id) ?? NOT_ASSESSED), offerDue: personal.offerDue(id) }
+        : null;
       const header = { repoRoot, projectGraph, enabled: personal.enabled, warnings, personal: personalState };
 
       const concept = byId.get(id);

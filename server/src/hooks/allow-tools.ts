@@ -17,6 +17,9 @@ export const ALLOWED_TOOLS: readonly string[] = [
   'profile_add_discovered',
   'evidence_record',
   'onboarding_next',
+  'work_concepts',
+  'moments_record',
+  'offer_decline',
 ];
 
 export const ALLOW_REASON = 'A learning tool that only reads, or writes only to the local data home.';

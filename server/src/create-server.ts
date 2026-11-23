@@ -3,6 +3,8 @@ import { type ServerOptions, toolContext } from './context';
 import { registerEvidenceRecord } from './tools/evidence-record';
 import { registerGraphGetConcept } from './tools/graph-get-concept';
 import { registerGraphListConcepts } from './tools/graph-list-concepts';
+import { registerMomentsRecord } from './tools/moments-record';
+import { registerOfferDecline } from './tools/offer-decline';
 import { registerOnboardingNext } from './tools/onboarding-next';
 import { registerPing } from './tools/ping';
 import { registerProfileAddDiscovered } from './tools/profile-add-discovered';
@@ -12,6 +14,7 @@ import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
 import { registerProjectGraphWrite } from './tools/project-graph-write';
 import { registerProjectScan } from './tools/project-scan';
+import { registerWorkConcepts } from './tools/work-concepts';
 import { PLUGIN_VERSION } from './version';
 
 // Builds a fresh server with every tool registered. It must have no side effects: a 2026-era
@@ -31,5 +34,8 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerProfileProgress(server, ctx);
   registerProfileAddDiscovered(server, ctx);
   registerOnboardingNext(server, ctx);
+  registerWorkConcepts(server, ctx);
+  registerMomentsRecord(server, ctx);
+  registerOfferDecline(server, ctx);
   return server;
 }

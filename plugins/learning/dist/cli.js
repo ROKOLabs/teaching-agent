@@ -45,7 +45,10 @@ var ALLOWED_TOOLS = [
   "profile_progress",
   "profile_add_discovered",
   "evidence_record",
-  "onboarding_next"
+  "onboarding_next",
+  "work_concepts",
+  "moments_record",
+  "offer_decline"
 ];
 var ALLOW_REASON = "A learning tool that only reads, or writes only to the local data home.";
 function allowTools(input) {

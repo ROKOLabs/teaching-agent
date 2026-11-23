@@ -119,6 +119,10 @@ export function graphForTool(
 
 export const NOT_ENABLED = 'Learning is not enabled for this project. The onboard or project-graph skill enables it.';
 
+/** The capture tools' answer in a project that is not enabled: they must never lead to enabling it. */
+export const CAPTURE_OFF =
+  'Capture is off: learning is not enabled for this project. Continue the task without capture, and do not enable it.';
+
 export interface ToolProject {
   repoRoot: string;
   project: ProjectInfo;
