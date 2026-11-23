@@ -19,8 +19,9 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
    When it answers `enabled: false` or an error, learning is off in this repo: do the task and
    say nothing about learning for the rest of the session. Never call `project_enable`.
 2. **Stable only.** Explain a decision after the developer agreed to it, and a step after it was
-   verified (built, tested or run). Unverified code gets a moment with `stable: false` and no
-   explanation.
+   verified (built, tested or run). A decision the developer made or agreed to is `stable: true`
+   even before the code builds. Code nobody agreed to or verified gets a moment with
+   `stable: false` and no explanation.
 3. **Light touch.** Tips are one line. One offer at most per task start or design moment, and one
    inline check question at most per task. A small change with no backend design (a rename, a
    text fix) gets moments only.
@@ -42,8 +43,10 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
    - At a stable point, give a one-line tip when it teaches something. Teach a concept whose band
      is `not-assessed` or `gap` as unfamiliar: plain words, no assumed knowledge.
    - Done when every agreed decision and every fix of your own has a moment.
-3. **Evidence from work.** Record `evidence_record` with `context: work` only for what the
-   developer did themselves, by the table in reference.md. Code you wrote, a proposal they
-   accepted, and passing tests are not evidence.
+3. **Evidence from work.** Each time the developer gives a reason for a decision, catches a
+   mistake of yours, or explains a step, record `evidence_record` right after its moment:
+   `source: applied`, `context: work`, by the table in reference.md. Code you wrote, a proposal
+   they accepted without a reason, and passing tests are not evidence. Done when every reason the
+   developer gave has its record.
 4. **Discovered concepts.** When the task needs a concept that no graph has, call
    `profile_add_discovered` with a short name and the work item.
