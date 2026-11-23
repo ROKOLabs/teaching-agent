@@ -5,7 +5,7 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: onboarding in parts (M5).
+Status: capture during work (M6).
 - **Project graph.** Run `/learning:project-graph` in a project repo to draft its graph under
   `.learning/` with the agent: a root file plus one file per area of the repo. Then commit it on a
   branch and ask backend developers to validate the root and the areas they own in the PR. A hook
@@ -14,11 +14,19 @@ Status: onboarding in parts (M5).
 - **Onboarding.** Run `/learning:onboard` for one short part (about 10 minutes) that checks what
   you already know. The first run asks for 1-2 areas you work in. Onboarding covers the required
   concepts and those areas, most important first; run it again whenever you have time.
+- **Capture during work.** In a project you enabled, the agent uses the `capture` skill while you
+  work: it records learning moments for later lessons, explains only decisions you agreed to and
+  steps that were verified, and at the start of a task may offer one quick check on a concept you
+  were never checked on ("not now" holds it back for 3 days). A session hook reminds the agent of
+  this and queues the session (with its transcript path) for the learning sessions of M7. To turn
+  the reminder off, set `ROKO_LEARNING_CAPTURE_REMINDER=off`. In a project you didn't enable, the
+  hooks write nothing and the skill stays silent.
 
 The plugin's tools cover the backend knowledge graph (`graph_list_concepts`,
 `graph_get_concept`), a project's graph (`project_scan`, `project_graph_status`,
 `project_graph_validate`, `project_graph_write`), and your own progress (`project_enable`,
-`onboarding_next`, `evidence_record`, `profile_progress`, `profile_add_discovered`). A hook allows
+`onboarding_next`, `evidence_record`, `profile_progress`, `profile_add_discovered`), and work
+sessions (`work_concepts`, `moments_record`, `offer_decline`). A hook allows
 the tools that only read or write your data home without asking; `project_graph_write` and
 `project_enable` always ask. Personal data stays in `~/.roko-learning/` on your machine, and only
 for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
