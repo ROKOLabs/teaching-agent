@@ -31789,7 +31789,7 @@ function registerProjectScan(server, ctx) {
 }
 
 // server/src/version.ts
-var PLUGIN_VERSION = "0.7.1";
+var PLUGIN_VERSION = "0.7.2";
 
 // server/src/create-server.ts
 function createServer(options = {}) {
