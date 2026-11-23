@@ -21,6 +21,8 @@ export const MODEL = {
   /** A correct answer given with low self-confidence may be a guess. */
   lowConfidenceCorrectScore: 0.75,
   sourceWeight: { answer: 1, applied: 1.5, preceptor: 2, self_rating: 0.5 },
+  /** A weak sign: an `applied` + `wrong` record, a sign of a wrong understanding seen in work. */
+  appliedWrongWeight: 0.5,
   /** The newest item weighs 1, each older one this factor more: a later failure outweighs a pass. */
   ageDecay: 0.7,
   /** A wrong answer given with high self-confidence shows a misconception. */

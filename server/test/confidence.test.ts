@@ -211,3 +211,19 @@ describe('level and next check', () => {
     expect(nextCheckLevel([ev({ level: 3 }), ev({ source: 'applied', level: undefined })])).toBe(4);
   });
 });
+
+describe('weak signs from work (applied + wrong)', () => {
+  const sign = () => ev({ source: 'applied', level: undefined, outcome: 'wrong', context: 'work' });
+
+  it('lowers confidence less than a wrong answer and keeps the level', () => {
+    const afterSign = assess([ev(), sign()]);
+    const afterWrong = assess([ev(), ev({ level: 3, outcome: 'wrong' })]);
+    expect(afterSign).toMatchObject({ confidence: 28, level: 2, nextCheckLevel: 3 });
+    expect(afterSign.confidence).toBeGreaterThan(afterWrong.confidence);
+  });
+
+  it('alone leaves the concept not assessed, not a gap', () => {
+    expect(assess([sign()])).toMatchObject({ confidence: 0, band: 'not-assessed', level: 0, evidenceCount: 1 });
+    expect(assess([sign(), ev({ source: 'answer', outcome: 'dont_know' })]).band).toBe('gap');
+  });
+});

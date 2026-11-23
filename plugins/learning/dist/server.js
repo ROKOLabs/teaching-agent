@@ -29826,6 +29826,8 @@ var MODEL = {
   /** A correct answer given with low self-confidence may be a guess. */
   lowConfidenceCorrectScore: 0.75,
   sourceWeight: { answer: 1, applied: 1.5, preceptor: 2, self_rating: 0.5 },
+  /** A weak sign: an `applied` + `wrong` record, a sign of a wrong understanding seen in work. */
+  appliedWrongWeight: 0.5,
   /** The newest item weighs 1, each older one this factor more: a later failure outweighs a pass. */
   ageDecay: 0.7,
   /** A wrong answer given with high self-confidence shows a misconception. */
@@ -29846,6 +29848,7 @@ var MODEL = {
 var BANDS = ["not-assessed", "gap", "introduced", "familiar", "proficient"];
 var isPositive = (e) => e.outcome === "correct" || e.outcome === "partial";
 var isNegative = (e) => e.outcome === "wrong" || e.outcome === "dont_know";
+var isWeakSign = (e) => e.source === "applied" && e.outcome === "wrong";
 function chronological(evidence) {
   return evidence.map((e, i) => ({ e, i, t: Date.parse(e.at) })).sort((a, b) => a.t - b.t || a.i - b.i).map((x) => x.e);
 }
@@ -29861,7 +29864,8 @@ function itemScore(e) {
 }
 function itemWeight(e, ageRank) {
   const misconception = e.outcome === "wrong" && e.selfConfidence === "high" ? MODEL.misconceptionWeight : 1;
-  return MODEL.sourceWeight[e.source] * MODEL.ageDecay ** ageRank * misconception;
+  const source = isWeakSign(e) ? MODEL.appliedWrongWeight : MODEL.sourceWeight[e.source];
+  return source * MODEL.ageDecay ** ageRank * misconception;
 }
 function success(ordered) {
   let weighted = 0;
@@ -29882,6 +29886,7 @@ function passesSpacing(ordered) {
 function levelOf(ordered) {
   let level = 0;
   for (const e of ordered) {
+    if (isWeakSign(e)) continue;
     const at = e.source === "answer" ? e.level : e.source === "applied" ? MODEL.levels.applied : e.source === "preceptor" ? e.level ?? MODEL.levels.preceptorDefault : void 0;
     if (at === void 0) continue;
     if (e.outcome === "correct") level = Math.max(level, at);
@@ -29898,7 +29903,7 @@ function nextCheckLevel(ordered) {
   return Math.max(1, last.level - 1);
 }
 function bandOf(confidence, ordered) {
-  if (ordered.length === 0) return "not-assessed";
+  if (ordered.every(isWeakSign)) return "not-assessed";
   if (!ordered.some(isPositive)) return "gap";
   const { familiarMin, proficientMin } = MODEL.bands;
   if (confidence >= proficientMin) return "proficient";
@@ -30944,6 +30949,7 @@ function coreSize(concepts, focusAreas) {
 function checkedIds(records) {
   const checked = /* @__PURE__ */ new Set();
   for (const r of records) {
+    if (isWeakSign(r)) continue;
     const negative = r.outcome === "dont_know" || r.outcome === "wrong";
     if (r.source !== "self_rating" || negative) checked.add(r.conceptId);
   }

@@ -108,6 +108,10 @@ describe('checkedIds', () => {
     ]);
     expect([...checked].sort()).toEqual(['a', 'd', 'e']);
   });
+
+  it('keeps a concept with only a weak sign from work open', () => {
+    expect([...checkedIds([record('f', 'applied', 'wrong')])]).toEqual([]);
+  });
 });
 
 describe('onboardingPlan', () => {

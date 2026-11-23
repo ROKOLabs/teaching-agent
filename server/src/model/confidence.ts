@@ -30,6 +30,12 @@ export interface Assessment {
 const isPositive = (e: Evidence) => e.outcome === 'correct' || e.outcome === 'partial';
 const isNegative = (e: Evidence) => e.outcome === 'wrong' || e.outcome === 'dont_know';
 
+/**
+ * A sign of a wrong understanding seen in work (docs/design.md §3.3): low weight, no level change,
+ * not a check for onboarding, and on its own no `gap`.
+ */
+export const isWeakSign = (e: Pick<Evidence, 'source' | 'outcome'>) => e.source === 'applied' && e.outcome === 'wrong';
+
 /** Oldest first; records with the same time keep their order in the log. */
 export function chronological<T extends Pick<Evidence, 'at'>>(evidence: readonly T[]): T[] {
   return evidence
@@ -53,7 +59,8 @@ function itemScore(e: Evidence): number {
 
 function itemWeight(e: Evidence, ageRank: number): number {
   const misconception = e.outcome === 'wrong' && e.selfConfidence === 'high' ? MODEL.misconceptionWeight : 1;
-  return MODEL.sourceWeight[e.source] * MODEL.ageDecay ** ageRank * misconception;
+  const source = isWeakSign(e) ? MODEL.appliedWrongWeight : MODEL.sourceWeight[e.source];
+  return source * MODEL.ageDecay ** ageRank * misconception;
 }
 
 /** Weighted share of good outcomes, newest first, with a prior item that scores 0. */
@@ -87,6 +94,7 @@ export function passesSpacing(ordered: readonly Evidence[]): boolean {
 export function levelOf(ordered: readonly Evidence[]): number {
   let level = 0;
   for (const e of ordered) {
+    if (isWeakSign(e)) continue;
     const at =
       e.source === 'answer'
         ? e.level
@@ -112,7 +120,7 @@ export function nextCheckLevel(ordered: readonly Evidence[]): number {
 }
 
 export function bandOf(confidence: number, ordered: readonly Evidence[]): Band {
-  if (ordered.length === 0) return 'not-assessed';
+  if (ordered.every(isWeakSign)) return 'not-assessed';
   if (!ordered.some(isPositive)) return 'gap';
   const { familiarMin, proficientMin } = MODEL.bands;
   if (confidence >= proficientMin) return 'proficient';

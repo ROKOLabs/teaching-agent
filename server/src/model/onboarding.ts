@@ -2,6 +2,7 @@
 // log and the developer's focus areas. Nothing here is stored: the plan is computed on every call.
 import type { MergedConcept } from '../graph/model';
 import type { Priority } from '../graph/schema';
+import { isWeakSign } from './confidence';
 import { MODEL } from './config';
 import type { EvidenceRecord } from './evidence';
 
@@ -99,11 +100,13 @@ export function coreSize(concepts: readonly MergedConcept[], focusAreas: readonl
 
 /**
  * Concept ids that have left the plan: any answer, applied or preceptor evidence, or a negative
- * self-rating ("never heard of it" marks a gap). "I know this" alone keeps a concept open.
+ * self-rating ("never heard of it" marks a gap). "I know this" alone, and a weak sign seen in
+ * work, keep a concept open.
  */
 export function checkedIds(records: readonly EvidenceRecord[]): Set<string> {
   const checked = new Set<string>();
   for (const r of records) {
+    if (isWeakSign(r)) continue;
     const negative = r.outcome === 'dont_know' || r.outcome === 'wrong';
     if (r.source !== 'self_rating' || negative) checked.add(r.conceptId);
   }
