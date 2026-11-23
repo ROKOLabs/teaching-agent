@@ -1,5 +1,5 @@
 {
-  "description": "Keep .learning/ written only through project_graph_write, and allow the learning tools that stay local",
+  "description": "Keep .learning/ written only through project_graph_write, allow the learning tools that stay local, and queue work sessions in enabled projects",
   "hooks": {
     "PreToolUse": [
       {
@@ -20,6 +20,30 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "allow-tools"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "session-started"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js", "session-ended"],
             "timeout": 10
           }
         ]

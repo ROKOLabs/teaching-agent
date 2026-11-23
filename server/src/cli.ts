@@ -1,8 +1,10 @@
 // Entry point of the bundled hook CLI (plugins/learning/dist/cli.js): `node cli.js <command>`
 // with the hook input on stdin. Soft mode (CLAUDE.md constraint 5): on any error it writes a
 // line to stderr and exits 0, so a hook never fails the session.
+import { type ToolContext, toolContext } from './context';
 import { allowTools } from './hooks/allow-tools';
 import { guardGraph } from './hooks/guard-graph';
+import { sessionEnded, sessionStarted } from './hooks/session-hooks';
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -10,9 +12,11 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-const COMMANDS: Record<string, (input: unknown) => unknown> = {
+const COMMANDS: Record<string, (input: unknown, ctx: ToolContext) => unknown> = {
   'allow-tools': allowTools,
   'guard-graph': guardGraph,
+  'session-started': sessionStarted,
+  'session-ended': sessionEnded,
 };
 
 async function main(): Promise<void> {
@@ -22,7 +26,7 @@ async function main(): Promise<void> {
     process.stderr.write(`roko-learning cli: unknown command "${name}"\n`);
     return;
   }
-  const output = command(JSON.parse(await readStdin()));
+  const output = command(JSON.parse(await readStdin()), toolContext());
   if (output) process.stdout.write(`${JSON.stringify(output)}\n`);
 }
 

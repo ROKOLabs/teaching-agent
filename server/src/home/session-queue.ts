@@ -3,38 +3,62 @@
 // sessions can write at once. Readers fold the events by session id.
 import fs from 'node:fs';
 import path from 'node:path';
-import * as z from 'zod/v4';
 
 export const PENDING_SESSIONS_FILE = 'pending-sessions.jsonl';
 
 /** A session id becomes a file name (moments/<id>.jsonl), so only these characters. */
 export const SESSION_ID = /^[A-Za-z0-9_-]{1,100}$/;
 
-const at = z.iso.datetime({ offset: true });
-const sessionId = z.string().regex(SESSION_ID);
-
-export const SessionStarted = z.object({
-  event: z.literal('started'),
-  sessionId,
+export interface SessionStarted {
+  event: 'started';
+  sessionId: string;
   /** Null when the agent gives none. The file may not exist yet, or ever. */
-  transcriptPath: z.string().nullable(),
-  cwd: z.string().nullable(),
+  transcriptPath: string | null;
+  cwd: string | null;
   /** startup, resume, clear, compact or fork in Claude Code. */
-  source: z.string().nullable(),
+  source: string | null;
   /** Whether the capture reminder was injected. */
-  reminded: z.boolean(),
-  at,
-});
+  reminded: boolean;
+  at: string;
+}
 
-export const SessionEnded = z.object({
-  event: z.literal('ended'),
-  sessionId,
-  reason: z.string().nullable(),
-  at,
-});
+export interface SessionEnded {
+  event: 'ended';
+  sessionId: string;
+  reason: string | null;
+  at: string;
+}
 
-export const SessionEvent = z.discriminatedUnion('event', [SessionStarted, SessionEnded]);
-export type SessionEvent = z.infer<typeof SessionEvent>;
+export type SessionEvent = SessionStarted | SessionEnded;
+
+// Checked by hand, not with zod: the hook CLI bundles this file and must start fast.
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isTextOrNull = (v: unknown) => v === null || isText(v);
+const isTime = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v));
+
+/** The event, or null when the value is not a valid event. */
+export function parseSessionEvent(value: unknown): SessionEvent | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const e = value as Record<string, unknown>;
+  if (!isText(e.sessionId) || !SESSION_ID.test(e.sessionId) || !isTime(e.at)) return null;
+  if (e.event === 'started') {
+    const fields = [e.transcriptPath, e.cwd, e.source];
+    if (!fields.every(isTextOrNull) || typeof e.reminded !== 'boolean') return null;
+    return {
+      event: 'started',
+      sessionId: e.sessionId,
+      transcriptPath: e.transcriptPath as string | null,
+      cwd: e.cwd as string | null,
+      source: e.source as string | null,
+      reminded: e.reminded,
+      at: e.at as string,
+    };
+  }
+  if (e.event === 'ended' && isTextOrNull(e.reason)) {
+    return { event: 'ended', sessionId: e.sessionId, reason: e.reason as string | null, at: e.at as string };
+  }
+  return null;
+}
 
 export function appendSessionEvent(projectDir: string, event: SessionEvent): void {
   fs.appendFileSync(path.join(projectDir, PENDING_SESSIONS_FILE), `${JSON.stringify(event)}\n`);
@@ -49,8 +73,8 @@ export function readSessionEvents(projectDir: string): { events: SessionEvent[];
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (line.trim() === '') continue;
     try {
-      const parsed = SessionEvent.safeParse(JSON.parse(line));
-      if (parsed.success) events.push(parsed.data);
+      const event = parseSessionEvent(JSON.parse(line));
+      if (event) events.push(event);
       else skipped++;
     } catch {
       skipped++;

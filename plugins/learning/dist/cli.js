@@ -2,6 +2,37 @@
 import { createRequire as __createRequire } from 'node:module';
 const require = __createRequire(import.meta.url);
 
+// server/src/context.ts
+import os from "node:os";
+import path2 from "node:path";
+
+// server/src/home/data-home.ts
+import fs from "node:fs";
+import path from "node:path";
+function dataHomeOf(env, homedir) {
+  const override = env.ROKO_LEARNING_HOME;
+  return override ? path.resolve(override) : path.join(homedir, ".roko-learning");
+}
+function projectDirOf(dataHome, projectId) {
+  return path.join(dataHome, "projects", projectId);
+}
+function isEnabled(dataHome, projectId) {
+  return fs.existsSync(projectDirOf(dataHome, projectId));
+}
+
+// server/src/context.ts
+function toolContext(options = {}) {
+  const env = options.env ?? process.env;
+  return {
+    // In the bundle this file lives in plugins/learning/dist/, next to graphs/.
+    graphsDir: options.graphsDir ?? path2.resolve(import.meta.dirname, "../graphs"),
+    env,
+    cwd: options.cwd ?? process.cwd(),
+    dataHome: options.dataHome ?? dataHomeOf(env, os.homedir()),
+    now: options.now ?? (() => /* @__PURE__ */ new Date())
+  };
+}
+
 // server/src/hooks/allow-tools.ts
 var TOOL_PREFIX = "mcp__plugin_learning_learning__";
 var ALLOWED_TOOLS = [
@@ -61,6 +92,175 @@ function guardGraph(input) {
   };
 }
 
+// server/src/home/session-queue.ts
+import fs2 from "node:fs";
+import path3 from "node:path";
+var PENDING_SESSIONS_FILE = "pending-sessions.jsonl";
+var SESSION_ID = /^[A-Za-z0-9_-]{1,100}$/;
+function appendSessionEvent(projectDir, event) {
+  fs2.appendFileSync(path3.join(projectDir, PENDING_SESSIONS_FILE), `${JSON.stringify(event)}
+`);
+}
+
+// server/src/project/project-id.ts
+import { createHash } from "node:crypto";
+import fs3 from "node:fs";
+import path4 from "node:path";
+function parseGitRemotes(config) {
+  const remotes = [];
+  let current = null;
+  for (const raw of config.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith("[")) {
+      const match = /^\[remote\s+"([^"]+)"\s*\]$/.exec(line);
+      current = match?.[1] ?? null;
+      continue;
+    }
+    if (current === null) continue;
+    const kv = /^url\s*=\s*(.+)$/i.exec(line);
+    const url = kv?.[1]?.trim();
+    if (url && !remotes.some((r) => r.name === current)) remotes.push({ name: current, url });
+  }
+  return remotes;
+}
+function pickRemote(remotes) {
+  return remotes.find((r) => r.name === "origin") ?? remotes[0];
+}
+function normalizeRemoteUrl(url) {
+  const trimmed = url.trim();
+  let hostAndPath;
+  const scp = /^(?:[^@/]+@)?([^:/]+):(?!\/)(.+)$/.exec(trimmed);
+  if (!trimmed.includes("://") && scp && !/^[a-zA-Z]:[\\/]/.test(trimmed)) {
+    hostAndPath = `${scp[1]}/${scp[2]}`;
+  } else if (trimmed.includes("://")) {
+    try {
+      const parsed = new URL(trimmed);
+      hostAndPath = parsed.protocol === "file:" ? parsed.pathname : `${parsed.hostname}${parsed.pathname}`;
+    } catch {
+      hostAndPath = trimmed.replace(/^[a-z+]+:\/\/(?:[^@/]*@)?/i, "");
+    }
+  } else {
+    hostAndPath = trimmed;
+  }
+  return hostAndPath.replace(/\\/g, "/").replace(/\/+$/, "").replace(/\.git$/i, "").replace(/^\/+/, "").toLowerCase();
+}
+var hash8 = (text2) => createHash("sha256").update(text2).digest("hex").slice(0, 8);
+function repoNameOf(normalized) {
+  const last = normalized.split("/").filter(Boolean).at(-1) ?? "";
+  const safe = last.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+  return safe || "repo";
+}
+function projectIdFromRemote(url) {
+  const remote = normalizeRemoteUrl(url);
+  const name = repoNameOf(remote);
+  return { id: `${name}-${hash8(remote)}`, name, remote, source: "remote" };
+}
+function projectIdFromPath(mainRepoPath, platform = process.platform) {
+  let normalized = path4.resolve(mainRepoPath).replace(/\\/g, "/");
+  if (platform === "win32") normalized = normalized.toLowerCase();
+  const name = repoNameOf(normalized);
+  return { id: `${name}-${hash8(normalized)}`, name, remote: null, source: "path" };
+}
+function gitDirsOf(repoRoot) {
+  const dotGit = path4.join(repoRoot, ".git");
+  let gitDir = dotGit;
+  if (fs3.statSync(dotGit).isFile()) {
+    const match = /^gitdir:\s*(.+)$/m.exec(fs3.readFileSync(dotGit, "utf8"));
+    const target = match?.[1]?.trim();
+    if (target) gitDir = path4.resolve(repoRoot, target);
+  }
+  const commonFile = path4.join(gitDir, "commondir");
+  const commonDir = fs3.existsSync(commonFile) ? path4.resolve(gitDir, fs3.readFileSync(commonFile, "utf8").trim()) : gitDir;
+  return { gitDir, commonDir };
+}
+function projectIdOf(repoRoot) {
+  const { commonDir } = gitDirsOf(repoRoot);
+  const configFile = path4.join(commonDir, "config");
+  const remote = fs3.existsSync(configFile) ? pickRemote(parseGitRemotes(fs3.readFileSync(configFile, "utf8"))) : void 0;
+  if (remote) return projectIdFromRemote(remote.url);
+  const mainRepo = path4.basename(commonDir) === ".git" ? path4.dirname(commonDir) : commonDir;
+  return projectIdFromPath(mainRepo);
+}
+
+// server/src/project/resolve.ts
+import fs4 from "node:fs";
+import path5 from "node:path";
+function findRepoRoot(start, exists = fs4.existsSync) {
+  let dir = path5.resolve(start);
+  for (; ; ) {
+    if (exists(path5.join(dir, ".git"))) return dir;
+    const parent = path5.dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+function resolveProject({ projectRoot, env, cwd, exists = fs4.existsSync }) {
+  const raw = [
+    ["projectRoot", projectRoot],
+    ["ROKO_LEARNING_PROJECT_DIR", env.ROKO_LEARNING_PROJECT_DIR],
+    ["CLAUDE_PROJECT_DIR", env.CLAUDE_PROJECT_DIR],
+    ["cwd", cwd]
+  ];
+  const tried = [];
+  for (const [source, value] of raw) {
+    if (!value) continue;
+    const candidate = { source, path: path5.resolve(cwd, value) };
+    tried.push(candidate);
+    const repoRoot = findRepoRoot(candidate.path, exists);
+    if (repoRoot) return { ok: true, repoRoot, source, tried };
+  }
+  return { ok: false, tried };
+}
+
+// server/src/hooks/session-hooks.ts
+var REMINDER_ENV = "ROKO_LEARNING_CAPTURE_REMINDER";
+function captureReminder(sessionId) {
+  return `Learning mode is on in this project (Roko learning harness). During this session, use the learning:capture skill: record learning moments with moments_record and sessionId ${sessionId}, explain only decisions the developer agreed to and steps that were verified, and offer a short check when the task touches a concept the developer has not been assessed on. Learning never blocks or slows the task.`;
+}
+var text = (v) => typeof v === "string" && v !== "" ? v : null;
+function enabledSession(input, ctx) {
+  if (typeof input !== "object" || input === null) return null;
+  const fields = input;
+  const sessionId = text(fields.session_id);
+  if (sessionId === null || !SESSION_ID.test(sessionId)) return null;
+  const cwd = text(fields.cwd);
+  const resolution = resolveProject({ projectRoot: cwd ?? void 0, env: ctx.env, cwd: ctx.cwd });
+  if (!resolution.ok) return null;
+  const { id } = projectIdOf(resolution.repoRoot);
+  if (!isEnabled(ctx.dataHome, id)) return null;
+  return { sessionId, dir: projectDirOf(ctx.dataHome, id), cwd };
+}
+function sessionStarted(input, ctx) {
+  const session = enabledSession(input, ctx);
+  if (!session) return null;
+  const fields = input;
+  const reminded = ctx.env[REMINDER_ENV]?.toLowerCase() !== "off";
+  appendSessionEvent(session.dir, {
+    event: "started",
+    sessionId: session.sessionId,
+    transcriptPath: text(fields.transcript_path),
+    cwd: session.cwd,
+    source: text(fields.source),
+    reminded,
+    at: ctx.now().toISOString()
+  });
+  if (!reminded) return null;
+  return {
+    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: captureReminder(session.sessionId) }
+  };
+}
+function sessionEnded(input, ctx) {
+  const session = enabledSession(input, ctx);
+  if (!session) return null;
+  appendSessionEvent(session.dir, {
+    event: "ended",
+    sessionId: session.sessionId,
+    reason: text(input.reason),
+    at: ctx.now().toISOString()
+  });
+  return null;
+}
+
 // server/src/cli.ts
 async function readStdin() {
   const chunks = [];
@@ -69,7 +269,9 @@ async function readStdin() {
 }
 var COMMANDS = {
   "allow-tools": allowTools,
-  "guard-graph": guardGraph
+  "guard-graph": guardGraph,
+  "session-started": sessionStarted,
+  "session-ended": sessionEnded
 };
 async function main() {
   const name = process.argv[2] ?? "";
@@ -79,7 +281,7 @@ async function main() {
 `);
     return;
   }
-  const output = command(JSON.parse(await readStdin()));
+  const output = command(JSON.parse(await readStdin()), toolContext());
   if (output) process.stdout.write(`${JSON.stringify(output)}
 `);
 }
