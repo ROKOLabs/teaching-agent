@@ -26,11 +26,11 @@ export const REMINDER_ENV = 'ROKO_LEARNING_CAPTURE_REMINDER';
 
 export function captureReminder(sessionId: string): string {
   return (
-    'Learning mode is on in this project (Roko learning harness). During this session, use the ' +
-    `learning:capture skill: record learning moments with moments_record and sessionId ${sessionId}, ` +
-    'explain only decisions the developer agreed to and steps that were verified, and offer a short check ' +
-    'when the task touches a concept the developer has not been assessed on. Learning never blocks or ' +
-    'slows the task.'
+    'Learning mode is on in this project (Roko learning harness). Before you read or change code for a ' +
+    'task in this session, invoke the learning:capture skill with the Skill tool and follow it while you ' +
+    `work. It records learning moments with moments_record and sessionId ${sessionId}, explains only ` +
+    'decisions the developer agreed to and steps that were verified, and offers a short check when the ' +
+    'task touches a concept the developer has not been assessed on. Learning never blocks or slows the task.'
   );
 }
 
