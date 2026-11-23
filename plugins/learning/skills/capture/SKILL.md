@@ -17,7 +17,9 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
 
 1. **Enabled check first.** Call `work_concepts` with the files or folders you expect to touch.
    When it answers `enabled: false` or an error, learning is off in this repo: do the task and
-   say nothing about learning for the rest of the session. Never call `project_enable`.
+   say nothing about learning for the rest of the session. Never call `project_enable`. While
+   `learning:onboard` or `learning:project-graph` runs, that skill records its own evidence: skip
+   capture until it ends.
 2. **Stable only.** Explain a decision after the developer agreed to it, and a step after it was
    verified (built, tested or run). A decision the developer made or agreed to is `stable: true`
    even before the code builds. Code nobody agreed to or verified gets a moment with
