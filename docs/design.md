@@ -205,7 +205,10 @@ Evidence sources, strongest first: preceptor confirms > applied in real work > l
 code: a design decision they made and justified, an agent mistake they caught or corrected, or a
 step they explained in their own words. Code the agent wrote, a proposal the developer accepted,
 and passing tests are not evidence. Signs of a wrong understanding count as negative evidence
-with low weight.
+with low weight: an `applied` record with outcome `wrong` is a **weak sign**. It weighs 0.5,
+doesn't change the level, doesn't count as checked for onboarding, and on its own doesn't make
+the band `gap`: a concept with only weak signs stays `not-assessed`, so the just-in-time offer
+stays due.
 
 **The evidence record** (one JSON line in `evidence.jsonl`):
 
@@ -234,7 +237,8 @@ list on every read. Confidence = ceiling × success, then the gates:
    partial item counts one level lower (a partial level-1 answer gives 15).
 2. **Success:** a weighted share of good outcomes, from 0 to 1. Items score 1 (`correct`),
    0.5 (`partial`) or 0 (`wrong`, `dont_know`); a correct answer with low `selfConfidence`
-   scores 0.75. Weights: by source (answer 1, applied 1.5, preceptor 2, self_rating 0.5), by
+   scores 0.75. Weights: by source (answer 1, applied 1.5, preceptor 2, self_rating 0.5; a weak
+   sign 0.5), by
    age (newest ×1, then ×0.7 per older item), and ×1.5 for a wrong answer given with high
    `selfConfidence`. A prior item scoring 0 with weight 0.2 is in the sum, so one answer is
    not full proof.
@@ -281,6 +285,7 @@ length or hedging.
     onboarding.json                      # the developer's focus areas (a preference, not the plan)
     moments/<session-id>.jsonl           # raw moments from work sessions
     pending-sessions.jsonl               # from the session hooks
+    offers.jsonl                         # declined just-in-time offers ("not now")
     handoffs/<handoff-id>.json           # consolidated, ready to teach
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
   progress/<project-id>.html             # generated progress view
@@ -295,6 +300,11 @@ length or hedging.
 - The server reads `.git/config` itself, following `gitdir:` and `commondir`, so every
   worktree of a repo maps to the same project. It never runs `git`.
 - A move to a new remote host gives a new id; the old evidence stays in the old folder.
+
+`pending-sessions.jsonl` is append-only, so two sessions can write at once. Each line is an
+event: `started` (session id, transcript path, cwd, `source`, and whether the capture reminder
+was injected) or `ended` (session id, `reason`). Readers fold the events by session id; an
+`ended` before a later start (`/resume`) doesn't close the session.
 
 Levels and confidence are not stored: the server computes them from `evidence.jsonl` on every
 read, so deleting a line takes effect at once. Files are human-readable so a developer can
@@ -352,7 +362,9 @@ error that tells the agent to pass `projectRoot`.
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
 | `profile_add_discovered` | Add a concept discovered during a task |
+| `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue`; `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
+| `offer_decline` | Record a "not now" answer to a just-in-time offer; writes no evidence |
 | `handoffs_pending` | List pending sessions and unprocessed handoffs |
 | `handoffs_save` | Save a consolidated handoff |
 | `handoffs_mark_done` | Mark a handoff processed |
@@ -374,7 +386,13 @@ A **learning moment**:
 
 `moments_record` takes `sessionId` as an argument because one server process outlives session
 ids (`/clear` and `/resume` in Claude Code, and one server per window in Cursor). The capture
-skill passes `${CLAUDE_SESSION_ID}`. The server never infers the session.
+skill passes `${CLAUDE_SESSION_ID}`. The server never infers the session. A session id must
+match `[A-Za-z0-9_-]{1,100}`, because it becomes a file name. Limits: `summary` 500 characters,
+`developerReasoning` 1,000, at most 10 `conceptIds` and 10 `codeRefs`. An unknown concept id is
+a warning, not an error, because moments are raw notes.
+
+In a project that is not enabled, `moments_record` and `offer_decline` answer "capture is off"
+and tell the agent to continue without capture and not to enable the project.
 
 **MCP prompts** mirror each skill's instructions so Cursor and Codex users get the same flows.
 A client that cannot pass `projectRoot` (or set `ROKO_LEARNING_PROJECT_DIR`) is not supported.
@@ -402,8 +420,8 @@ error a command writes one line to stderr and exits 0.
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
 | Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
 | Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
-| Hook | SessionStart | `cli.js session-started`: queue the session, inject the capture reminder through `additionalContext` |
-| Hook | SessionEnd | `cli.js session-ended`: mark the queued session as ended |
+| Hook | SessionStart | `cli.js session-started`, on every `source` (so `compact` brings the reminder back): in an enabled project, queue the session and inject the capture reminder through `additionalContext`. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the reminder off, to measure it |
+| Hook | SessionEnd | `cli.js session-ended`: in an enabled project, mark the queued session as ended |
 | MCP server | `learning` | `dist/server.js` |
 
 Hook and MCP commands use **exec form**, so paths with spaces work and `claude plugin validate`
@@ -454,7 +472,12 @@ the just-in-time offer and learning sessions.
 once, at the start of the task or at a design moment, never in the middle of a step:
 - a quick check (about 2 minutes);
 - "I know this", recorded as a self-rating; the concept stays in the plan for a later check;
-- "not now", which records nothing; the offer may come back after a few days.
+- "not now", which records no evidence. `offer_decline` keeps the day in `offers.jsonl`, and
+  the offer comes back after `offerCooldownDays` (config).
+
+The `capture` skill's description is in context in every session, in every repo. So its first
+step is `work_concepts`: when the project is not enabled, it stops without a word and never
+calls `project_enable`.
 
 **Not assessed is taught as unfamiliar:** short explanations, no assumed knowledge. The agent may
 ask one inline check question, recorded with `context: work`. "Not now" never writes a `gap`,
@@ -522,10 +545,11 @@ core and extra parts; `onboarding_next`, which saves the focus areas; the `onboa
 runs one part at a time; and the `allow-tools` hook, because a skill's `allowed-tools` end after
 the developer's first reply and onboarding takes many replies.
 
-**M6 Capture.** `capture` skill, `moments_record`, SessionStart and SessionEnd hooks and CLI,
-per-project opt-in check. The just-in-time offer for concepts that are not assessed, and
-evidence from work by the rule in §3.3. Measure how often the capture skill runs with and
-without the SessionStart reminder.
+**M6 Capture.** `capture` skill, `work_concepts`, `moments_record`, `offer_decline`,
+SessionStart and SessionEnd hooks and CLI, per-project opt-in check. The just-in-time offer for
+concepts that are not assessed, and evidence from work by the rule in §3.3, with weak signs of
+a wrong understanding. Measure how often the capture skill runs with and without the
+SessionStart reminder.
 
 **M7 Learning session.** Transcript consolidation into handoffs, the `learn` skill (starting with
 a check of touched, unchecked concepts), feedback.
