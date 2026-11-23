@@ -1,0 +1,49 @@
+---
+description: Learning mode during coding work in a repo where the Roko learning harness is on. Records learning moments, short checks and evidence while the developer works with you.
+when_to_use: At the start of a coding task, when the developer agrees to a design decision, after a step is verified, and when you fix your own mistake. Also whenever a session reminder says learning mode is on.
+user-invocable: false
+---
+
+# Capture
+
+The developer is learning backend through real work with you. Capture keeps a light record of
+what they meet, and teaches only what is **stable**. The task always comes first: capture never
+blocks, delays or redirects it.
+
+Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working directory as
+`projectRoot`, on every learning tool call.
+
+## Rules
+
+1. **Enabled check first.** Call `work_concepts` with the files or folders you expect to touch.
+   When it answers `enabled: false` or an error, learning is off in this repo: do the task and
+   say nothing about learning for the rest of the session. Never call `project_enable`.
+2. **Stable only.** Explain a decision after the developer agreed to it, and a step after it was
+   verified (built, tested or run). Unverified code gets a moment with `stable: false` and no
+   explanation.
+3. **Light touch.** Tips are one line. One offer at most per task start or design moment, and one
+   inline check question at most per task. A small change with no backend design (a rename, a
+   text fix) gets moments only.
+
+## Steps
+
+1. **Task start.**
+   - Read the work item (ticket, CR, or the developer's request) and classify its backend design
+     state: decided, partly decided, or open. Ask the developer to confirm it in one line.
+   - From `work_concepts`, take the most basic concept with `offerDue` (a concept it builds on
+     comes before the concept itself) and make the offer in
+     [reference.md](${CLAUDE_SKILL_DIR}/reference.md).
+   - When the design state is open, run a design moment before you write code.
+   - Done when the design state is confirmed and the offer is answered, or no offer is due.
+2. **During the work.**
+   - Record a moment (`moments_record`) at each agreed decision, verified step, concept the
+     developer meets, gap they show, and fix of your own mistake. Use the concept ids from
+     `work_concepts` or `graph_get_concept`.
+   - At a stable point, give a one-line tip when it teaches something. Teach a concept whose band
+     is `not-assessed` or `gap` as unfamiliar: plain words, no assumed knowledge.
+   - Done when every agreed decision and every fix of your own has a moment.
+3. **Evidence from work.** Record `evidence_record` with `context: work` only for what the
+   developer did themselves, by the table in reference.md. Code you wrote, a proposal they
+   accepted, and passing tests are not evidence.
+4. **Discovered concepts.** When the task needs a concept that no graph has, call
+   `profile_add_discovered` with a short name and the work item.

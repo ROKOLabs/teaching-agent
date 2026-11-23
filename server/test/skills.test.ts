@@ -25,6 +25,49 @@ describe('area-scanner agent', () => {
   });
 });
 
+describe('capture skill', () => {
+  const fm = frontmatter('capture');
+  const text = ['SKILL.md', 'reference.md']
+    .map((f) => fs.readFileSync(path.join(skillsDir, 'capture', f), 'utf8'))
+    .join('\n');
+  const USED = [
+    'work_concepts',
+    'moments_record',
+    'offer_decline',
+    'evidence_record',
+    'graph_get_concept',
+    'profile_add_discovered',
+  ];
+
+  it('runs on its own during work, and leaves every work tool to the work', () => {
+    expect(fm['disable-model-invocation']).toBeUndefined();
+    expect(fm['user-invocable']).toBe(false);
+    expect(fm['allowed-tools']).toBeUndefined();
+    expect(fm['disallowed-tools']).toBeUndefined();
+    expect(`${fm.description} ${fm.when_to_use}`.length).toBeLessThan(500);
+  });
+
+  it('names learning tools that exist', async () => {
+    const conn = await connect('legacy');
+    try {
+      const names = (await conn.client.listTools()).tools.map((t) => t.name);
+      for (const tool of USED) {
+        expect(names, tool).toContain(tool);
+        expect(text, tool).toContain(`\`${tool}\``);
+      }
+    } finally {
+      await conn.close();
+    }
+  });
+
+  it('never asks for project_enable or project_graph_write', () => {
+    expect(text).not.toContain('project_graph_write');
+    const lines = text.split('\n').filter((l) => l.includes('project_enable'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/Never call `project_enable`/);
+  });
+});
+
 describe.each(['project-graph', 'onboard'])('%s skill', (skill) => {
   const fm = frontmatter(skill);
 
