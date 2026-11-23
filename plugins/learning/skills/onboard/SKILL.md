@@ -43,14 +43,15 @@ Notes from the developer: $ARGUMENTS
      code.
    - Ask one question at `nextCheckLevel`, by the rules in [reference.md](${CLAUDE_SKILL_DIR}/reference.md).
      Then ask how sure they are: low, medium or high.
-   - Grade it (`correct`, `partial`, `wrong`, `dont_know`), give the right answer in 1–2
+   - Grade it by the rules in reference.md (`correct`, `partial`, `wrong`, `dont_know`; an
+     answer on another angle gets a re-ask, not a grade), give the right answer in 1–2
      sentences, and call `evidence_record` with `source: answer`, the `level`, `outcome`,
      `selfConfidence`, `context: onboarding`, the `question`, the `canStatement` it targeted,
      and a short `note` on what the answer showed (not the developer's own words).
    - Correct: ask one question a level deeper (up to 4). Wrong or "I don't know": when
      `graph_get_concept` lists prerequisites, ask one question on the most basic one, record it,
      and move on.
-   - At most 2 questions per concept.
+   - At most 2 questions per concept, a re-ask included.
 
    Done when every concept of the part has at least one record.
 
