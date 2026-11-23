@@ -40,5 +40,5 @@ export const MODEL = {
   /** Days a "not now" holds back the just-in-time offer of a concept (docs/design.md §6). */
   offerCooldownDays: 3,
   /** The most concepts work_concepts returns for one task. */
-  workConceptsMax: 20,
+  workConceptsMax: 12,
 } as const;

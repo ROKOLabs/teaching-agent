@@ -24,10 +24,13 @@ export function pathsOverlap(a: string, b: string, ignoreCase: boolean): boolean
   return short.every((s, i) => s === long[i]);
 }
 
+const PRIORITY_RANK = { required: 0, useful: 1, optional: 2 } as const;
+const rankOf = (c: MergedConcept) => (c.priority ? PRIORITY_RANK[c.priority] : 3);
+
 /**
- * Project concepts with a pointer that overlaps one of the repo-relative paths, in graph order,
- * then the concepts they build on. At most MODEL.workConceptsMax, and `truncated` says when more
- * matched.
+ * Project concepts with a pointer that overlaps one of the repo-relative paths, required first,
+ * each followed by the concepts it builds on, so a cut keeps the basics of the top concepts. At
+ * most MODEL.workConceptsMax, and `truncated` says when more matched.
  */
 export function conceptsForPaths(
   concepts: readonly MergedConcept[],
@@ -35,21 +38,26 @@ export function conceptsForPaths(
   ignoreCase: boolean,
 ): { concepts: WorkConcept[]; truncated: boolean } {
   const byId = new Map(concepts.map((c) => [c.id, c]));
-  const found: WorkConcept[] = [];
-  const seen = new Set<string>();
+  const matched = new Map<string, string>();
   for (const c of concepts) {
     if (c.layer !== 'project') continue;
     const pointer = c.pointers.find((p) => paths.some((q) => pathsOverlap(p, q, ignoreCase)));
-    if (pointer === undefined) continue;
-    found.push({ concept: c, via: pointer });
-    seen.add(c.id);
+    if (pointer !== undefined) matched.set(c.id, pointer);
   }
-  for (const { concept } of [...found]) {
+  const ordered = [...matched.keys()].map((id) => byId.get(id) as MergedConcept).sort((a, b) => rankOf(a) - rankOf(b));
+
+  const found: WorkConcept[] = [];
+  const seen = new Set<string>();
+  const add = (concept: MergedConcept, via: string) => {
+    if (seen.has(concept.id)) return;
+    seen.add(concept.id);
+    found.push({ concept, via: matched.get(concept.id) ?? via });
+  };
+  for (const concept of ordered) {
+    add(concept, '');
     for (const id of concept.prerequisites) {
       const prerequisite = byId.get(id);
-      if (!prerequisite || seen.has(id)) continue;
-      found.push({ concept: prerequisite, via: `builds on ${concept.id}` });
-      seen.add(id);
+      if (prerequisite) add(prerequisite, `builds on ${concept.id}`);
     }
   }
   const max = MODEL.workConceptsMax;

@@ -61,25 +61,28 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
       const personal = personalLayer(ctx, found.value.repoRoot);
       const relative = paths.map((p) => repoRelative(found.value.repoRoot, p));
       const result = conceptsForPaths(graph.concepts, relative, process.platform === 'win32');
-      return ok({
-        enabled: true,
-        concepts: result.concepts.map(({ concept, via }) => {
-          const a = personal.assessments.get(concept.id) ?? NOT_ASSESSED;
-          return {
-            id: concept.id,
-            name: concept.name,
-            layer: concept.layer,
-            priority: concept.priority,
-            via,
-            band: a.band,
-            level: a.level,
-            nextCheckLevel: a.nextCheckLevel,
-            offerDue: personal.offerDue(concept.id),
-          };
-        }),
-        truncated: result.truncated,
-        warnings: [...warnings, ...personal.warnings],
-      });
+      return ok(
+        {
+          enabled: true,
+          concepts: result.concepts.map(({ concept, via }) => {
+            const a = personal.assessments.get(concept.id) ?? NOT_ASSESSED;
+            return {
+              id: concept.id,
+              name: concept.name,
+              layer: concept.layer,
+              priority: concept.priority,
+              via,
+              band: a.band,
+              level: a.level,
+              nextCheckLevel: a.nextCheckLevel,
+              offerDue: personal.offerDue(concept.id),
+            };
+          }),
+          truncated: result.truncated,
+          warnings: [...warnings, ...personal.warnings],
+        },
+        true,
+      );
     },
   );
 }

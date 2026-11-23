@@ -29845,7 +29845,7 @@ var MODEL = {
   /** Days a "not now" holds back the just-in-time offer of a concept (docs/design.md §6). */
   offerCooldownDays: 3,
   /** The most concepts work_concepts returns for one task. */
-  workConceptsMax: 20
+  workConceptsMax: 12
 };
 
 // server/src/model/confidence.ts
@@ -30593,8 +30593,9 @@ var IssueOutput = object({
   message: string2()
 });
 var ProjectGraphState = _enum(["valid", "has-errors", "unreadable", "missing", "no-repo"]);
-function ok(data) {
-  return { content: [{ type: "text", text: JSON.stringify(data, null, 2) }], structuredContent: data };
+function ok(data, compact = false) {
+  const text2 = compact ? JSON.stringify(data) : JSON.stringify(data, null, 2);
+  return { content: [{ type: "text", text: text2 }], structuredContent: data };
 }
 function fail(message) {
   return { content: [{ type: "text", text: message }], isError: true };
@@ -31977,23 +31978,29 @@ function pathsOverlap(a, b, ignoreCase) {
   const [short, long] = x.length <= y.length ? [x, y] : [y, x];
   return short.every((s, i) => s === long[i]);
 }
+var PRIORITY_RANK2 = { required: 0, useful: 1, optional: 2 };
+var rankOf2 = (c) => c.priority ? PRIORITY_RANK2[c.priority] : 3;
 function conceptsForPaths(concepts, paths, ignoreCase) {
   const byId = new Map(concepts.map((c) => [c.id, c]));
-  const found = [];
-  const seen = /* @__PURE__ */ new Set();
+  const matched = /* @__PURE__ */ new Map();
   for (const c of concepts) {
     if (c.layer !== "project") continue;
     const pointer2 = c.pointers.find((p) => paths.some((q) => pathsOverlap(p, q, ignoreCase)));
-    if (pointer2 === void 0) continue;
-    found.push({ concept: c, via: pointer2 });
-    seen.add(c.id);
+    if (pointer2 !== void 0) matched.set(c.id, pointer2);
   }
-  for (const { concept } of [...found]) {
+  const ordered = [...matched.keys()].map((id) => byId.get(id)).sort((a, b) => rankOf2(a) - rankOf2(b));
+  const found = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (concept, via) => {
+    if (seen.has(concept.id)) return;
+    seen.add(concept.id);
+    found.push({ concept, via: matched.get(concept.id) ?? via });
+  };
+  for (const concept of ordered) {
+    add(concept, "");
     for (const id of concept.prerequisites) {
       const prerequisite = byId.get(id);
-      if (!prerequisite || seen.has(id)) continue;
-      found.push({ concept: prerequisite, via: `builds on ${concept.id}` });
-      seen.add(id);
+      if (prerequisite) add(prerequisite, `builds on ${concept.id}`);
     }
   }
   const max = MODEL.workConceptsMax;
@@ -32042,25 +32049,28 @@ function registerWorkConcepts(server, ctx) {
       const personal = personalLayer(ctx, found.value.repoRoot);
       const relative = paths.map((p) => repoRelative(found.value.repoRoot, p));
       const result = conceptsForPaths(graph.concepts, relative, process.platform === "win32");
-      return ok({
-        enabled: true,
-        concepts: result.concepts.map(({ concept, via }) => {
-          const a = personal.assessments.get(concept.id) ?? NOT_ASSESSED;
-          return {
-            id: concept.id,
-            name: concept.name,
-            layer: concept.layer,
-            priority: concept.priority,
-            via,
-            band: a.band,
-            level: a.level,
-            nextCheckLevel: a.nextCheckLevel,
-            offerDue: personal.offerDue(concept.id)
-          };
-        }),
-        truncated: result.truncated,
-        warnings: [...warnings, ...personal.warnings]
-      });
+      return ok(
+        {
+          enabled: true,
+          concepts: result.concepts.map(({ concept, via }) => {
+            const a = personal.assessments.get(concept.id) ?? NOT_ASSESSED;
+            return {
+              id: concept.id,
+              name: concept.name,
+              layer: concept.layer,
+              priority: concept.priority,
+              via,
+              band: a.band,
+              level: a.level,
+              nextCheckLevel: a.nextCheckLevel,
+              offerDue: personal.offerDue(concept.id)
+            };
+          }),
+          truncated: result.truncated,
+          warnings: [...warnings, ...personal.warnings]
+        },
+        true
+      );
     }
   );
 }

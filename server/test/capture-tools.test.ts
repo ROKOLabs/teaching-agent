@@ -196,3 +196,31 @@ describe('conceptsForPaths', () => {
     expect(result.truncated).toBe(true);
   });
 });
+
+describe('conceptsForPaths order', () => {
+  const c = (id: string, priority: string | null, prerequisites: string[] = [], pointers = ['src/a/']) =>
+    ({
+      id,
+      name: id,
+      layer: id.startsWith('project.') ? 'project' : 'generic',
+      priority,
+      pointers,
+      prerequisites,
+    }) as never;
+
+  it('puts required concepts first, each followed by what it builds on', () => {
+    const graph = [
+      c('project.a.useful', 'useful', ['data.x.useful-basis']),
+      c('project.a.required', 'required', ['data.x.basis', 'project.a.useful']),
+      c('data.x.basis', null, [], []),
+      c('data.x.useful-basis', null, [], []),
+    ];
+    const result = conceptsForPaths(graph, ['src/a/file.cs'], false);
+    expect(result.concepts.map((w) => [w.concept.id, w.via])).toEqual([
+      ['project.a.required', 'src/a/'],
+      ['data.x.basis', 'builds on project.a.required'],
+      ['project.a.useful', 'src/a/'],
+      ['data.x.useful-basis', 'builds on project.a.useful'],
+    ]);
+  });
+});

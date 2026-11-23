@@ -39,9 +39,13 @@ export const IssueOutput = z.object({
 
 export const ProjectGraphState = z.enum(['valid', 'has-errors', 'unreadable', 'missing', 'no-repo']);
 
-/** A successful result: the object as structuredContent and as JSON text. */
-export function ok<T extends Record<string, unknown>>(data: T): CallToolResult {
-  return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: data };
+/**
+ * A successful result: the object as structuredContent and as JSON text. compact drops the
+ * indentation, for tools called during work where every character costs context.
+ */
+export function ok<T extends Record<string, unknown>>(data: T, compact = false): CallToolResult {
+  const text = compact ? JSON.stringify(data) : JSON.stringify(data, null, 2);
+  return { content: [{ type: 'text', text }], structuredContent: data };
 }
 
 export function fail(message: string): CallToolResult {
