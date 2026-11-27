@@ -60,6 +60,13 @@ describe('capture skill', () => {
     }
   });
 
+  it('asks the task-start questions and the offer in one question panel, with a text fallback', () => {
+    const skill = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
+    expect(skill).toMatch(/Ask in \*\*one\*\* `AskUserQuestion` call/);
+    expect(text).toMatch(/\| `Learning` \| "Quick check \(about 2 min\)", "I know this", "Not now" \|/);
+    expect(text).toMatch(/Where `AskUserQuestion` is not available/);
+  });
+
   it('never asks for project_enable or project_graph_write', () => {
     expect(text).not.toContain('project_graph_write');
     const lines = text.split('\n').filter((l) => l.includes('project_enable'));

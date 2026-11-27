@@ -13,11 +13,29 @@
 `stable: true` only for an agreed decision or a verified step. Put the developer's own reasoning,
 summarized, in `developerReasoning`. `workItem` is the ticket or CR id when there is one.
 
-## The offer
+## Task-start questions
 
-When a concept from `work_concepts` has `offerDue: true`, ask once, in one line:
+Ask everything in one `AskUserQuestion` call, in this order, 4 questions at most:
+
+| Question | Header | Options |
+| --- | --- | --- |
+| Your own questions about the task, 2 at most | your own | your own |
+| "I read this task's backend design as <state>: <reason in a few words>. Is that right?" | `Design` | "Decided", "Partly decided", "Open". Put your reading first and add "(my reading)" to it. |
+| Only when a concept has `offerDue: true`: "This task uses <concept name>. Want a short learning check on it?" | `Learning` | "Quick check (about 2 min)", "I know this", "Not now" |
+
+The panel adds an "Other" choice by itself. Ask any further task questions after these answers.
+An offer at a design moment is the same `Learning` question, alone or next to your design
+questions.
+
+When the `Learning` answer is none of the 3 options, or the panel continued without an answer,
+record nothing and make no offer again in this task.
+
+Where `AskUserQuestion` is not available (another agent, `claude -p`), ask in one line, as the
+last line of your message:
 
 > This task uses **<concept name>**. Quick check now (about 2 minutes), "I know this", or "not now"?
+
+## The offer answers
 
 | Answer | What you do |
 | --- | --- |
@@ -37,7 +55,7 @@ Record only what the developer did. One record per clear event.
 | caught or corrected a mistake of yours | `source: applied`, `outcome: correct` |
 | explained a step in their own words, correctly | `source: applied`, `outcome: correct` |
 | showed a clear wrong understanding (a wrong prediction, a wrong reason) | `source: applied`, `outcome: wrong` (a weak sign) |
-| answered your inline check question | `source: answer`, the `level`, graded as in the offer |
+| answered your inline check question | `source: answer`, the `level`, graded as a quick check |
 
 Always `context: work`, the `sessionId`, and a short `note` on what they did, in your words.
 Never record: code you wrote, a proposal they accepted without a reason, passing tests, or a

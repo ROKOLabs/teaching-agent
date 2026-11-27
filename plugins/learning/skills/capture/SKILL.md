@@ -32,12 +32,14 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
 
 1. **Task start.**
    - Read the work item (ticket, CR, or the developer's request) and classify its backend design
-     state: decided, partly decided, or open. Ask the developer to confirm it in one line.
+     state: decided, partly decided, or open.
    - From `work_concepts`, take the most basic concept with `offerDue` (a concept it builds on
-     comes before the concept itself) and make the offer in
-     [reference.md](${CLAUDE_SKILL_DIR}/reference.md).
+     comes before the concept itself).
+   - Ask in **one** `AskUserQuestion` call: your own questions about the task, the design state
+     to confirm, and the offer for that concept. The form is in
+     [reference.md](${CLAUDE_SKILL_DIR}/reference.md), "Task-start questions".
    - When the design state is open, run a design moment before you write code.
-   - Done when the design state is confirmed and the offer is answered, or no offer is due.
+   - Done when the design state is confirmed and the offer is answered, skipped, or not due.
 2. **During the work.**
    - Record a moment (`moments_record`) at each agreed decision, verified step, concept the
      developer meets, gap they show, and fix of your own mistake. Use the concept ids from

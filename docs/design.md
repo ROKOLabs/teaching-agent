@@ -475,6 +475,13 @@ once, at the start of the task or at a design moment, never in the middle of a s
 - "not now", which records no evidence. `offer_decline` keeps the day in `offers.jsonl`, and
   the offer comes back after `offerCooldownDays` (config).
 
+At the start of a task, the agent asks the design-state question, the offer and its own
+questions about the task in **one** question panel (Claude Code's `AskUserQuestion`), so the
+offer can't be lost above a panel that follows it. An offer the developer skips, or that the panel
+auto-continues past, records nothing and is not asked again in that task. Where no question panel
+exists (other agents, `claude -p`), the agent asks in one line of text, as the last line of its
+message.
+
 The `capture` skill's description is in context in every session, in every repo. So its first
 step is `work_concepts`: when the project is not enabled, it stops without a word and never
 calls `project_enable`.
