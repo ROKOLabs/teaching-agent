@@ -48,7 +48,8 @@ Notes from the developer: $ARGUMENTS
      projectRoot: <your working directory>." Then call `handoffs_pending` again. A reply with no
      handoff means that session had nothing backend to teach: take the next one.
    - While you teach a handoff, start the consolidator for the next ready session in the
-     background, so the next lesson doesn't wait.
+     background, so the next lesson doesn't wait. Run one consolidator at a time: when one is
+     already running, wait for its reply instead of starting another.
    - Done when you have a handoff with lessons left, or none is left: then go to step 5.
 4. **Lessons.** Teach each lesson that is not done, in order, by "One lesson" in reference.md.
    After every 3 lessons ask the checkpoint panel; "Stop here" goes to step 5. When the handoff
