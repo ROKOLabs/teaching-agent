@@ -1,8 +1,12 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { type ServerOptions, toolContext } from './context';
 import { registerEvidenceRecord } from './tools/evidence-record';
+import { registerFeedbackRecord } from './tools/feedback-record';
 import { registerGraphGetConcept } from './tools/graph-get-concept';
 import { registerGraphListConcepts } from './tools/graph-list-concepts';
+import { registerHandoffsMarkDone } from './tools/handoffs-mark-done';
+import { registerHandoffsPending } from './tools/handoffs-pending';
+import { registerHandoffsSave } from './tools/handoffs-save';
 import { registerMomentsRecord } from './tools/moments-record';
 import { registerOfferDecline } from './tools/offer-decline';
 import { registerOnboardingNext } from './tools/onboarding-next';
@@ -14,6 +18,7 @@ import { registerProjectGraphStatus } from './tools/project-graph-status';
 import { registerProjectGraphValidate } from './tools/project-graph-validate';
 import { registerProjectGraphWrite } from './tools/project-graph-write';
 import { registerProjectScan } from './tools/project-scan';
+import { registerSessionDigest } from './tools/session-digest';
 import { registerWorkConcepts } from './tools/work-concepts';
 import { PLUGIN_VERSION } from './version';
 
@@ -37,5 +42,10 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerWorkConcepts(server, ctx);
   registerMomentsRecord(server, ctx);
   registerOfferDecline(server, ctx);
+  registerHandoffsPending(server, ctx);
+  registerSessionDigest(server, ctx);
+  registerHandoffsSave(server, ctx);
+  registerHandoffsMarkDone(server, ctx);
+  registerFeedbackRecord(server, ctx);
   return server;
 }

@@ -20,6 +20,11 @@ export const ALLOWED_TOOLS: readonly string[] = [
   'work_concepts',
   'moments_record',
   'offer_decline',
+  'handoffs_pending',
+  'session_digest',
+  'handoffs_save',
+  'handoffs_mark_done',
+  'feedback_record',
 ];
 
 export const ALLOW_REASON = 'A learning tool that only reads, or writes only to the local data home.';
