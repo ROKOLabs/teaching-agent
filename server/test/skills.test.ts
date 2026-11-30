@@ -25,6 +25,32 @@ describe('area-scanner agent', () => {
   });
 });
 
+describe('session-consolidator agent', () => {
+  const text = fs.readFileSync(path.resolve(skillsDir, '../agents/session-consolidator.md'), 'utf8');
+  const fm = YAML.parse(/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? '');
+  const tools = String(fm.tools).split(/,\s*/);
+
+  it('uses only learning tools that exist and that the allow-tools hook allows, so it never waits on a prompt', async () => {
+    const { ALLOWED_TOOLS } = await import('../src/hooks/allow-tools');
+    expect(fm.name).toBe('session-consolidator');
+    expect(fm.model).toBe('sonnet');
+    const conn = await connect('legacy');
+    try {
+      const names = (await conn.client.listTools()).tools.map((t) => t.name);
+      for (const tool of tools) {
+        expect(tool.startsWith(PREFIX), tool).toBe(true);
+        const name = tool.slice(PREFIX.length);
+        expect(names, tool).toContain(name);
+        expect(ALLOWED_TOOLS, tool).toContain(name);
+      }
+    } finally {
+      await conn.close();
+    }
+    expect(tools.map((t) => t.slice(PREFIX.length))).toContain('handoffs_save');
+    expect(text).not.toMatch(/project_enable|project_graph_write/);
+  });
+});
+
 describe('capture skill', () => {
   const fm = frontmatter('capture');
   const text = ['SKILL.md', 'reference.md']
