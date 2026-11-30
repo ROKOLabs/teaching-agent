@@ -13,35 +13,56 @@
 `stable: true` only for an agreed decision or a verified step. Put the developer's own reasoning,
 summarized, in `developerReasoning`. `workItem` is the ticket or CR id when there is one.
 
-## Task-start questions
+## Learning questions
 
-Ask everything in one `AskUserQuestion` call, in this order, 4 questions at most:
+Every learning question goes through `AskUserQuestion`. The panel adds an "Other" choice by
+itself, where the developer types their own answer.
+
+### Task-start panel
+
+One call, in this order, 4 questions at most:
 
 | Question | Header | Options |
 | --- | --- | --- |
 | Your own questions about the task, 2 at most | your own | your own |
 | "I read this task's backend design as <state>: <reason in a few words>. Is that right?" | `Design` | "Decided", "Partly decided", "Open". Put your reading first and add "(my reading)" to it. |
-| Only when a concept has `offerDue: true`: "This task uses <concept name>. Want a short learning check on it?" | `Learning` | "Quick check (about 2 min)", "I know this", "Not now" |
+| Only when a concept is due (SKILL.md, step 1): "This task uses <concept name>. Want a short learning check on it?" | `Learning` | "Quick check (about 2 min)", "I know this", "Later, in a learning session" |
 
-The panel adds an "Other" choice by itself. Ask any further task questions after these answers.
-An offer at a design moment is the same `Learning` question, alone or next to your design
-questions.
+Ask any further task questions after these answers. An offer at a design moment is the same
+`Learning` question, alone or next to your design questions.
 
-When the `Learning` answer is none of the 3 options, or the panel continued without an answer,
-record nothing and make no offer again in this task.
+### Check panel
 
-Where `AskUserQuestion` is not available (another agent, `claude -p`), ask in one line, as the
-last line of your message:
+For the quick check and the inline check question. Ask it while you wait anyway (background
+agents, a build, tests) or after the last step of the task, never in a turn that asks the
+developer for a decision. One call, 2 questions:
 
-> This task uses **<concept name>**. Quick check now (about 2 minutes), "I know this", or "not now"?
+| Question | Header | Options |
+| --- | --- | --- |
+| The check question at the concept's `nextCheckLevel`, by the question rules of the onboard skill (`../onboard/reference.md`, next to this file's folder). Keep it under about 300 characters. At level 2 and up, end it with "(type your answer in Other)". | `Check` | Level 1: its answer choices. Level 2 and up: "I don't know, show me the answer", "Later, in a learning session". |
+| "How sure are you?" | `Confidence` | "Low", "Medium", "High" |
+
+Grade the answer by the onboard rules and record `evidence_record` with `source: answer`, the
+`level`, `selfConfidence`, `context: work` and `sessionId`. "I don't know" is `outcome: dont_know`.
+Then start your next message with a "Learning" heading and the right answer in 1–2 sentences,
+before anything about the task.
+
+### Skipped or no panel
+
+- A question the developer skips, answers with something unrelated, or that the panel continued
+  past: record nothing, and ask no learning question again in this task. Never remind.
+- Where `AskUserQuestion` is not available (another agent, `claude -p`), ask the same question in
+  text, alone in the last section of your message under a "Learning check" heading. The offer is
+  one line: "This task uses **<concept name>**. Quick check now (about 2 minutes), 'I know
+  this', or 'later, in a learning session'?"
 
 ## The offer answers
 
 | Answer | What you do |
 | --- | --- |
-| Quick check | Ask one scenario question at the concept's `nextCheckLevel`, by the question rules of the onboard skill (`../onboard/reference.md`, next to this file's folder). Ask how sure they are, grade it, give the right answer in 1–2 sentences, and call `evidence_record` with `source: answer`, the `level`, `context: work` and `sessionId`. |
+| Quick check | Ask the check panel at the next wait or after the last step of the task. |
 | "I know this" | `evidence_record` with `source: self_rating`, `outcome: correct`, `context: work`. |
-| "Not now" | `offer_decline` with the concept id. Record no evidence. |
+| "Later, in a learning session" | `offer_decline` with the concept id. Record no evidence. The same answer to a check panel also calls `offer_decline`. |
 
 Then go back to the task.
 

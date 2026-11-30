@@ -1,5 +1,5 @@
 // The just-in-time offer (docs/design.md §6): when a task touches a concept that is not assessed,
-// the agent offers a quick check once. "Not now" holds the offer back for offerCooldownDays.
+// the agent offers a quick check once. A "later" answer holds the offer back for offerCooldownDays.
 import type { Band } from './confidence';
 import { MODEL } from './config';
 
@@ -10,7 +10,7 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 }
 
-/** True when the concept is not assessed and no "not now" falls in the cooldown before today. */
+/** True when the concept is not assessed and no "later" answer falls in the cooldown before today. */
 export function offerDue(band: Band, declinedDays: readonly string[], today: string): boolean {
   if (band !== 'not-assessed') return false;
   return declinedDays.every((d) => daysBetween(d, today) >= MODEL.offerCooldownDays);

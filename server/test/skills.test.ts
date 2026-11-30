@@ -60,11 +60,24 @@ describe('capture skill', () => {
     }
   });
 
-  it('asks the task-start questions and the offer in one question panel, with a text fallback', () => {
+  it('asks every learning question in the question panel, with a text fallback', () => {
     const skill = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
     expect(skill).toMatch(/Ask in \*\*one\*\* `AskUserQuestion` call/);
-    expect(text).toMatch(/\| `Learning` \| "Quick check \(about 2 min\)", "I know this", "Not now" \|/);
+    expect(skill).toMatch(/Ask every learning question with `AskUserQuestion`/);
+    expect(text).toMatch(
+      /\| `Learning` \| "Quick check \(about 2 min\)", "I know this", "Later, in a learning session" \|/,
+    );
+    expect(text).toMatch(/\| `Check` \|/);
+    expect(text).toMatch(/\| "How sure are you\?" \| `Confidence` \| "Low", "Medium", "High" \|/);
     expect(text).toMatch(/Where `AskUserQuestion` is not available/);
+    expect(text).not.toMatch(/not now/i);
+  });
+
+  it('asks a check at a pause, never next to a decision, and never reminds', () => {
+    const skill = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
+    expect(skill).toMatch(/never in a turn that asks the developer for a decision/);
+    expect(skill).toMatch(/never\s+remind/);
+    expect(skill).not.toMatch(/most basic/);
   });
 
   it('never asks for project_enable or project_graph_write', () => {

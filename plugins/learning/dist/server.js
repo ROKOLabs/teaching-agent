@@ -29842,7 +29842,7 @@ var MODEL = {
   levels: { applied: 3, preceptorDefault: 4, firstCheck: 2, max: 4 },
   /** The onboarding plan (docs/design.md §6): part size, time per concept, focus areas. */
   onboarding: { partMin: 3, partMax: 5, minutesPerConcept: 2, maxFocusAreas: 2 },
-  /** Days a "not now" holds back the just-in-time offer of a concept (docs/design.md §6). */
+  /** Days a "later" answer holds back the just-in-time offer of a concept (docs/design.md §6). */
   offerCooldownDays: 3,
   /** The most concepts work_concepts returns for one task. */
   workConceptsMax: 12
@@ -31052,7 +31052,7 @@ function registerOfferDecline(server, ctx) {
   server.registerTool(
     "offer_decline",
     {
-      description: 'Record that the developer answered "not now" to the just-in-time offer of a quick check. It writes no evidence; the offer for this concept comes back after a few days. Works only in an enabled project.',
+      description: 'Record that the developer answered "later, in a learning session" to an offer or a check question. It writes no evidence. The offer for this concept comes back in work after a few days, and the next learning session checks it first. Works only in an enabled project.',
       inputSchema: object({
         projectRoot: projectRootInput,
         conceptId: string2().min(1).max(200).describe("The concept that was offered."),

@@ -16,9 +16,9 @@ Status: capture during work (M6).
   concepts and those areas, most important first; run it again whenever you have time.
 - **Capture during work.** In a project you enabled, the agent uses the `capture` skill while you
   work: it records learning moments for later lessons, explains only decisions you agreed to and
-  steps that were verified, and at the start of a task may offer one quick check on a concept you
-  were never checked on ("not now" holds it back for 3 days). A session hook reminds the agent of
-  this and queues the session (with its transcript path) for the learning sessions of M7. To turn
+  steps that were verified, and asks its learning questions in the question panel. At the start
+  of a task it may offer one quick check on a concept you were never checked on; "later, in a
+  learning session" holds the offer back for 3 days. A session hook reminds the agent of this and queues the session (with its transcript path) for the learning sessions of M7. To turn
   the reminder off, set `ROKO_LEARNING_CAPTURE_REMINDER=off`. In a project you didn't enable, the
   hooks write nothing and the skill stays silent.
 

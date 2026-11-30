@@ -13,8 +13,9 @@ export function registerOfferDecline(server: McpServer, ctx: ToolContext): void 
     'offer_decline',
     {
       description:
-        'Record that the developer answered "not now" to the just-in-time offer of a quick check. It writes no ' +
-        'evidence; the offer for this concept comes back after a few days. Works only in an enabled project.',
+        'Record that the developer answered "later, in a learning session" to an offer or a check question. It ' +
+        'writes no evidence. The offer for this concept comes back in work after a few days, and the next ' +
+        'learning session checks it first. Works only in an enabled project.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
         conceptId: z.string().min(1).max(200).describe('The concept that was offered.'),

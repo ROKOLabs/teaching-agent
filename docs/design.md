@@ -285,7 +285,7 @@ length or hedging.
     onboarding.json                      # the developer's focus areas (a preference, not the plan)
     moments/<session-id>.jsonl           # raw moments from work sessions
     pending-sessions.jsonl               # from the session hooks
-    offers.jsonl                         # declined just-in-time offers ("not now")
+    offers.jsonl                         # declined offers and checks ("later")
     handoffs/<handoff-id>.json           # consolidated, ready to teach
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
   progress/<project-id>.html             # generated progress view
@@ -364,7 +364,7 @@ error that tells the agent to pass `projectRoot`.
 | `profile_add_discovered` | Add a concept discovered during a task |
 | `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue`; `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
-| `offer_decline` | Record a "not now" answer to a just-in-time offer; writes no evidence |
+| `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
 | `handoffs_pending` | List pending sessions and unprocessed handoffs |
 | `handoffs_save` | Save a consolidated handoff |
 | `handoffs_mark_done` | Mark a handoff processed |
@@ -469,29 +469,45 @@ the just-in-time offer and learning sessions.
   the project graph folder (`.learning/exercises/`).
 
 **Just-in-time offer.** When a task touches a concept that is not assessed, the agent offers
-once, at the start of the task or at a design moment, never in the middle of a step:
+once, at the start of the task or at a design moment, never in the middle of a step. It offers a
+concept that the task's files point to directly, because that is what the developer is thinking
+about. A prerequisite (`buildsOn`) is offered only after the developer showed a gap in it. The
+choices:
 - a quick check (about 2 minutes);
 - "I know this", recorded as a self-rating; the concept stays in the plan for a later check;
-- "not now", which records no evidence. `offer_decline` keeps the day in `offers.jsonl`, and
-  the offer comes back after `offerCooldownDays` (config).
+- "later, in a learning session", which records no evidence. `offer_decline` keeps the day in
+  `offers.jsonl`. The offer comes back in work after `offerCooldownDays` (config), and the next
+  learning session checks the declined concepts first.
 
-At the start of a task, the agent asks the design-state question, the offer and its own
-questions about the task in **one** question panel (Claude Code's `AskUserQuestion`), so the
-offer can't be lost above a panel that follows it. An offer the developer skips, or that the panel
-auto-continues past, records nothing and is not asked again in that task. Where no question panel
-exists (other agents, `claude -p`), the agent asks in one line of text, as the last line of its
-message.
+**Learning questions go through the question panel** (Claude Code's `AskUserQuestion`): the
+offer, the quick check and the inline check question.
+- At the start of a task, the design-state question, the offer and the agent's own questions
+  about the task share **one** panel, so the offer can't be lost above a panel that follows it.
+- A check panel holds the check question and "how sure are you?" (low, medium, high). The
+  developer types an open answer through the panel's own free-text choice. The options are "I
+  don't know, show me the answer" and "Later, in a learning session". A level-1 question shows its
+  answer choices as options.
+- A check never shares a turn with a decision the developer has to make, and it is never asked
+  in the middle of a step. The agent asks it while it waits anyway (background agents, a build,
+  tests) or after the last step of the task. An open panel stops the agent until the developer
+  answers, so this keeps the check from holding up the work.
+- The right answer comes in 1–2 sentences under a "Learning" heading at the **start** of the
+  agent's next message. The agent asks once and never reminds.
+- A question the developer skips, or that the panel auto-continues past, records nothing and is
+  not asked again in that task.
+- Where no question panel exists (other agents, `claude -p`), the agent asks in text, alone in
+  the last section of its message under a "Learning check" heading.
 
 The `capture` skill's description is in context in every session, in every repo. So its first
 step is `work_concepts`: when the project is not enabled, it stops without a word and never
 calls `project_enable`.
 
 **Not assessed is taught as unfamiliar:** short explanations, no assumed knowledge. The agent may
-ask one inline check question, recorded with `context: work`. "Not now" never writes a `gap`,
+ask one inline check question, recorded with `context: work`. "Later" never writes a `gap`,
 because a gap is evidence the developer never produced.
 
 **Learning session:** it starts with a quick check of the concepts the developer worked with but
-was never checked on, then teaches at the level found. Pick the format by level (explanation and
+was never checked on, the concepts declined with "later" first, then teaches at the level found. Pick the format by level (explanation and
 multiple choice for new concepts, scenarios and open questions for familiar ones). Queue harder
 checks for later. Recommend official docs for the project's versions and project-graph
 pointers. Offer "this lesson is wrong" and a rating on every lesson.
@@ -559,7 +575,7 @@ a wrong understanding. Measure how often the capture skill runs with and without
 SessionStart reminder.
 
 **M7 Learning session.** Transcript consolidation into handoffs, the `learn` skill (starting with
-a check of touched, unchecked concepts), feedback.
+a check of touched, unchecked concepts, declined ones first), feedback.
 
 **M8 Progress page.** Static HTML generated locally from the personal graph.
 

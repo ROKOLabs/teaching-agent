@@ -25,19 +25,24 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
    even before the code builds. Code nobody agreed to or verified gets a moment with
    `stable: false` and no explanation.
 3. **Light touch.** Tips are one line. One offer at most per task start or design moment, and one
-   inline check question at most per task. A small change with no backend design (a rename, a
-   text fix) gets moments only.
+   check question at most per task, the quick check included. A small change with no backend
+   design (a rename, a text fix) gets moments only.
+4. **Questions in the panel.** Ask every learning question with `AskUserQuestion`, by the forms
+   in [reference.md](${CLAUDE_SKILL_DIR}/reference.md), "Learning questions". A check question
+   waits for a pause: while you wait anyway (background agents, a build, tests) or after the last
+   step of the task, never in a turn that asks the developer for a decision. Ask once, and never
+   remind.
 
 ## Steps
 
 1. **Task start.**
    - Read the work item (ticket, CR, or the developer's request) and classify its backend design
      state: decided, partly decided, or open.
-   - From `work_concepts`, take the most basic concept with `offerDue` (a concept it builds on
-     comes before the concept itself).
+   - From `work_concepts`, take the first concept with `offerDue` whose `via` is a path: a
+     concept the task's files point to directly. Offer a "builds on" concept only after the
+     developer showed a gap in it.
    - Ask in **one** `AskUserQuestion` call: your own questions about the task, the design state
-     to confirm, and the offer for that concept. The form is in
-     [reference.md](${CLAUDE_SKILL_DIR}/reference.md), "Task-start questions".
+     to confirm, and the offer for that concept ("Task-start panel" in reference.md).
    - When the design state is open, run a design moment before you write code.
    - Done when the design state is confirmed and the offer is answered, skipped, or not due.
 2. **During the work.**
