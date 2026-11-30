@@ -60,7 +60,7 @@ describe('sessionStarted', () => {
     expect(captureReminder(SESSION)).toContain(`sessionId ${SESSION}`);
     expect(captureReminder(SESSION).length).toBeLessThan(800);
     expect(captureReminder(SESSION)).toMatch(
-      /While learning:onboard or learning:project-graph runs, .* skip capture until it ends/,
+      /While learning:onboard, learning:learn or learning:project-graph runs, .* skip capture until it ends/,
     );
   });
 

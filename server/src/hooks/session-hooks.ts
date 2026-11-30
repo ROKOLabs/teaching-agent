@@ -31,7 +31,7 @@ export function captureReminder(sessionId: string): string {
     `work. It records learning moments with moments_record and sessionId ${sessionId}, explains only ` +
     'decisions the developer agreed to and steps that were verified, and offers a short check when the ' +
     'task touches a concept the developer has not been assessed on. Learning never blocks or slows the task. ' +
-    'While learning:onboard or learning:project-graph runs, it records its own evidence: skip capture until it ends.'
+    'While learning:onboard, learning:learn or learning:project-graph runs, it records its own evidence: skip capture until it ends.'
   );
 }
 
