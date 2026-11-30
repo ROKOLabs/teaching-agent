@@ -31339,7 +31339,7 @@ function registerHandoffsPending(server, ctx) {
   server.registerTool(
     "handoffs_pending",
     {
-      description: "Start of a learning session: the open handoffs (lessons not taught yet) and the work sessions ready to consolidate, both oldest first, and up to 3 concepts to check first. Pass your own session id, so this session is left out. Works only in an enabled project.",
+      description: "Start of a learning session: the open handoffs (lessons not taught yet) and the work sessions ready to consolidate, both oldest first, the lessons left in the oldest open handoff (next), and up to 3 concepts to check first. Pass your own session id, so this session is left out. Works only in an enabled project.",
       inputSchema: object({
         projectRoot: projectRootInput,
         sessionId: string2().regex(SESSION_ID).describe("The id of this learning session.")
@@ -31354,6 +31354,12 @@ function registerHandoffsPending(server, ctx) {
             lessonsLeft: number2()
           })
         ),
+        next: object({
+          id: string2(),
+          workItem: string2().nullable(),
+          source: _enum(["transcript", "moments"]),
+          lessons: array(Lesson)
+        }).nullable(),
         readySessions: array(
           object({
             sessionId: string2(),
@@ -31417,6 +31423,7 @@ function registerHandoffsPending(server, ctx) {
             source: h.source,
             lessonsLeft: lessonsLeft(h).length
           })),
+          next: open2[0] ? { id: open2[0].id, workItem: open2[0].workItem, source: open2[0].source, lessons: lessonsLeft(open2[0]) } : null,
           readySessions: ready.map((v) => ({
             sessionId: v.session.sessionId,
             startedAt: v.session.firstStartedAt,

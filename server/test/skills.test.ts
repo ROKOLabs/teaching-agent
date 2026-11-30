@@ -114,7 +114,46 @@ describe('capture skill', () => {
   });
 });
 
-describe.each(['project-graph', 'onboard'])('%s skill', (skill) => {
+describe('learn skill', () => {
+  const text = ['SKILL.md', 'reference.md']
+    .map((f) => fs.readFileSync(path.join(skillsDir, 'learn', f), 'utf8'))
+    .join('\n');
+  const USED = ['handoffs_pending', 'graph_get_concept', 'evidence_record', 'feedback_record', 'handoffs_mark_done'];
+
+  it('names learning tools that exist, and starts the consolidator agent', async () => {
+    const conn = await connect('legacy');
+    try {
+      const names = (await conn.client.listTools()).tools.map((t) => t.name);
+      for (const tool of USED) {
+        expect(names, tool).toContain(tool);
+        expect(text, tool).toContain(`\`${tool}\``);
+      }
+    } finally {
+      await conn.close();
+    }
+    expect(text).toContain('`learning:session-consolidator`');
+    expect(text).toMatch(/context: learning_session/);
+    expect(text).not.toMatch(/context: (work|onboarding)/);
+  });
+
+  it('asks in panels: check, feedback and checkpoint, and stops on request', () => {
+    expect(text).toMatch(/\| "How sure are you\?" \| `Confidence` \| "Low", "Medium", "High" \|/);
+    expect(text).toMatch(/\| "How useful was this lesson\?" \| `Useful\?` \| "Useful", "OK", "Not useful" \|/);
+    expect(text).toMatch(/Header `Continue\?`, options "Continue", "Stop here"/);
+    expect(text).toMatch(/\*\*Stop means stop\.\*\*/);
+  });
+});
+
+describe('capture stays out of the skills that record their own evidence', () => {
+  it('names onboard, learn and project-graph in the capture skill', () => {
+    const capture = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
+    expect(capture.replace(/\s+/g, ' ')).toMatch(
+      /While `learning:onboard`, `learning:learn` or `learning:project-graph` runs, .* skip capture until it ends/,
+    );
+  });
+});
+
+describe.each(['project-graph', 'onboard', 'learn'])('%s skill', (skill) => {
   const fm = frontmatter(skill);
 
   it('is a command skill that cannot write files itself', () => {

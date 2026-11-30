@@ -194,6 +194,11 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
     expect(result.openHandoffs).toEqual([
       { id: saved.handoffId, workItem: 'PAY-7', createdAt: FIXED_NOW, source: 'transcript', lessonsLeft: 2 },
     ]);
+    expect(result.next.id).toBe(saved.handoffId);
+    expect(result.next.lessons.map((l: { id: string; title: string }) => [l.id, l.title])).toEqual([
+      ['L1', 'One transaction for both inserts'],
+      ['L2', 'One transaction for both inserts'],
+    ]);
   });
 
   it('brings a session back with only its newer moments, and digests from the watermark', async () => {
@@ -214,6 +219,7 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
       handoffId: open.id,
       lessonsLeft: 1,
     });
+    expect((await pending()).next.lessons.map((l: { id: string }) => l.id)).toEqual(['L2']);
     expect(textOf(await call('handoffs_mark_done', { handoffId: open.id, lessonId: 'L7' }))).toMatch(/no lesson L7/);
 
     await okCall('feedback_record', { handoffId: open.id, lessonId: 'L1', rating: 'useful', sessionId: ids.learn });
@@ -233,7 +239,8 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
     ]);
 
     await okCall('handoffs_mark_done', { handoffId: open.id });
-    expect((await pending()).openHandoffs).toEqual([]);
+    const after = await pending();
+    expect([after.openHandoffs, after.next]).toEqual([[], null]);
     expect(foldSessions(readSessionEvents(dir()).events).find((s) => s.sessionId === ids.a)?.handoffIds).toHaveLength(
       1,
     );

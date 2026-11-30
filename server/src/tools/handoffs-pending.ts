@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
-import { lessonsLeft, readHandoffs } from '../home/handoff-store';
+import { Lesson, lessonsLeft, readHandoffs } from '../home/handoff-store';
 import { SESSION_ID } from '../home/session-queue';
 import { readDeclines } from '../home/work-store';
 import { MODEL } from '../model/config';
@@ -19,8 +19,8 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
     {
       description:
         'Start of a learning session: the open handoffs (lessons not taught yet) and the work sessions ready to ' +
-        'consolidate, both oldest first, and up to 3 concepts to check first. Pass your own session id, so this ' +
-        'session is left out. Works only in an enabled project.',
+        'consolidate, both oldest first, the lessons left in the oldest open handoff (next), and up to 3 concepts ' +
+        'to check first. Pass your own session id, so this session is left out. Works only in an enabled project.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
         sessionId: z.string().regex(SESSION_ID).describe('The id of this learning session.'),
@@ -35,6 +35,14 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
             lessonsLeft: z.number(),
           }),
         ),
+        next: z
+          .object({
+            id: z.string(),
+            workItem: z.string().nullable(),
+            source: z.enum(['transcript', 'moments']),
+            lessons: z.array(Lesson),
+          })
+          .nullable(),
         readySessions: z.array(
           z.object({
             sessionId: z.string(),
@@ -104,6 +112,9 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
             source: h.source,
             lessonsLeft: lessonsLeft(h).length,
           })),
+          next: open[0]
+            ? { id: open[0].id, workItem: open[0].workItem, source: open[0].source, lessons: lessonsLeft(open[0]) }
+            : null,
           readySessions: ready.map((v) => ({
             sessionId: v.session.sessionId,
             startedAt: v.session.firstStartedAt,
