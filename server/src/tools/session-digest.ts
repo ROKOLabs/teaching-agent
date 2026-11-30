@@ -59,8 +59,13 @@ export function registerSessionDigest(server: McpServer, ctx: ToolContext): void
           warnings.push(`The transcript is ${Math.round(size / 1e6)} MB, too large to read: use the moments only.`);
           transcript = 'gone';
         } else {
+          // The last consolidation digested the transcript up to when it ran. Start there, unless a
+          // new moment is older than that run (the session went on while it ran).
+          const { consolidatedAt, consolidatedThrough } = view.session;
+          const firstNew = view.newMoments[0]?.at;
+          const since = consolidatedAt && firstNew && firstNew < consolidatedAt ? consolidatedThrough : consolidatedAt;
           const digest = digestTranscript(fs.readFileSync(path, 'utf8'), {
-            since: view.session.consolidatedThrough,
+            since,
             repoRoot: personal.value.repoRoot,
             ignoreCase: process.platform === 'win32',
             userChars: MODEL.learn.digestUserChars,

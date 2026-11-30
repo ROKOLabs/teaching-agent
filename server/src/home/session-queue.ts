@@ -123,6 +123,8 @@ export interface QueuedSession {
   consolidatedThrough: string | null;
   /** True once learn consolidated it at least once. */
   consolidated: boolean;
+  /** When the latest consolidation ran: the transcript before it was already digested. */
+  consolidatedAt: string | null;
   /** The handoffs made from it, oldest first. */
   handoffIds: string[];
 }
@@ -144,6 +146,7 @@ export function foldSessions(events: readonly SessionEvent[]): QueuedSession[] {
         reminded: false,
         consolidatedThrough: null,
         consolidated: false,
+        consolidatedAt: null,
         handoffIds: [],
       };
       sessions.set(e.sessionId, s);
@@ -161,6 +164,7 @@ export function foldSessions(events: readonly SessionEvent[]): QueuedSession[] {
       s.endReason = e.reason;
     } else {
       s.consolidated = true;
+      if (!s.consolidatedAt || e.at > s.consolidatedAt) s.consolidatedAt = e.at;
       if (e.handoffId) s.handoffIds.push(e.handoffId);
       if (e.through && (!s.consolidatedThrough || e.through > s.consolidatedThrough)) s.consolidatedThrough = e.through;
     }

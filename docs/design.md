@@ -398,7 +398,7 @@ error that tells the agent to pass `projectRoot`.
   agent. The transcript format is not documented, so the digest reads only `type`,
   `message.content`, `isSidechain`, `isMeta`, `isCompactSummary` and `timestamp`. It keeps the
   main chain: the developer's messages, assistant text cut short, question-panel questions with
-  their answers, and learning tool calls, from the watermark on, in pages of `learn.digestPageChars`
+  their answers, and learning tool calls, from where the last consolidation stopped, in pages of `learn.digestPageChars`
   (config). Edited files are listed repo-relative, without a `.claude/worktrees/<name>/` prefix.
 - Most work runs in worktrees that may have no `.learning`, so moments often have no concept
   ids. The consolidator maps the edited files to concepts with `work_concepts`, through the

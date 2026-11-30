@@ -213,6 +213,21 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
     expect(a.page).not.toContain('Add refunds');
   });
 
+  it('after a later consolidation, digests only the transcript written since that run', async () => {
+    await okCall('handoffs_save', { sessionId: ids.a, lessons: [] });
+    const later = new Date(Date.parse(FIXED_NOW) + 10 * MIN).toISOString();
+    fs.appendFileSync(
+      path.join(project.outside, 'a.jsonl'),
+      `${JSON.stringify({ type: 'user', timestamp: later, message: { content: 'Now add partial refunds.' } })}\n`,
+    );
+    appendMoment(dir(), { ...moment(ids.a, 0), id: `${ids.a}-later`, at: later });
+    const a = await okCall('session_digest', { sessionId: ids.a });
+    expect(a.moments.map((m: { id: string }) => m.id)).toEqual([`${ids.a}-later`]);
+    expect(a.page).toContain('Now add partial refunds.');
+    expect(a.page).not.toContain('Why not two transactions?');
+    await okCall('handoffs_save', { sessionId: ids.a, lessons: [] });
+  });
+
   it('marks lessons done one at a time, and records feedback', async () => {
     const [open] = (await pending()).openHandoffs;
     expect(await okCall('handoffs_mark_done', { handoffId: open.id, lessonId: 'L1' })).toEqual({
@@ -259,6 +274,7 @@ describe('sessionState', () => {
     reminded: true,
     consolidatedThrough: null,
     consolidated: false,
+    consolidatedAt: null,
     handoffIds: [],
   };
   const now = new Date(FIXED_NOW);

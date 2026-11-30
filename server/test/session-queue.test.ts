@@ -47,6 +47,7 @@ describe('foldSessions', () => {
         reminded: true,
         consolidatedThrough: null,
         consolidated: false,
+        consolidatedAt: null,
         handoffIds: [],
       },
     ]);

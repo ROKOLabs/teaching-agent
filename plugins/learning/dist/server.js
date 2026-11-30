@@ -30035,6 +30035,7 @@ function foldSessions(events) {
         reminded: false,
         consolidatedThrough: null,
         consolidated: false,
+        consolidatedAt: null,
         handoffIds: []
       };
       sessions.set(e.sessionId, s);
@@ -30052,6 +30053,7 @@ function foldSessions(events) {
       s.endReason = e.reason;
     } else {
       s.consolidated = true;
+      if (!s.consolidatedAt || e.at > s.consolidatedAt) s.consolidatedAt = e.at;
       if (e.handoffId) s.handoffIds.push(e.handoffId);
       if (e.through && (!s.consolidatedThrough || e.through > s.consolidatedThrough)) s.consolidatedThrough = e.through;
     }
@@ -32640,8 +32642,11 @@ function registerSessionDigest(server, ctx) {
           warnings.push(`The transcript is ${Math.round(size / 1e6)} MB, too large to read: use the moments only.`);
           transcript = "gone";
         } else {
+          const { consolidatedAt, consolidatedThrough } = view.session;
+          const firstNew = view.newMoments[0]?.at;
+          const since = consolidatedAt && firstNew && firstNew < consolidatedAt ? consolidatedThrough : consolidatedAt;
           const digest = digestTranscript(fs13.readFileSync(path14, "utf8"), {
-            since: view.session.consolidatedThrough,
+            since,
             repoRoot: personal.value.repoRoot,
             ignoreCase: process.platform === "win32",
             userChars: MODEL.learn.digestUserChars,
