@@ -36,6 +36,11 @@ Shared graphs (generic, stack, project) ground every lesson.
   deletes transcripts after 30 days by default, and Cursor's transcript path can be `null`). In
   that case `learn` uses the session's recorded moments only and warns the developer that the
   lesson is based on less context.
+  - `learn` takes the work sessions one at a time, oldest first, with no cap. The developer can
+    stop at any moment, and the next run resumes at the next lesson.
+  - Only sessions with moments are consolidated. A session without moments had no capture, or
+    nothing to teach.
+  - A session resumed after its consolidation comes back with its newer moments only.
 
 ## 2. Work items and design state
 
@@ -302,9 +307,23 @@ length or hedging.
 - A move to a new remote host gives a new id; the old evidence stays in the old folder.
 
 `pending-sessions.jsonl` is append-only, so two sessions can write at once. Each line is an
-event: `started` (session id, transcript path, cwd, `source`, and whether the capture reminder
-was injected) or `ended` (session id, `reason`). Readers fold the events by session id; an
-`ended` before a later start (`/resume`) doesn't close the session.
+event:
+- `started`: session id, transcript path, cwd, `source`, and whether the capture reminder was
+  injected;
+- `ended`: session id, `reason`;
+- `consolidated`: session id, the handoff id (null when the session had nothing to teach), and
+  `through`, the time of the last moment the handoff covered.
+
+Readers fold the events by session id. An `ended` before a later start (`/resume`) doesn't close
+the session. A session with moments after its last `through` is ready for `learn` again.
+
+A **handoff** (`handoffs/<id>.json`) holds the lessons from one work session:
+`{id, createdAt, sessionIds, workItem, source: transcript | moments, lessons, done}`. A lesson is
+`{id, kind, title, conceptIds, whatHappened, keyPoint, developerReasoning, codeRefs, momentIds}`,
+where `kind` is a moment type, there are 1–5 concept ids, and a handoff has at most
+`handoffMaxLessons` (config) lessons. `done` maps each taught lesson id to its time.
+`feedback.jsonl` lines are `{handoffId, lessonId, rating: useful | ok | not_useful, wrong, note,
+sessionId, at}`.
 
 Levels and confidence are not stored: the server computes them from `evidence.jsonl` on every
 read, so deleting a line takes effect at once. Files are human-readable so a developer can
@@ -365,10 +384,26 @@ error that tells the agent to pass `projectRoot`.
 | `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue`; `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
-| `handoffs_pending` | List pending sessions and unprocessed handoffs |
-| `handoffs_save` | Save a consolidated handoff |
-| `handoffs_mark_done` | Mark a handoff processed |
+| `handoffs_pending` | Open handoffs and ready work sessions, oldest first, and up to `learnChecksFirst` (config) concepts to check first |
+| `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files |
+| `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
+| `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
 | `feedback_record` | Rate a lesson, or flag it as wrong |
+
+**Learning session tools.**
+- A work session is **ready** when it has moments after its last `through`, and it ended or its
+  transcript has not changed for `sessionQuietMinutes` (config). The learning session itself is
+  never ready: capture stays out of `learn`, so it has no moments.
+- `session_digest` opens only the transcript path recorded in the queue, never a path from the
+  agent. The transcript format is not documented, so the digest reads only `type`,
+  `message.content`, `isSidechain`, `isMeta`, `isCompactSummary` and `timestamp`. It keeps the
+  main chain: the developer's messages, assistant text cut short, question-panel questions with
+  their answers, and learning tool calls, from the watermark on, in pages of `digestPageChars`
+  (config). Edited files are listed repo-relative, without a `.claude/worktrees/<name>/` prefix.
+- Most work runs in worktrees that may have no `.learning`, so moments often have no concept
+  ids. The consolidator maps the edited files to concepts with `work_concepts`, through the
+  project graph of the checkout where `learn` runs. `handoffs_pending` warns when that checkout
+  has no project graph.
 
 A **learning moment**:
 
@@ -416,6 +451,7 @@ error a command writes one line to stderr and exits 0.
 | Skill (auto) | `capture` | During work: record moments, tips at stable points, design moments |
 | Skill (command) | `onboard` | The next onboarding part (~10 min), in order of importance |
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
+| Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
 | Skill (command) | `progress` | Generate and open the local progress page |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
 | Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
@@ -511,6 +547,14 @@ was never checked on, the concepts declined with "later" first, then teaches at 
 multiple choice for new concepts, scenarios and open questions for familiar ones). Queue harder
 checks for later. Recommend official docs for the project's versions and project-graph
 pointers. Offer "this lesson is wrong" and a rating on every lesson.
+- About 15 minutes: up to `learnChecksFirst` check concepts, then lessons from the oldest work,
+  with a "continue or stop?" checkpoint after every `learnLessonsPerCheckpoint` lessons.
+- When no handoff is open, `learn` starts the consolidator for the oldest ready session and
+  waits. While it teaches, it consolidates the next session in the background.
+- A lesson: what happened in the developer's work, the concept at their level, one check in the
+  question panel (`context: learning_session`), the right answer, where to read more, and a
+  feedback panel. Every question goes through the question panel, as in work.
+- Capture stays out of `learn`, `onboard` and `project-graph`: each records its own evidence.
 
 ## 7. Privacy
 
@@ -574,8 +618,9 @@ concepts that are not assessed, and evidence from work by the rule in §3.3, wit
 a wrong understanding. Measure how often the capture skill runs with and without the
 SessionStart reminder.
 
-**M7 Learning session.** Transcript consolidation into handoffs, the `learn` skill (starting with
-a check of touched, unchecked concepts, declined ones first), feedback.
+**M7 Learning session.** Transcript consolidation into handoffs (`session_digest`, the
+`session-consolidator` agent), the `learn` skill (starting with a check of touched, unchecked
+concepts, declined ones first), feedback, stop and resume.
 
 **M8 Progress page.** Static HTML generated locally from the personal graph.
 
