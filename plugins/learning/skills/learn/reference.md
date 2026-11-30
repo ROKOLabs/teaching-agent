@@ -41,7 +41,9 @@ on another angle.
 ## Panels
 
 Every question goes through `AskUserQuestion`. The panel adds an "Other" choice by itself, where
-the developer types their own answer.
+the developer types their own answer. Where `AskUserQuestion` is not available (another agent,
+`claude -p`), ask the same questions in text, one panel per message, as the last section of the
+message, and wait for the answer.
 
 ### Check panel
 
