@@ -384,7 +384,7 @@ error that tells the agent to pass `projectRoot`.
 | `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue`; `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
-| `handoffs_pending` | Open handoffs and ready work sessions, oldest first, and up to `learnChecksFirst` (config) concepts to check first |
+| `handoffs_pending` | Open handoffs and ready work sessions, oldest first, and up to `learn.checksFirst` (config) concepts to check first |
 | `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
@@ -392,13 +392,13 @@ error that tells the agent to pass `projectRoot`.
 
 **Learning session tools.**
 - A work session is **ready** when it has moments after its last `through`, and it ended or its
-  transcript has not changed for `sessionQuietMinutes` (config). The learning session itself is
+  transcript has not changed for `learn.sessionQuietMinutes` (config). The learning session itself is
   never ready: capture stays out of `learn`, so it has no moments.
 - `session_digest` opens only the transcript path recorded in the queue, never a path from the
   agent. The transcript format is not documented, so the digest reads only `type`,
   `message.content`, `isSidechain`, `isMeta`, `isCompactSummary` and `timestamp`. It keeps the
   main chain: the developer's messages, assistant text cut short, question-panel questions with
-  their answers, and learning tool calls, from the watermark on, in pages of `digestPageChars`
+  their answers, and learning tool calls, from the watermark on, in pages of `learn.digestPageChars`
   (config). Edited files are listed repo-relative, without a `.claude/worktrees/<name>/` prefix.
 - Most work runs in worktrees that may have no `.learning`, so moments often have no concept
   ids. The consolidator maps the edited files to concepts with `work_concepts`, through the
@@ -547,8 +547,8 @@ was never checked on, the concepts declined with "later" first, then teaches at 
 multiple choice for new concepts, scenarios and open questions for familiar ones). Queue harder
 checks for later. Recommend official docs for the project's versions and project-graph
 pointers. Offer "this lesson is wrong" and a rating on every lesson.
-- About 15 minutes: up to `learnChecksFirst` check concepts, then lessons from the oldest work,
-  with a "continue or stop?" checkpoint after every `learnLessonsPerCheckpoint` lessons.
+- About 15 minutes: up to `learn.checksFirst` check concepts, then lessons from the oldest work,
+  with a "continue or stop?" checkpoint after every `learn.lessonsPerCheckpoint` lessons.
 - When no handoff is open, `learn` starts the consolidator for the oldest ready session and
   waits. While it teaches, it consolidates the next session in the background.
 - A lesson: what happened in the developer's work, the concept at their level, one check in the

@@ -41,4 +41,17 @@ export const MODEL = {
   offerCooldownDays: 3,
   /** The most concepts work_concepts returns for one task. */
   workConceptsMax: 12,
+  /** Learning sessions (docs/design.md §5, §6). */
+  learn: {
+    /** A work session without an end is ready once its transcript is unchanged this long. */
+    sessionQuietMinutes: 30,
+    /** One page of session_digest, and the cuts of the developer's and the agent's messages. */
+    digestPageChars: 30000,
+    digestUserChars: 2000,
+    digestAssistantChars: 400,
+    /** Concepts checked at the start of a learning session, and lessons between checkpoints. */
+    checksFirst: 3,
+    lessonsPerCheckpoint: 3,
+  },
+  handoffMaxLessons: 8,
 } as const;

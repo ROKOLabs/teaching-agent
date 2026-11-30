@@ -45,8 +45,36 @@ describe('foldSessions', () => {
         endedAt: e1.at,
         endReason: 'prompt_input_exit',
         reminded: true,
+        consolidatedThrough: null,
+        consolidated: false,
+        handoffIds: [],
       },
     ]);
+  });
+
+  it('records consolidations with their latest watermark, and a resume keeps them', () => {
+    const consolidated = (handoffId: string | null, through: string | null): SessionEvent => ({
+      event: 'consolidated',
+      sessionId: 'a',
+      handoffId,
+      through,
+      at: at(),
+    });
+    const [s] = foldSessions([
+      started('a'),
+      ended('a'),
+      consolidated('h-1', '2026-11-23T09:30:00.000Z'),
+      started('a', { source: 'resume' }),
+      consolidated(null, '2026-11-25T10:00:00.000Z'),
+      consolidated('h-3', '2026-11-24T10:00:00.000Z'),
+    ]);
+    expect(s).toMatchObject({
+      consolidated: true,
+      consolidatedThrough: '2026-11-25T10:00:00.000Z',
+      handoffIds: ['h-1', 'h-3'],
+      starts: 2,
+      endedAt: null,
+    });
   });
 
   it('reopens a session that /resume starts again, and keeps its first start', () => {
@@ -93,10 +121,18 @@ describe('the queue file', () => {
     expect(readSessionEvents(dir)).toEqual({ events: [], skipped: 0 });
     const s = started('a');
     appendSessionEvent(dir, s);
-    fs.appendFileSync(path.join(dir, PENDING_SESSIONS_FILE), 'not json\n{"event":"started","sessionId":"../x"}\n');
+    const bad = [
+      'not json',
+      '{"event":"started","sessionId":"../x"}',
+      '{"event":"consolidated","sessionId":"a","handoffId":"../h","through":null,"at":"2026-11-23T09:00:00Z"}',
+      '{"event":"consolidated","sessionId":"a","handoffId":null,"through":"soon","at":"2026-11-23T09:00:00Z"}',
+    ];
+    fs.appendFileSync(path.join(dir, PENDING_SESSIONS_FILE), `${bad.join('\n')}\n`);
     const e = ended('a');
     appendSessionEvent(dir, e);
-    expect(readSessionEvents(dir)).toEqual({ events: [s, e], skipped: 2 });
+    const c: SessionEvent = { event: 'consolidated', sessionId: 'a', handoffId: 'h-1', through: null, at: at() };
+    appendSessionEvent(dir, c);
+    expect(readSessionEvents(dir)).toEqual({ events: [s, e, c], skipped: 4 });
   });
 });
 

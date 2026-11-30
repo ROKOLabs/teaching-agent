@@ -29,7 +29,18 @@ export interface SessionEnded {
   at: string;
 }
 
-export type SessionEvent = SessionStarted | SessionEnded;
+/** Written by handoffs_save: learn has turned this session's moments up to `through` into a handoff. */
+export interface SessionConsolidated {
+  event: 'consolidated';
+  sessionId: string;
+  /** Null when the session had nothing to teach. */
+  handoffId: string | null;
+  /** The time of the last moment the handoff covered; null when the session had none. */
+  through: string | null;
+  at: string;
+}
+
+export type SessionEvent = SessionStarted | SessionEnded | SessionConsolidated;
 
 // Checked by hand, not with zod: the hook CLI bundles this file and must start fast.
 const isText = (v: unknown): v is string => typeof v === 'string';
@@ -56,6 +67,17 @@ export function parseSessionEvent(value: unknown): SessionEvent | null {
   }
   if (e.event === 'ended' && isTextOrNull(e.reason)) {
     return { event: 'ended', sessionId: e.sessionId, reason: e.reason as string | null, at: e.at as string };
+  }
+  if (e.event === 'consolidated') {
+    const handoffOk = e.handoffId === null || (isText(e.handoffId) && SESSION_ID.test(e.handoffId));
+    if (!handoffOk || !(e.through === null || isTime(e.through))) return null;
+    return {
+      event: 'consolidated',
+      sessionId: e.sessionId,
+      handoffId: e.handoffId as string | null,
+      through: e.through as string | null,
+      at: e.at as string,
+    };
   }
   return null;
 }
@@ -97,6 +119,12 @@ export interface QueuedSession {
   endReason: string | null;
   /** True when any start injected the capture reminder. */
   reminded: boolean;
+  /** The latest `through` of its consolidations: moments after it are not in a handoff yet. */
+  consolidatedThrough: string | null;
+  /** True once learn consolidated it at least once. */
+  consolidated: boolean;
+  /** The handoffs made from it, oldest first. */
+  handoffIds: string[];
 }
 
 /** One entry per session id, in order of first appearance. */
@@ -114,6 +142,9 @@ export function foldSessions(events: readonly SessionEvent[]): QueuedSession[] {
         endedAt: null,
         endReason: null,
         reminded: false,
+        consolidatedThrough: null,
+        consolidated: false,
+        handoffIds: [],
       };
       sessions.set(e.sessionId, s);
     }
@@ -125,9 +156,13 @@ export function foldSessions(events: readonly SessionEvent[]): QueuedSession[] {
       s.reminded ||= e.reminded;
       s.endedAt = null;
       s.endReason = null;
-    } else {
+    } else if (e.event === 'ended') {
       s.endedAt = e.at;
       s.endReason = e.reason;
+    } else {
+      s.consolidated = true;
+      if (e.handoffId) s.handoffIds.push(e.handoffId);
+      if (e.through && (!s.consolidatedThrough || e.through > s.consolidatedThrough)) s.consolidatedThrough = e.through;
     }
   }
   return [...sessions.values()];
