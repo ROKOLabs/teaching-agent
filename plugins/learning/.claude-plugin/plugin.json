@@ -1,6 +1,6 @@
 {
   "name": "learning",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "Captures learning moments during work sessions and teaches them in separate learning sessions",
   "author": { "name": "Roko Labs" },
   "repository": "https://github.com/ROKOLabs/teaching-agent"
