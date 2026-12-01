@@ -23,7 +23,7 @@ Shared graphs (generic, stack, project) ground every lesson.
   - At **SessionStart** the CLI appends the session id and transcript path to the pending
     queue. Cursor's `sessionStart` has no transcript path, so in Cursor the CLI appends the
     entry at the first `stop` event instead. This needs hooks that run in Cursor, which
-    depends on the Cursor path chosen in M9 (§5).
+    depends on the Cursor path chosen in M10 (§5).
   - At **SessionEnd** the CLI marks the entry as ended.
   - Entries are deduplicated by session id, because `/clear` and `/resume` start new or repeated ids.
   - SessionEnd does not fire when the agent process is killed, and Cursor's `sessionEnd` did not
@@ -363,9 +363,10 @@ A **handoff** (`handoffs/<id>.json`) holds the lessons from one work session:
 `{id, kind, title, conceptIds, whatHappened, keyPoint, developerReasoning, codeRefs, momentIds}`,
 where `kind` is a moment type, there are 1–5 concept ids, and a handoff has at most
 `handoffMaxLessons` (config) lessons. `done` maps each taught lesson id to its time.
-`feedback.jsonl` lines are `{handoffId, lessonId, conceptId, rating: useful | ok | not_useful,
-wrong, note, sessionId, at}`: `handoffId` and `lessonId` for a lesson from work, `conceptId` for a
-path lesson (§3.5).
+`feedback.jsonl` lines are `{handoffId, lessonId, conceptId, walkthrough, rating: useful | ok |
+not_useful, wrong, note, sessionId, at}`: `handoffId` and `lessonId` for a lesson from work,
+`conceptId` for a path lesson (§3.5), `walkthrough` (what was walked through, for example a branch
+or `PR #32777`) for a change walkthrough.
 
 In `learn`, lessons from work wait while the current stage is `orientation`, so `learn` doesn't
 consolidate work sessions then. After 2 consolidations in a row that give no open lesson, it
@@ -407,7 +408,7 @@ resolves the project in this order:
 
 MCP roots are not in the chain. In Claude Code they give the same directory as
 `CLAUDE_PROJECT_DIR`, and in the 2026-07-28 protocol a server can get them only through a
-multi-round-trip `input_required` flow. M9 decides whether Cursor needs them.
+multi-round-trip `input_required` flow. M10 decides whether Cursor needs them.
 
 For each candidate, the server walks up to the nearest `.git` (a directory, or a file in a
 worktree) and uses the first candidate that is inside a repo. If none is, the `graph_*` tools
@@ -431,10 +432,11 @@ error that tells the agent to pass `projectRoot`.
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
 | `handoffs_pending` | Open handoffs and ready work sessions, oldest first; the current stage and the next path concepts; the oldest handoff with an open lesson, each lesson marked open or with the stage it waits for; and up to `learn.checksFirst` (config) open concepts to check first |
-| `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files |
+| `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files; from the consolidation watermark (default, for `learn`) or from the start (`from: start`, for a walkthrough) |
+| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the request flow (the `overview` area, or the areas in graph order when there is none); and the work sessions of the change, matched by `gitBranch` in the transcript (the branch or `<branch>-*`) or by the ticket key of the branch in `workItem`, with their stable moments and handoff lessons |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
-| `feedback_record` | Rate a lesson, or flag it as wrong |
+| `feedback_record` | Rate a lesson from work, a path lesson or a walkthrough, or flag it as wrong |
 | `path_update` | Pin, skip or move a concept (or move an area) in the developer's own path (§3.5); returns the new next concepts |
 | `path_map` | Write the learning map, `progress/<project-id>.html`: the stages, every concept with its band and status, and buttons that copy "teach me …" or "skip …" for the chat |
 
@@ -481,7 +483,7 @@ and tell the agent to continue without capture and not to enable the project.
 A client that cannot pass `projectRoot` (or set `ROKO_LEARNING_PROJECT_DIR`) is not supported.
 
 **Cursor.** Cursor already loads our MCP server when the Claude Code plugin is installed, so a
-second entry in Cursor's `mcp.json` would start a duplicate server. M9 picks one path:
+second entry in Cursor's `mcp.json` would start a duplicate server. M10 picks one path:
 
 - **A. Plugin import only.** No extra setup. The agent must pass `projectRoot`. Cursor does not
   substitute `${CLAUDE_PLUGIN_DATA}`, which the harness does not use anyway.
@@ -502,6 +504,7 @@ error a command writes one line to stderr and exits 0.
 | Skill (command) | `ask` | The front door: with no words, a short tour of the plugin and the developer's next step; with words, the command that fits |
 | Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
 | Skill (command) | `map` | Write the learning map and give its link |
+| Skill (command) | `walkthrough` | Explain a change top-down (own branch, a colleague's branch, a merged PR, an area's history), with the reasoning from work sessions, and answer questions about lines |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation; the `overview` area comes first |
 | Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
 | Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
@@ -615,7 +618,30 @@ pointers. Offer "this lesson is wrong" and a rating on every lesson.
 - Questions are plain text with a few emoji markers, one at the end of its message. Unlike
   work, nothing competes for the developer's attention in a learning session, and a check needs
   an open answer that a panel would push into "Other".
-- Capture stays out of `learn`, `onboard` and `project-graph`: each records its own evidence.
+- Capture stays out of `learn`, `onboard`, `project-graph` and `walkthrough`: each records its own
+  evidence, or none.
+
+**Change walkthrough** (`/learning:walkthrough [what]`): a top-down explanation of a change, for
+a developer who views the diff in their editor. It runs in the checkout that has `.learning`.
+- What: nothing → the current branch against its merge base with `origin/HEAD` (else
+  `origin/master` or `origin/main`); a branch → a local ref first, else `git fetch origin <branch>`,
+  which the developer approves; `PR #N` or a commit → the merge commit (`git log --grep "pull
+  request #N"`) against its first parent; `area <id>` → the last 10 merges that touched the area's
+  pointers, to pick from. The skill runs read-only git; the server runs none.
+- 🗺️ The big picture: what the change does, a request-flow diagram with the changed layers
+  marked (from the `overview` area, or the generic layering and the area order when there is
+  none), and the stops.
+- Stops in request-flow order: entry point → service → data access → database → background work
+  → tests and config; frontend files in one line. Each stop: the files as `path:line`, what
+  changed, why, and the concepts met with the developer's band. Why comes from the developer's
+  moments and lessons first, then from a digest of the sessions that edited those files, marked
+  as theirs; for a colleague's change it is marked as read from the code.
+- After each stop the developer asks about any line or says next. In the Claude Code extension
+  (Cursor, VS Code), and in the CLI connected with `/ide`, the selected lines reach the agent
+  directly; in the desktop app the developer pastes `path:line`.
+- Committed code only (rule 7): uncommitted changes are listed as in progress, not explained.
+- No checks and no evidence, so a walkthrough never passes a gate. It ends with a table of the
+  stops and concepts, an offer to pin concepts (`path_update`), and one feedback question.
 
 ## 7. Privacy
 
@@ -689,10 +715,11 @@ gate, the project's `path` and the `overview` area, the developer's pins, skips 
 (`path_update`), onboarding in path order, and the local learning map (`path_map`,
 `/learning:map`), which replaces the progress page.
 
-**Later: change walkthrough.** Explain a branch, a colleague's PR or an area's history top-down,
-with the reasoning from work sessions, and answer questions about specific lines.
+**M9 Change walkthrough.** `/learning:walkthrough` explains a branch, a colleague's PR, a merged
+PR or an area's history top-down, with the reasoning from work sessions, and answers questions
+about specific lines (`walkthrough_context`, `session_digest` from the start).
 
-**M9 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex. Pick
+**M10 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex. Pick
 one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside an imported
 plugin's `.mcp.json`, whether it runs the plugin's hooks, and where a Cursor agent gets the
 `sessionId` for `moments_record` (`${CLAUDE_SESSION_ID}` is Claude Code only).
