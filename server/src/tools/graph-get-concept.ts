@@ -1,9 +1,10 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
-import { CAN_VERBS, Priority } from '../graph/schema';
+import { CAN_VERBS, Priority, StageId } from '../graph/schema';
 import { PERSONAL_GRAPH_FILE } from '../home/personal-store';
 import { NOT_ASSESSED } from '../model/profile';
+import { pathIfEnabled } from './learning-path';
 import { AssessmentOutput, personalLayer, similarIds } from './personal';
 import { fail, graphForTool, ok, ProjectGraphState, projectRootInput, stacksInput } from './shared';
 
@@ -37,8 +38,8 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on ' +
         'it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, ' +
         'stack notes, and code pointers for project concepts. In an enabled project, personal gives what the ' +
-        'developer knows of it: confidence, band, level, the level of the next check, and offerDue (offer a ' +
-        'quick check during work). Also takes ' +
+        'developer knows of it: confidence, band, level, the level of the next check, offerDue (offer a ' +
+        'quick check during work), and its place on the learning path (stage, pathStatus, waitsFor). Also takes ' +
         'discovered.<name> ids. Works before the project is enabled.',
       inputSchema: z.object({
         id: z.string().min(1).describe('Concept id, for example data.transactions.basics or project.outbox.'),
@@ -52,7 +53,12 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         warnings: z.array(z.string()),
         concept: ConceptDetail,
         /** Null when the project is not enabled. */
-        personal: AssessmentOutput.extend({ offerDue: z.boolean() }).nullable(),
+        personal: AssessmentOutput.extend({
+          offerDue: z.boolean(),
+          stage: StageId.nullable().describe('The stage of the learning path.'),
+          pathStatus: z.enum(['passed', 'open', 'locked', 'skipped']).nullable(),
+          waitsFor: StageId.nullable().describe('For a locked concept: the stage to finish first.'),
+        }).nullable(),
       }),
     },
     async ({ id, projectRoot, stacks }) => {
@@ -63,8 +69,16 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
       const warnings = [...loaded.value.warnings, ...personal.warnings];
       const byId = new Map(graph.concepts.map((c) => [c.id, c]));
       const ref = (other: string) => ({ id: other, name: byId.get(other)?.name ?? '(not in the selected layers)' });
+      const learning = personal.enabled ? pathIfEnabled(ctx, projectRoot, loaded.value) : null;
+      const onPath = learning?.concept(id);
       const personalState = personal.enabled
-        ? { ...(personal.assessments.get(id) ?? NOT_ASSESSED), offerDue: personal.offerDue(id) }
+        ? {
+            ...(personal.assessments.get(id) ?? NOT_ASSESSED),
+            offerDue: personal.offerDue(id) && onPath?.status !== 'locked',
+            stage: onPath?.stage ?? null,
+            pathStatus: onPath?.status ?? null,
+            waitsFor: onPath?.waitsFor ?? null,
+          }
         : null;
       const header = { repoRoot, projectGraph, enabled: personal.enabled, warnings, personal: personalState };
 

@@ -25,6 +25,8 @@ export const ALLOWED_TOOLS: readonly string[] = [
   'handoffs_save',
   'handoffs_mark_done',
   'feedback_record',
+  'path_update',
+  'path_map',
 ];
 
 export const ALLOW_REASON = 'A learning tool that only reads, or writes only to the local data home.';

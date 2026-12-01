@@ -5,6 +5,7 @@ import type { ToolContext } from '../context';
 import { Priority } from '../graph/schema';
 import { NOT_ASSESSED } from '../model/profile';
 import { conceptsForPaths } from '../model/work';
+import { pathIfEnabled } from './learning-path';
 import { BandOutput, personalLayer } from './personal';
 import { fail, graphForTool, ok, projectForTool, projectRootInput } from './shared';
 
@@ -32,7 +33,8 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
     {
       description:
         'The concepts a task touches: the project concepts whose code pointers match the given files or folders, ' +
-        "plus the concepts they build on, with the developer's band and offerDue (offer a quick check once). " +
+        "plus the concepts they build on, with the developer's band and offerDue (offer a quick check once; false " +
+        'while the learning path keeps the concept locked). ' +
         'Call it at the start of a task with the files you expect to touch. enabled: false means learning is off ' +
         'for this project: continue the task without capture.',
       inputSchema: z.object({
@@ -59,6 +61,9 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
       if (!loaded.ok) return fail(loaded.message);
       const { graph, warnings } = loaded.value;
       const personal = personalLayer(ctx, found.value.repoRoot);
+      const learning = pathIfEnabled(ctx, projectRoot, loaded.value);
+      // A concept the path keeps locked gets no offer yet (docs/design.md §3.5).
+      const offerDue = (id: string) => personal.offerDue(id) && learning?.concept(id)?.status !== 'locked';
       const relative = paths.map((p) => repoRelative(found.value.repoRoot, p));
       const result = conceptsForPaths(graph.concepts, relative, process.platform === 'win32');
       return ok(
@@ -75,7 +80,7 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
               band: a.band,
               level: a.level,
               nextCheckLevel: a.nextCheckLevel,
-              offerDue: personal.offerDue(concept.id),
+              offerDue: offerDue(concept.id),
             };
           }),
           truncated: result.truncated,

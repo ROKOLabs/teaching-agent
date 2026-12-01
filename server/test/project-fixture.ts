@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { ServerOptions } from '../src/context';
+import { writePersonalPath } from '../src/home/path-store';
 
 const root = path.resolve(import.meta.dirname, '../..');
 export const graphsDir = path.join(root, 'plugins/learning/graphs');
@@ -37,4 +38,27 @@ export function tempProject(name = 'orders-service'): TempProject {
     options: { graphsDir, env: {}, cwd: outside, dataHome, now: () => new Date(FIXED_NOW) },
     cleanup: () => fs.rmSync(base, { recursive: true, force: true }),
   };
+}
+
+/**
+ * Opens the learning path for tests that are about something else: skips the orientation
+ * concepts and moves the given concepts to foundations, so they are open and lessons on them can
+ * be taught (docs/design.md §3.5).
+ */
+export function openPathFor(projectDataDir: string, conceptIds: readonly string[]): void {
+  writePersonalPath(
+    projectDataDir,
+    {
+      pins: [],
+      skips: [
+        'architecture.web.request-lifecycle',
+        'architecture.app.layers',
+        'architecture.system.services',
+        'architecture.work.background-work',
+        'architecture.data.state',
+      ],
+      moves: Object.fromEntries(conceptIds.map((id) => [id, 'foundations' as const])),
+    },
+    new Date(FIXED_NOW),
+  );
 }

@@ -10,6 +10,8 @@ import { registerHandoffsSave } from './tools/handoffs-save';
 import { registerMomentsRecord } from './tools/moments-record';
 import { registerOfferDecline } from './tools/offer-decline';
 import { registerOnboardingNext } from './tools/onboarding-next';
+import { registerPathMap } from './tools/path-map';
+import { registerPathUpdate } from './tools/path-update';
 import { registerPing } from './tools/ping';
 import { registerProfileAddDiscovered } from './tools/profile-add-discovered';
 import { registerProfileProgress } from './tools/profile-progress';
@@ -47,5 +49,7 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerHandoffsSave(server, ctx);
   registerHandoffsMarkDone(server, ctx);
   registerFeedbackRecord(server, ctx);
+  registerPathUpdate(server, ctx);
+  registerPathMap(server, ctx);
   return server;
 }

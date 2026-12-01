@@ -118,17 +118,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node2, visitor, path15) {
-      const ctrl = callVisitor(key, node2, visitor, path15);
+    function visit_(key, node2, visitor, path16) {
+      const ctrl = callVisitor(key, node2, visitor, path16);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path15, ctrl);
-        return visit_(key, ctrl, visitor, path15);
+        replaceNode(key, path16, ctrl);
+        return visit_(key, ctrl, visitor, path16);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path15 = Object.freeze(path15.concat(node2));
+          path16 = Object.freeze(path16.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = visit_(i, node2.items[i], visitor, path15);
+            const ci = visit_(i, node2.items[i], visitor, path16);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -139,13 +139,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path15 = Object.freeze(path15.concat(node2));
-          const ck = visit_("key", node2.key, visitor, path15);
+          path16 = Object.freeze(path16.concat(node2));
+          const ck = visit_("key", node2.key, visitor, path16);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = visit_("value", node2.value, visitor, path15);
+          const cv = visit_("value", node2.value, visitor, path16);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -166,17 +166,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node2, visitor, path15) {
-      const ctrl = await callVisitor(key, node2, visitor, path15);
+    async function visitAsync_(key, node2, visitor, path16) {
+      const ctrl = await callVisitor(key, node2, visitor, path16);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path15, ctrl);
-        return visitAsync_(key, ctrl, visitor, path15);
+        replaceNode(key, path16, ctrl);
+        return visitAsync_(key, ctrl, visitor, path16);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node2)) {
-          path15 = Object.freeze(path15.concat(node2));
+          path16 = Object.freeze(path16.concat(node2));
           for (let i = 0; i < node2.items.length; ++i) {
-            const ci = await visitAsync_(i, node2.items[i], visitor, path15);
+            const ci = await visitAsync_(i, node2.items[i], visitor, path16);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -187,13 +187,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node2)) {
-          path15 = Object.freeze(path15.concat(node2));
-          const ck = await visitAsync_("key", node2.key, visitor, path15);
+          path16 = Object.freeze(path16.concat(node2));
+          const ck = await visitAsync_("key", node2.key, visitor, path16);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node2.key = null;
-          const cv = await visitAsync_("value", node2.value, visitor, path15);
+          const cv = await visitAsync_("value", node2.value, visitor, path16);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -220,23 +220,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node2, visitor, path15) {
+    function callVisitor(key, node2, visitor, path16) {
       if (typeof visitor === "function")
-        return visitor(key, node2, path15);
+        return visitor(key, node2, path16);
       if (identity.isMap(node2))
-        return visitor.Map?.(key, node2, path15);
+        return visitor.Map?.(key, node2, path16);
       if (identity.isSeq(node2))
-        return visitor.Seq?.(key, node2, path15);
+        return visitor.Seq?.(key, node2, path16);
       if (identity.isPair(node2))
-        return visitor.Pair?.(key, node2, path15);
+        return visitor.Pair?.(key, node2, path16);
       if (identity.isScalar(node2))
-        return visitor.Scalar?.(key, node2, path15);
+        return visitor.Scalar?.(key, node2, path16);
       if (identity.isAlias(node2))
-        return visitor.Alias?.(key, node2, path15);
+        return visitor.Alias?.(key, node2, path16);
       return void 0;
     }
-    function replaceNode(key, path15, node2) {
-      const parent = path15[path15.length - 1];
+    function replaceNode(key, path16, node2) {
+      const parent = path16[path16.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node2;
       } else if (identity.isPair(parent)) {
@@ -848,10 +848,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path15, value) {
+    function collectionFromPath(schema, path16, value) {
       let v = value;
-      for (let i = path15.length - 1; i >= 0; --i) {
-        const k = path15[i];
+      for (let i = path16.length - 1; i >= 0; --i) {
+        const k = path16[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -870,7 +870,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path15) => path15 == null || typeof path15 === "object" && !!path15[Symbol.iterator]().next().done;
+    var isEmptyPath = (path16) => path16 == null || typeof path16 === "object" && !!path16[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -900,11 +900,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path15, value) {
-        if (isEmptyPath(path15))
+      addIn(path16, value) {
+        if (isEmptyPath(path16))
           this.add(value);
         else {
-          const [key, ...rest] = path15;
+          const [key, ...rest] = path16;
           const node2 = this.get(key, true);
           if (identity.isCollection(node2))
             node2.addIn(rest, value);
@@ -918,8 +918,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path15) {
-        const [key, ...rest] = path15;
+      deleteIn(path16) {
+        const [key, ...rest] = path16;
         if (rest.length === 0)
           return this.delete(key);
         const node2 = this.get(key, true);
@@ -933,8 +933,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path15, keepScalar) {
-        const [key, ...rest] = path15;
+      getIn(path16, keepScalar) {
+        const [key, ...rest] = path16;
         const node2 = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node2) ? node2.value : node2;
@@ -952,8 +952,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path15) {
-        const [key, ...rest] = path15;
+      hasIn(path16) {
+        const [key, ...rest] = path16;
         if (rest.length === 0)
           return this.has(key);
         const node2 = this.get(key, true);
@@ -963,8 +963,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path15, value) {
-        const [key, ...rest] = path15;
+      setIn(path16, value) {
+        const [key, ...rest] = path16;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -3479,9 +3479,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path15, value) {
+      addIn(path16, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path15, value);
+          this.contents.addIn(path16, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3556,14 +3556,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path15) {
-        if (Collection.isEmptyPath(path15)) {
+      deleteIn(path16) {
+        if (Collection.isEmptyPath(path16)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path15) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path16) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3578,10 +3578,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path15, keepScalar) {
-        if (Collection.isEmptyPath(path15))
+      getIn(path16, keepScalar) {
+        if (Collection.isEmptyPath(path16))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path15, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path16, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3592,10 +3592,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path15) {
-        if (Collection.isEmptyPath(path15))
+      hasIn(path16) {
+        if (Collection.isEmptyPath(path16))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path15) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path16) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3612,13 +3612,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path15, value) {
-        if (Collection.isEmptyPath(path15)) {
+      setIn(path16, value) {
+        if (Collection.isEmptyPath(path16)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path15), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path16), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path15, value);
+          this.contents.setIn(path16, value);
         }
       }
       /**
@@ -5579,9 +5579,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path15) => {
+    visit.itemAtPath = (cst, path16) => {
       let item = cst;
-      for (const [field, index] of path15) {
+      for (const [field, index] of path16) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5590,23 +5590,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path15) => {
-      const parent = visit.itemAtPath(cst, path15.slice(0, -1));
-      const field = path15[path15.length - 1][0];
+    visit.parentCollection = (cst, path16) => {
+      const parent = visit.itemAtPath(cst, path16.slice(0, -1));
+      const field = path16[path16.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path15, item, visitor) {
-      let ctrl = visitor(item, path15);
+    function _visit(path16, item, visitor) {
+      let ctrl = visitor(item, path16);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path15.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path16.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5617,10 +5617,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path15);
+            ctrl = ctrl(item, path16);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path15) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path16) : ctrl;
     }
     exports.visit = visit;
   }
@@ -6922,14 +6922,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs15 = this.flowScalar(this.type);
+              const fs16 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs15, sep: [] });
+                map.items.push({ start, key: fs16, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs15);
+                this.stack.push(fs16);
               } else {
-                Object.assign(it, { key: fs15, sep: [] });
+                Object.assign(it, { key: fs16, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -7057,13 +7057,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs15 = this.flowScalar(this.type);
+              const fs16 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs15, sep: [] });
+                fc.items.push({ start: [], key: fs16, sep: [] });
               else if (it.sep)
-                this.stack.push(fs15);
+                this.stack.push(fs16);
               else
-                Object.assign(it, { key: fs15, sep: [] });
+                Object.assign(it, { key: fs16, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -7665,10 +7665,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path15) {
-  if (!path15)
+function getElementAtPath(obj, path16) {
+  if (!path16)
     return obj;
-  return path15.reduce((acc, key) => acc?.[key], obj);
+  return path16.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -8008,11 +8008,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path15, issues) {
+function prefixIssues(path16, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path15);
+    iss.path.unshift(path16);
     return iss;
   });
 }
@@ -8473,16 +8473,16 @@ function flattenError(error2, mapper = (issue2) => issue2.message) {
 }
 function formatError(error2, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error3, path15 = []) => {
+  const processError = (error3, path16 = []) => {
     for (const issue2 of error3.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path15, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path16, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path15, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path15, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path16, ...issue2.path]);
       } else {
-        const fullpath = [...path15, ...issue2.path];
+        const fullpath = [...path16, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -8521,8 +8521,8 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path15 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path15) {
+  const path16 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path16) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -17882,9 +17882,9 @@ var rev2026Codec = {
     });
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(meta2);
     if (!parsed.success) for (const issue2 of parsed.error.issues) {
-      const path15 = issue2.path.map(String);
-      const key = path15.length > 0 ? path15.join(".") : "_meta";
-      if (path15.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
+      const path16 = issue2.path.map(String);
+      const key = path16.length > 0 ? path16.join(".") : "_meta";
+      if (path16.length === 1 && issues.some((existing) => existing.key === key && existing.problem === "missing")) continue;
       issues.push({
         key,
         problem: issue2.message
@@ -18211,17 +18211,17 @@ function scanXMcpHeaderDeclarations(inputSchema) {
   const declarations = [];
   const seenLower = /* @__PURE__ */ new Map();
   let numberFault;
-  const visit = (node2, path15, reachable) => {
+  const visit = (node2, path16, reachable) => {
     if (node2 === null || typeof node2 !== "object") return void 0;
     const schema = node2;
     if (X_MCP_HEADER_KEY in schema) {
-      if (!reachable || path15.length === 0) return `${pathName(path15)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
+      if (!reachable || path16.length === 0) return `${pathName(path16)}: x-mcp-header is only permitted on properties statically reachable via a chain of 'properties' keys (not under items, additionalProperties, oneOf/anyOf/allOf/not, if/then/else, or $ref)`;
       const raw = schema[X_MCP_HEADER_KEY];
-      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path15)}: x-mcp-header MUST be a non-empty string`;
-      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path15)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
+      if (typeof raw !== "string" || raw.length === 0) return `${pathName(path16)}: x-mcp-header MUST be a non-empty string`;
+      if (!RFC9110_TOKEN.test(raw)) return `${pathName(path16)}: x-mcp-header '${raw}' is not a valid RFC 9110 token (no spaces, control characters or HTTP delimiters)`;
       const type = typeof schema.type === "string" ? schema.type : void 0;
       if (type === void 0 || !PERMITTED_X_MCP_HEADER_TYPES.has(type)) {
-        const fault$1 = `${pathName(path15)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
+        const fault$1 = `${pathName(path16)}: x-mcp-header is only permitted on primitive-typed properties (string, integer, boolean); got ${type ?? "<none>"}`;
         if (type !== "number") return fault$1;
         numberFault ??= fault$1;
       }
@@ -18230,14 +18230,14 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (prior !== void 0) return `x-mcp-header '${raw}' is not case-insensitively unique (also declared as '${prior}')`;
       seenLower.set(lower, raw);
       declarations.push({
-        path: path15,
+        path: path16,
         headerName: raw,
         type
       });
     }
     const properties = schema.properties;
     if (properties !== null && typeof properties === "object") for (const [key, child] of Object.entries(properties)) {
-      const fault$1 = visit(child, [...path15, key], reachable);
+      const fault$1 = visit(child, [...path16, key], reachable);
       if (fault$1 !== void 0) return fault$1;
     }
     for (const k of NON_REACHABLE_SUBSCHEMA_KEYWORDS) {
@@ -18245,7 +18245,7 @@ function scanXMcpHeaderDeclarations(inputSchema) {
       if (sub === void 0) continue;
       const branches = Array.isArray(sub) ? sub : sub !== null && typeof sub === "object" && OBJECT_VALUED_SUBSCHEMA_KEYWORDS.has(k) ? Object.values(sub) : [sub];
       for (const branch of branches) {
-        const fault$1 = visit(branch, [...path15, `<${k}>`], false);
+        const fault$1 = visit(branch, [...path16, `<${k}>`], false);
         if (fault$1 !== void 0) return fault$1;
       }
     }
@@ -18290,8 +18290,8 @@ var OBJECT_VALUED_SUBSCHEMA_KEYWORDS = /* @__PURE__ */ new Set([
   "$defs",
   "definitions"
 ]);
-function pathName(path15) {
-  return path15.length === 0 ? "<root>" : path15.join(".");
+function pathName(path16) {
+  return path16.length === 0 ? "<root>" : path16.join(".");
 }
 var HEADER_MISMATCH_ERROR_CODE = -32020;
 var INBOUND_VALIDATION_LADDER = [
@@ -18583,7 +18583,7 @@ var PROPERTY_KEYS_BY_TYPE = {
   array: shapeKeys([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema])
 };
 var SUPPORTED_STRING_FORMATS = new Set(StringSchemaSchema.shape.format.unwrap().options);
-function walkProperty(node2, path15, vendor, unsupported) {
+function walkProperty(node2, path16, vendor, unsupported) {
   if (!isJsonObject(node2)) return node2;
   const allowedKeys = typeof node2.type === "string" && Object.hasOwn(PROPERTY_KEYS_BY_TYPE, node2.type) ? PROPERTY_KEYS_BY_TYPE[node2.type] : void 0;
   if (allowedKeys === void 0) return node2;
@@ -18591,8 +18591,8 @@ function walkProperty(node2, path15, vendor, unsupported) {
   for (const [key, value] of Object.entries(node2)) if (allowedKeys.has(key) || isAnnotationOnlyJsonSchemaKeyword(key)) pruned[key] = value;
   else if (key === "pattern" && node2.type === "string" && typeof node2.format === "string") {
     if (!SUPPORTED_STRING_FORMATS.has(node2.format)) pruned[key] = value;
-    else if (typeof value !== "string" || !isLibraryFormatPattern(node2.format, value, vendor)) unsupported.push(`${path15}.${key}`);
-  } else unsupported.push(`${path15}.${key}`);
+    else if (typeof value !== "string" || !isLibraryFormatPattern(node2.format, value, vendor)) unsupported.push(`${path16}.${key}`);
+  } else unsupported.push(`${path16}.${key}`);
   return pruned;
 }
 function walkRequestedSchema(converted, vendor) {
@@ -18609,11 +18609,11 @@ function describeUnsupportedProperties(pruned, fallback) {
   const offenders = Object.entries(pruned.properties).filter(([, node2]) => !parseSchema(PrimitiveSchemaDefinitionSchema, node2).success).map(([name2]) => `properties.${name2}`);
   return offenders.length > 0 ? offenders.join(", ") : fallback;
 }
-function findDroppedConstraintPaths(original, parsed, path15 = "") {
-  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path15}[${index}]`));
+function findDroppedConstraintPaths(original, parsed, path16 = "") {
+  if (Array.isArray(original) && Array.isArray(parsed)) return original.flatMap((item, index) => findDroppedConstraintPaths(item, parsed[index], `${path16}[${index}]`));
   if (!isJsonObject(original) || !isJsonObject(parsed)) return [];
   return Object.entries(original).flatMap(([key, value]) => {
-    const childPath = path15 ? `${path15}.${key}` : key;
+    const childPath = path16 ? `${path16}.${key}` : key;
     if (!Object.prototype.hasOwnProperty.call(parsed, key)) return isAnnotationOnlyJsonSchemaKeyword(key) ? [] : [childPath];
     return findDroppedConstraintPaths(value, parsed[key], childPath);
   });
@@ -22754,8 +22754,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     for (let i = 0; i < str.length; i++) if (str[i] === token) ind++;
     return ind;
   }
-  function removeDotSegments(path15) {
-    let input = path15;
+  function removeDotSegments(path16) {
+    let input = path16;
     const output = [];
     let nextSlash = -1;
     let len = 0;
@@ -23093,8 +23093,8 @@ var require_schemes = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     if (wsComponent.resourceName) {
       const queryIndex = wsComponent.resourceName.indexOf("?");
-      const path15 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-      wsComponent.path = path15 && path15 !== "/" ? path15 : void 0;
+      const path16 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+      wsComponent.path = path16 && path16 !== "/" ? path16 : void 0;
       wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
       wsComponent.resourceName = void 0;
     }
@@ -27197,11 +27197,11 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     if (!f) throw new Error(`Unknown format "${name2}"`);
     return f;
   };
-  function addFormats2(ajv, list, fs15, exportName) {
+  function addFormats2(ajv, list, fs16, exportName) {
     var _a3;
     var _b;
     (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 || (_b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`);
-    for (const f of list) ajv.addFormat(f, fs15[f]);
+    for (const f of list) ajv.addFormat(f, fs16[f]);
   }
   module.exports = exports = formatsPlugin;
   Object.defineProperty(exports, "__esModule", { value: true });
@@ -31114,6 +31114,379 @@ function registerFeedbackRecord(server, ctx) {
   );
 }
 
+// server/src/home/path-store.ts
+import fs10 from "node:fs";
+import path11 from "node:path";
+
+// server/src/model/onboarding.ts
+var PRIORITY_RANK = { required: 0, useful: 1, optional: 2 };
+var DOMAIN_STEP = 0.5;
+var EXTRA_RANK = 1;
+var rankOf = (c) => c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
+var groupOf = (c) => c.layer === "project" ? `project.${c.topic}` : c.area;
+function onboardingScope(concepts, focusAreas, options = {}) {
+  const byId = new Map(concepts.map((c) => [c.id, c]));
+  const focus = new Set(focusAreas);
+  const skips = options.skips ?? /* @__PURE__ */ new Set();
+  const scope = /* @__PURE__ */ new Map();
+  for (const c of concepts) {
+    if (skips.has(c.id)) continue;
+    if (options.alwaysCore?.has(c.id)) {
+      scope.set(c.id, { rank: 0, neededBy: null });
+      continue;
+    }
+    const rank = rankOf(c);
+    if (rank === null) continue;
+    if (c.layer === "project" && !focus.has(c.topic ?? "")) continue;
+    scope.set(c.id, { rank, neededBy: null });
+  }
+  const queue = [...scope.keys()];
+  while (queue.length > 0) {
+    const id2 = queue.shift();
+    const entry = scope.get(id2);
+    for (const preId of byId.get(id2)?.prerequisites ?? []) {
+      const pre = byId.get(preId);
+      if (!pre || skips.has(preId)) continue;
+      const outside = pre.layer === "project" && !focus.has(pre.topic ?? "");
+      const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
+      const current = scope.get(preId);
+      if (current && current.rank <= rank) continue;
+      scope.set(preId, { rank, neededBy: id2 });
+      queue.push(preId);
+    }
+  }
+  return scope;
+}
+function coreSize(concepts, focusAreas, path16) {
+  return [...onboardingScope(concepts, focusAreas, path16 ?? {}).values()].filter((e) => e.rank < EXTRA_RANK).length;
+}
+function checkedIds(records) {
+  const checked = /* @__PURE__ */ new Set();
+  for (const r of records) {
+    if (isWeakSign(r)) continue;
+    const negative = r.outcome === "dont_know" || r.outcome === "wrong";
+    if (r.source !== "self_rating" || negative) checked.add(r.conceptId);
+  }
+  return checked;
+}
+function order(ids, scope, byId, stageIndex2) {
+  return orderConcepts(ids, byId, (id2) => [stageIndex2(id2), scope.get(id2).rank]);
+}
+function orderConcepts(ids, byId, lead) {
+  const index = new Map([...byId.keys()].map((id2, i) => [id2, i]));
+  const groupIndex = /* @__PURE__ */ new Map();
+  for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
+  const key = (id2) => {
+    const c = byId.get(id2);
+    return [...lead(id2), c ? groupIndex.get(groupOf(c)) ?? 0 : 0, index.get(id2) ?? Number.MAX_SAFE_INTEGER];
+  };
+  const before = (a, b) => {
+    const [ka, kb] = [key(a), key(b)];
+    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i];
+    return false;
+  };
+  const remaining = new Set(ids);
+  const waitsOn = (id2) => (byId.get(id2)?.prerequisites ?? []).filter((p) => p !== id2 && remaining.has(p));
+  const result = [];
+  while (remaining.size > 0) {
+    let next = null;
+    for (const id2 of remaining) if (waitsOn(id2).length === 0 && (next === null || before(id2, next))) next = id2;
+    if (next === null) {
+      for (const id2 of remaining) if (next === null || before(id2, next)) next = id2;
+    }
+    remaining.delete(next);
+    result.push(next);
+  }
+  return result;
+}
+function cut(ids, byId, stageIndex2) {
+  const { partMin, partMax } = MODEL.onboarding;
+  const parts = [];
+  let current = [];
+  for (const id2 of ids) {
+    const last = current.at(-1);
+    const groupChange = last !== void 0 && (groupOf(byId.get(last)) !== groupOf(byId.get(id2)) || stageIndex2(last) !== stageIndex2(id2));
+    if (current.length >= partMax || current.length >= partMin && groupChange) {
+      parts.push(current);
+      current = [];
+    }
+    current.push(id2);
+  }
+  if (current.length > 0) {
+    const previous = parts.pop();
+    if (!previous || current.length >= partMin) parts.push(...previous ? [previous] : [], current);
+    else {
+      const both = [...previous, ...current];
+      const half = both.length <= partMax ? both.length : Math.ceil(both.length / 2);
+      parts.push(both.slice(0, half), ...half < both.length ? [both.slice(half)] : []);
+    }
+  }
+  return parts;
+}
+function onboardingPlan(input) {
+  const byId = new Map(input.concepts.map((c) => [c.id, c]));
+  const scope = onboardingScope(input.concepts, input.focusAreas, input.path ?? {});
+  const stageOf = (id2) => input.path?.stageOf(id2) ?? null;
+  const stageIndex2 = (id2) => {
+    const stage = stageOf(id2);
+    return stage === null ? 0 : STAGES.indexOf(stage);
+  };
+  const checked = checkedIds(input.records);
+  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2);
+  const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id2]) => id2);
+  const open2 = (ids) => ids.filter((id2) => !checked.has(id2));
+  const toPart = (ids) => ({
+    concepts: ids.map((id2) => {
+      const c = byId.get(id2);
+      return {
+        id: id2,
+        name: c.name,
+        layer: c.layer,
+        area: c.area,
+        topic: c.topic,
+        priority: c.priority,
+        domain: c.domain,
+        neededBy: scope.get(id2).neededBy,
+        stage: stageOf(id2)
+      };
+    })
+  });
+  const parts = (ids) => cut(order(ids, scope, byId, stageIndex2), byId, stageIndex2);
+  const core = parts(open2(coreIds)).map(toPart);
+  const extra = parts(open2(extraIds)).map(toPart);
+  const partsOf = parts(coreIds).length;
+  return {
+    core,
+    extra,
+    progress: {
+      coreTotal: coreIds.length,
+      coreChecked: coreIds.length - open2(coreIds).length,
+      corePartsLeft: core.length,
+      extraPartsLeft: extra.length,
+      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
+      partsOf
+    }
+  };
+}
+
+// server/src/model/path.ts
+var OVERVIEW_AREA = "overview";
+var EMPTY_PERSONAL_PATH = { pins: [], skips: [], moves: {} };
+var stageIndex = (s) => STAGES.indexOf(s);
+var later = (a, b) => stageIndex(a) >= stageIndex(b) ? a : b;
+function overrideOf(c, layers) {
+  const areaKey = c.layer === "project" && c.topic ? `area:${c.topic}` : null;
+  for (const layer of layers) {
+    const own2 = layer[c.id];
+    if (own2) return own2;
+    if (areaKey && layer[areaKey]) return layer[areaKey];
+  }
+  return void 0;
+}
+function stagesOf(input) {
+  const listed = /* @__PURE__ */ new Map();
+  for (const stage of input.shipped.stages) for (const id2 of stage.concepts) listed.set(id2, stage.id);
+  const byId = new Map(input.concepts.map((c) => [c.id, c]));
+  const layers = [input.personal.moves, input.projectPath];
+  const stages = /* @__PURE__ */ new Map();
+  const visiting = /* @__PURE__ */ new Set();
+  const stageOf = (id2) => {
+    const known = stages.get(id2);
+    if (known) return known;
+    const c = byId.get(id2);
+    if (!c) return "core";
+    const override = overrideOf(c, layers);
+    let stage;
+    if (override) stage = override;
+    else if (listed.has(id2)) stage = listed.get(id2);
+    else if (c.layer === "project" && c.topic === OVERVIEW_AREA) stage = "orientation";
+    else {
+      visiting.add(id2);
+      stage = "foundations";
+      for (const pre of c.prerequisites) if (!visiting.has(pre) && byId.has(pre)) stage = later(stage, stageOf(pre));
+      visiting.delete(id2);
+    }
+    stages.set(id2, stage);
+    return stage;
+  };
+  for (const c of input.concepts) stageOf(c.id);
+  for (const id2 of input.discovered ?? []) stages.set(id2, input.personal.moves[id2] ?? "core");
+  return stages;
+}
+function alwaysCoreOf(concepts, stages) {
+  return new Set(
+    concepts.filter((c) => stages.get(c.id) === "orientation" || c.layer === "project" && c.topic === OVERVIEW_AREA).map((c) => c.id)
+  );
+}
+function onboardingPathOf(concepts, stages, personal) {
+  return {
+    stageOf: (id2) => stages.get(id2),
+    alwaysCore: alwaysCoreOf(concepts, stages),
+    skips: new Set(personal.skips)
+  };
+}
+function passedIds(records, bandOf2, skips) {
+  const taught = new Set(
+    records.filter((r) => r.context === "learning_session" && !isWeakSign(r)).map((r) => r.conceptId)
+  );
+  const known = ["introduced", "familiar", "proficient"];
+  return (id2) => skips.has(id2) || taught.has(id2) || known.includes(bandOf2(id2));
+}
+function learningPath(input) {
+  const { personal, records } = input;
+  const discovered = input.discovered ?? [];
+  const stages = stagesOf({ ...input, discovered: discovered.map((d) => d.id) });
+  const skips = new Set(personal.skips);
+  const assessments = assessAll(records);
+  const bandOf2 = (id2) => (assessments.get(id2) ?? NOT_ASSESSED).band;
+  const passed = passedIds(records, bandOf2, skips);
+  const scope = onboardingScope(input.concepts, input.focusAreas, {
+    alwaysCore: alwaysCoreOf(input.concepts, stages),
+    skips
+  });
+  const gate = new Set([...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2));
+  const currentIndex = (() => {
+    for (let i = 0; i < STAGES.length; i++) {
+      if ([...gate].some((id2) => stages.get(id2) === STAGES[i] && !passed(id2))) return i;
+    }
+    return STAGES.length - 1;
+  })();
+  const current = STAGES[currentIndex];
+  const isOpenStage = (s) => stageIndex(s) <= currentIndex;
+  const byId = new Map(input.concepts.map((c) => [c.id, c]));
+  const rank = (id2) => scope.get(id2)?.rank ?? 2;
+  const ordered = orderConcepts([...byId.keys()], byId, (id2) => [
+    stageIndex(stages.get(id2) ?? "core"),
+    gate.has(id2) ? 0 : 1,
+    rank(id2)
+  ]);
+  const pins = new Set(personal.pins);
+  const toConcept = (id2, name2, layer, area) => {
+    const stage = stages.get(id2) ?? "core";
+    const status = skips.has(id2) ? "skipped" : passed(id2) ? "passed" : isOpenStage(stage) ? "open" : "locked";
+    return {
+      id: id2,
+      name: name2,
+      layer,
+      area,
+      stage,
+      status,
+      pinned: pins.has(id2),
+      gate: gate.has(id2),
+      band: bandOf2(id2),
+      waitsFor: status === "locked" ? current : null
+    };
+  };
+  const all = [
+    ...ordered.map((id2) => {
+      const c = byId.get(id2);
+      return toConcept(id2, c.name, c.layer, c.layer === "project" ? c.topic ?? c.area : c.area);
+    }),
+    ...discovered.map((d) => toConcept(d.id, d.name, "discovered", "discovered"))
+  ];
+  const byConcept = new Map(all.map((c) => [c.id, c]));
+  const pathStages = input.shipped.stages.map((s) => {
+    const concepts = all.filter((c) => c.stage === s.id);
+    const gated = concepts.filter((c) => c.gate);
+    return {
+      id: s.id,
+      name: s.name,
+      summary: s.summary,
+      open: isOpenStage(s.id),
+      gateTotal: gated.length,
+      gatePassed: gated.filter((c) => passed(c.id)).length,
+      concepts
+    };
+  });
+  const taught = new Set(records.filter((r) => r.context === "learning_session").map((r) => r.conceptId));
+  const pinned = personal.pins.map((id2) => byConcept.get(id2)).filter((c) => c !== void 0 && c.status !== "skipped" && !taught.has(c.id));
+  const nextInStage = all.filter((c) => c.stage === current && c.status === "open" && !c.pinned);
+  const next = [...pinned, ...nextInStage.filter((c) => c.gate), ...nextInStage.filter((c) => !c.gate)].slice(
+    0,
+    Math.max(MODEL.path.nextConcepts, pinned.length)
+  );
+  const orientationPassed = currentIndex > stageIndex("orientation");
+  const corePassed = currentIndex > stageIndex("core");
+  return {
+    stages: pathStages,
+    current,
+    next,
+    concept: (id2) => byConcept.get(id2),
+    lessonOpen: (conceptIds) => {
+      const first = conceptIds[0];
+      const stage = first && byConcept.get(first)?.stage || "core";
+      if (!orientationPassed) return { open: false, waitsFor: "orientation" };
+      if (stage === "advanced" && !corePassed) return { open: false, waitsFor: "core" };
+      return { open: true, waitsFor: null };
+    }
+  };
+}
+
+// server/src/home/path-store.ts
+var PATH_FILE2 = "path.json";
+var id = string2().min(1).max(200);
+var PathState = object({
+  version: literal(1),
+  pins: array(id).default([]),
+  skips: array(id).default([]),
+  moves: PathOverrides.default({}),
+  updatedAt: iso_exports.datetime({ offset: true })
+});
+function readPersonalPath(projectDir) {
+  const file = path11.join(projectDir, PATH_FILE2);
+  if (!fs10.existsSync(file)) return { ok: true, path: EMPTY_PERSONAL_PATH };
+  try {
+    const parsed = PathState.safeParse(JSON.parse(fs10.readFileSync(file, "utf8")));
+    if (!parsed.success) return { ok: false, message: `${PATH_FILE2} is invalid: ${prettifyError(parsed.error)}` };
+    const { pins, skips, moves } = parsed.data;
+    return { ok: true, path: { pins, skips, moves } };
+  } catch (error2) {
+    return { ok: false, message: `${PATH_FILE2} is not valid JSON: ${error2.message}` };
+  }
+}
+function writePersonalPath(projectDir, personal, now) {
+  const file = path11.join(projectDir, PATH_FILE2);
+  const state = { version: 1, ...personal, updatedAt: now.toISOString() };
+  const temp = `${file}.${process.pid}.tmp`;
+  fs10.writeFileSync(temp, `${JSON.stringify(PathState.parse(state), null, 2)}
+`);
+  fs10.renameSync(temp, file);
+}
+
+// server/src/tools/learning-path.ts
+function pathIfEnabled(ctx, projectRoot, graph) {
+  const personal = personalForTool(ctx, projectRoot);
+  return personal.ok ? pathForTool(personal.value, graph).path : null;
+}
+function pathForTool(personal, graph) {
+  const warnings = [];
+  const read = readPersonalPath(personal.dir);
+  if (!read.ok) warnings.push(`${read.message} Your pins, skips and moves are ignored until it is fixed.`);
+  const personalPath = read.ok ? read.path : { pins: [], skips: [], moves: {} };
+  const onboarding = readOnboarding(personal.dir);
+  const focusAreas = onboarding.ok ? onboarding.state?.focusAreas ?? [] : [];
+  const concepts = graph.graph.concepts;
+  const discovered = personal.graph.discovered.map((d) => ({ id: d.id, name: d.name }));
+  const input = {
+    concepts,
+    discovered,
+    records: personal.records,
+    shipped: graph.path,
+    projectPath: graph.projectPath,
+    personal: personalPath,
+    focusAreas
+  };
+  const stages = stagesOf({ ...input, discovered: discovered.map((d) => d.id) });
+  return {
+    path: learningPath(input),
+    stages,
+    onboarding: onboardingPathOf(concepts, stages, personalPath),
+    personalPath,
+    focusAreas,
+    warnings
+  };
+}
+
 // server/src/tools/graph-get-concept.ts
 var ConceptRef = object({ id: string2(), name: string2() });
 var ConceptDetail = object({
@@ -31139,7 +31512,7 @@ function registerGraphGetConcept(server, ctx) {
   server.registerTool(
     "graph_get_concept",
     {
-      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. In an enabled project, personal gives what the developer knows of it: confidence, band, level, the level of the next check, and offerDue (offer a quick check during work). Also takes discovered.<name> ids. Works before the project is enabled.',
+      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. In an enabled project, personal gives what the developer knows of it: confidence, band, level, the level of the next check, offerDue (offer a quick check during work), and its place on the learning path (stage, pathStatus, waitsFor). Also takes discovered.<name> ids. Works before the project is enabled.',
       inputSchema: object({
         id: string2().min(1).describe("Concept id, for example data.transactions.basics or project.outbox."),
         projectRoot: projectRootInput,
@@ -31152,7 +31525,12 @@ function registerGraphGetConcept(server, ctx) {
         warnings: array(string2()),
         concept: ConceptDetail,
         /** Null when the project is not enabled. */
-        personal: AssessmentOutput.extend({ offerDue: boolean2() }).nullable()
+        personal: AssessmentOutput.extend({
+          offerDue: boolean2(),
+          stage: StageId.nullable().describe("The stage of the learning path."),
+          pathStatus: _enum(["passed", "open", "locked", "skipped"]).nullable(),
+          waitsFor: StageId.nullable().describe("For a locked concept: the stage to finish first.")
+        }).nullable()
       })
     },
     async ({ id: id2, projectRoot, stacks }) => {
@@ -31163,7 +31541,15 @@ function registerGraphGetConcept(server, ctx) {
       const warnings = [...loaded.value.warnings, ...personal.warnings];
       const byId = new Map(graph.concepts.map((c) => [c.id, c]));
       const ref = (other) => ({ id: other, name: byId.get(other)?.name ?? "(not in the selected layers)" });
-      const personalState = personal.enabled ? { ...personal.assessments.get(id2) ?? NOT_ASSESSED, offerDue: personal.offerDue(id2) } : null;
+      const learning = personal.enabled ? pathIfEnabled(ctx, projectRoot, loaded.value) : null;
+      const onPath = learning?.concept(id2);
+      const personalState = personal.enabled ? {
+        ...personal.assessments.get(id2) ?? NOT_ASSESSED,
+        offerDue: personal.offerDue(id2) && onPath?.status !== "locked",
+        stage: onPath?.stage ?? null,
+        pathStatus: onPath?.status ?? null,
+        waitsFor: onPath?.waitsFor ?? null
+      } : null;
       const header = { repoRoot, projectGraph, enabled: personal.enabled, warnings, personal: personalState };
       const concept = byId.get(id2);
       if (concept) {
@@ -31380,11 +31766,11 @@ function checkFirst(input) {
 }
 
 // server/src/tools/learning-session.ts
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 function changedAt(file) {
   if (file === null) return null;
   try {
-    return fs10.statSync(file).mtimeMs;
+    return fs11.statSync(file).mtimeMs;
   } catch {
     return null;
   }
@@ -31420,7 +31806,7 @@ function registerHandoffsPending(server, ctx) {
   server.registerTool(
     "handoffs_pending",
     {
-      description: "Start of a learning session: the open handoffs (lessons not taught yet) and the work sessions ready to consolidate, both oldest first, the lessons left in the oldest open handoff (next), and up to 3 concepts to check first. Pass your own session id, so this session is left out. Works only in an enabled project.",
+      description: "Start of a learning session: the learning path (the current stage and the next concepts, pins first), the open handoffs and the work sessions ready to consolidate (both oldest first), the oldest handoff with a lesson that is open on the path (next; teach only lessons with open: true), and up to 3 open concepts to check first. Pass your own session id, so this session is left out. Works only in an enabled project.",
       inputSchema: object({
         projectRoot: projectRootInput,
         sessionId: string2().regex(SESSION_ID).describe("The id of this learning session.")
@@ -31432,14 +31818,31 @@ function registerHandoffsPending(server, ctx) {
             workItem: string2().nullable(),
             createdAt: string2(),
             source: _enum(["transcript", "moments"]),
-            lessonsLeft: number2()
+            lessonsLeft: number2(),
+            lessonsOpen: number2()
           })
         ),
+        path: object({
+          current: StageId,
+          currentName: string2(),
+          gatePassed: number2(),
+          gateTotal: number2(),
+          next: array(
+            object({
+              id: string2(),
+              name: string2(),
+              stage: StageId,
+              pinned: boolean2(),
+              workItems: array(string2())
+            })
+          ),
+          lessonsWaiting: number2()
+        }),
         next: object({
           id: string2(),
           workItem: string2().nullable(),
           source: _enum(["transcript", "moments"]),
-          lessons: array(Lesson)
+          lessons: array(Lesson.extend({ open: boolean2(), waitsFor: StageId.nullable() }))
         }).nullable(),
         readySessions: array(
           object({
@@ -31475,6 +31878,10 @@ function registerHandoffsPending(server, ctx) {
       const { handoffs, invalid } = readHandoffs(dir);
       if (invalid.length > 0) warnings.push(`Handoff file(s) that could not be read: ${invalid.join(", ")}.`);
       const open2 = handoffs.filter((h) => lessonsLeft(h).length > 0);
+      const learning = pathForTool(personal.value, loaded.value);
+      warnings.push(...learning.warnings);
+      const annotated = (h) => lessonsLeft(h).map((l) => ({ ...l, ...learning.path.lessonOpen(l.conceptIds) }));
+      const nextHandoff = open2.find((h) => annotated(h).some((l) => l.open));
       const { views, warnings: queueWarnings } = sessionViews(ctx, dir, sessionId);
       warnings.push(...queueWarnings);
       const byStart = (a, b) => (a.session.firstStartedAt ?? "").localeCompare(b.session.firstStartedAt ?? "");
@@ -31488,11 +31895,12 @@ function registerHandoffsPending(server, ctx) {
       ].map(({ id: id2, item }) => ({ conceptId: id2, workItem: item ?? null }));
       const { declines, skipped: badDeclines } = readDeclines(dir);
       if (badDeclines > 0) warnings.push(`${badDeclines} line(s) of offers.jsonl could not be read and were skipped.`);
+      const currentStage = learning.path.stages.find((s) => s.id === learning.path.current);
       const checks = checkFirst({
         declines,
         touched,
         bandOf: (id2) => (assessments.get(id2) ?? NOT_ASSESSED).band,
-        known: (id2) => byId.has(id2) || discovered.has(id2),
+        known: (id2) => (byId.has(id2) || discovered.has(id2)) && learning.path.concept(id2)?.status === "open",
         max: MODEL.learn.checksFirst
       });
       return ok(
@@ -31502,9 +31910,31 @@ function registerHandoffsPending(server, ctx) {
             workItem: h.workItem,
             createdAt: h.createdAt,
             source: h.source,
-            lessonsLeft: lessonsLeft(h).length
+            lessonsLeft: lessonsLeft(h).length,
+            lessonsOpen: annotated(h).filter((l) => l.open).length
           })),
-          next: open2[0] ? { id: open2[0].id, workItem: open2[0].workItem, source: open2[0].source, lessons: lessonsLeft(open2[0]) } : null,
+          path: {
+            current: learning.path.current,
+            currentName: currentStage?.name ?? learning.path.current,
+            gatePassed: currentStage?.gatePassed ?? 0,
+            gateTotal: currentStage?.gateTotal ?? 0,
+            next: learning.path.next.map((c) => ({
+              id: c.id,
+              name: c.name,
+              stage: c.stage,
+              pinned: c.pinned,
+              workItems: [
+                ...new Set(touched.filter((t) => t.conceptId === c.id && t.workItem).map((t) => t.workItem))
+              ]
+            })),
+            lessonsWaiting: open2.flatMap(annotated).filter((l) => !l.open).length
+          },
+          next: nextHandoff ? {
+            id: nextHandoff.id,
+            workItem: nextHandoff.workItem,
+            source: nextHandoff.source,
+            lessons: annotated(nextHandoff)
+          } : null,
           readySessions: ready.map((v) => ({
             sessionId: v.session.sessionId,
             startedAt: v.session.firstStartedAt,
@@ -31673,367 +32103,6 @@ function registerOfferDecline(server, ctx) {
   );
 }
 
-// server/src/model/onboarding.ts
-var PRIORITY_RANK = { required: 0, useful: 1, optional: 2 };
-var DOMAIN_STEP = 0.5;
-var EXTRA_RANK = 1;
-var rankOf = (c) => c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
-var groupOf = (c) => c.layer === "project" ? `project.${c.topic}` : c.area;
-function onboardingScope(concepts, focusAreas, options = {}) {
-  const byId = new Map(concepts.map((c) => [c.id, c]));
-  const focus = new Set(focusAreas);
-  const skips = options.skips ?? /* @__PURE__ */ new Set();
-  const scope = /* @__PURE__ */ new Map();
-  for (const c of concepts) {
-    if (skips.has(c.id)) continue;
-    if (options.alwaysCore?.has(c.id)) {
-      scope.set(c.id, { rank: 0, neededBy: null });
-      continue;
-    }
-    const rank = rankOf(c);
-    if (rank === null) continue;
-    if (c.layer === "project" && !focus.has(c.topic ?? "")) continue;
-    scope.set(c.id, { rank, neededBy: null });
-  }
-  const queue = [...scope.keys()];
-  while (queue.length > 0) {
-    const id2 = queue.shift();
-    const entry = scope.get(id2);
-    for (const preId of byId.get(id2)?.prerequisites ?? []) {
-      const pre = byId.get(preId);
-      if (!pre || skips.has(preId)) continue;
-      const outside = pre.layer === "project" && !focus.has(pre.topic ?? "");
-      const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
-      const current = scope.get(preId);
-      if (current && current.rank <= rank) continue;
-      scope.set(preId, { rank, neededBy: id2 });
-      queue.push(preId);
-    }
-  }
-  return scope;
-}
-function coreSize(concepts, focusAreas, path15) {
-  return [...onboardingScope(concepts, focusAreas, path15 ?? {}).values()].filter((e) => e.rank < EXTRA_RANK).length;
-}
-function checkedIds(records) {
-  const checked = /* @__PURE__ */ new Set();
-  for (const r of records) {
-    if (isWeakSign(r)) continue;
-    const negative = r.outcome === "dont_know" || r.outcome === "wrong";
-    if (r.source !== "self_rating" || negative) checked.add(r.conceptId);
-  }
-  return checked;
-}
-function order(ids, scope, byId, stageIndex2) {
-  return orderConcepts(ids, byId, (id2) => [stageIndex2(id2), scope.get(id2).rank]);
-}
-function orderConcepts(ids, byId, lead) {
-  const index = new Map([...byId.keys()].map((id2, i) => [id2, i]));
-  const groupIndex = /* @__PURE__ */ new Map();
-  for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
-  const key = (id2) => {
-    const c = byId.get(id2);
-    return [...lead(id2), c ? groupIndex.get(groupOf(c)) ?? 0 : 0, index.get(id2) ?? Number.MAX_SAFE_INTEGER];
-  };
-  const before = (a, b) => {
-    const [ka, kb] = [key(a), key(b)];
-    for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] < kb[i];
-    return false;
-  };
-  const remaining = new Set(ids);
-  const waitsOn = (id2) => (byId.get(id2)?.prerequisites ?? []).filter((p) => p !== id2 && remaining.has(p));
-  const result = [];
-  while (remaining.size > 0) {
-    let next = null;
-    for (const id2 of remaining) if (waitsOn(id2).length === 0 && (next === null || before(id2, next))) next = id2;
-    if (next === null) {
-      for (const id2 of remaining) if (next === null || before(id2, next)) next = id2;
-    }
-    remaining.delete(next);
-    result.push(next);
-  }
-  return result;
-}
-function cut(ids, byId, stageIndex2) {
-  const { partMin, partMax } = MODEL.onboarding;
-  const parts = [];
-  let current = [];
-  for (const id2 of ids) {
-    const last = current.at(-1);
-    const groupChange = last !== void 0 && (groupOf(byId.get(last)) !== groupOf(byId.get(id2)) || stageIndex2(last) !== stageIndex2(id2));
-    if (current.length >= partMax || current.length >= partMin && groupChange) {
-      parts.push(current);
-      current = [];
-    }
-    current.push(id2);
-  }
-  if (current.length > 0) {
-    const previous = parts.pop();
-    if (!previous || current.length >= partMin) parts.push(...previous ? [previous] : [], current);
-    else {
-      const both = [...previous, ...current];
-      const half = both.length <= partMax ? both.length : Math.ceil(both.length / 2);
-      parts.push(both.slice(0, half), ...half < both.length ? [both.slice(half)] : []);
-    }
-  }
-  return parts;
-}
-function onboardingPlan(input) {
-  const byId = new Map(input.concepts.map((c) => [c.id, c]));
-  const scope = onboardingScope(input.concepts, input.focusAreas, input.path ?? {});
-  const stageOf = (id2) => input.path?.stageOf(id2) ?? null;
-  const stageIndex2 = (id2) => {
-    const stage = stageOf(id2);
-    return stage === null ? 0 : STAGES.indexOf(stage);
-  };
-  const checked = checkedIds(input.records);
-  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2);
-  const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id2]) => id2);
-  const open2 = (ids) => ids.filter((id2) => !checked.has(id2));
-  const toPart = (ids) => ({
-    concepts: ids.map((id2) => {
-      const c = byId.get(id2);
-      return {
-        id: id2,
-        name: c.name,
-        layer: c.layer,
-        area: c.area,
-        topic: c.topic,
-        priority: c.priority,
-        domain: c.domain,
-        neededBy: scope.get(id2).neededBy,
-        stage: stageOf(id2)
-      };
-    })
-  });
-  const parts = (ids) => cut(order(ids, scope, byId, stageIndex2), byId, stageIndex2);
-  const core = parts(open2(coreIds)).map(toPart);
-  const extra = parts(open2(extraIds)).map(toPart);
-  const partsOf = parts(coreIds).length;
-  return {
-    core,
-    extra,
-    progress: {
-      coreTotal: coreIds.length,
-      coreChecked: coreIds.length - open2(coreIds).length,
-      corePartsLeft: core.length,
-      extraPartsLeft: extra.length,
-      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
-      partsOf
-    }
-  };
-}
-
-// server/src/home/path-store.ts
-import fs11 from "node:fs";
-import path11 from "node:path";
-
-// server/src/model/path.ts
-var OVERVIEW_AREA = "overview";
-var EMPTY_PERSONAL_PATH = { pins: [], skips: [], moves: {} };
-var stageIndex = (s) => STAGES.indexOf(s);
-var later = (a, b) => stageIndex(a) >= stageIndex(b) ? a : b;
-function overrideOf(c, layers) {
-  const areaKey = c.layer === "project" && c.topic ? `area:${c.topic}` : null;
-  for (const layer of layers) {
-    const own2 = layer[c.id];
-    if (own2) return own2;
-    if (areaKey && layer[areaKey]) return layer[areaKey];
-  }
-  return void 0;
-}
-function stagesOf(input) {
-  const listed = /* @__PURE__ */ new Map();
-  for (const stage of input.shipped.stages) for (const id2 of stage.concepts) listed.set(id2, stage.id);
-  const byId = new Map(input.concepts.map((c) => [c.id, c]));
-  const layers = [input.personal.moves, input.projectPath];
-  const stages = /* @__PURE__ */ new Map();
-  const visiting = /* @__PURE__ */ new Set();
-  const stageOf = (id2) => {
-    const known = stages.get(id2);
-    if (known) return known;
-    const c = byId.get(id2);
-    if (!c) return "core";
-    const override = overrideOf(c, layers);
-    let stage;
-    if (override) stage = override;
-    else if (listed.has(id2)) stage = listed.get(id2);
-    else if (c.layer === "project" && c.topic === OVERVIEW_AREA) stage = "orientation";
-    else {
-      visiting.add(id2);
-      stage = "foundations";
-      for (const pre of c.prerequisites) if (!visiting.has(pre) && byId.has(pre)) stage = later(stage, stageOf(pre));
-      visiting.delete(id2);
-    }
-    stages.set(id2, stage);
-    return stage;
-  };
-  for (const c of input.concepts) stageOf(c.id);
-  for (const id2 of input.discovered ?? []) stages.set(id2, input.personal.moves[id2] ?? "core");
-  return stages;
-}
-function alwaysCoreOf(concepts, stages) {
-  return new Set(
-    concepts.filter((c) => stages.get(c.id) === "orientation" || c.layer === "project" && c.topic === OVERVIEW_AREA).map((c) => c.id)
-  );
-}
-function onboardingPathOf(concepts, stages, personal) {
-  return {
-    stageOf: (id2) => stages.get(id2),
-    alwaysCore: alwaysCoreOf(concepts, stages),
-    skips: new Set(personal.skips)
-  };
-}
-function passedIds(records, bandOf2, skips) {
-  const taught = new Set(
-    records.filter((r) => r.context === "learning_session" && !isWeakSign(r)).map((r) => r.conceptId)
-  );
-  const known = ["introduced", "familiar", "proficient"];
-  return (id2) => skips.has(id2) || taught.has(id2) || known.includes(bandOf2(id2));
-}
-function learningPath(input) {
-  const { personal, records } = input;
-  const discovered = input.discovered ?? [];
-  const stages = stagesOf({ ...input, discovered: discovered.map((d) => d.id) });
-  const skips = new Set(personal.skips);
-  const assessments = assessAll(records);
-  const bandOf2 = (id2) => (assessments.get(id2) ?? NOT_ASSESSED).band;
-  const passed = passedIds(records, bandOf2, skips);
-  const scope = onboardingScope(input.concepts, input.focusAreas, {
-    alwaysCore: alwaysCoreOf(input.concepts, stages),
-    skips
-  });
-  const gate = new Set([...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2));
-  const currentIndex = (() => {
-    for (let i = 0; i < STAGES.length; i++) {
-      if ([...gate].some((id2) => stages.get(id2) === STAGES[i] && !passed(id2))) return i;
-    }
-    return STAGES.length - 1;
-  })();
-  const current = STAGES[currentIndex];
-  const isOpenStage = (s) => stageIndex(s) <= currentIndex;
-  const byId = new Map(input.concepts.map((c) => [c.id, c]));
-  const rank = (id2) => scope.get(id2)?.rank ?? 2;
-  const ordered = orderConcepts([...byId.keys()], byId, (id2) => [
-    stageIndex(stages.get(id2) ?? "core"),
-    gate.has(id2) ? 0 : 1,
-    rank(id2)
-  ]);
-  const pins = new Set(personal.pins);
-  const toConcept = (id2, name2, layer, area) => {
-    const stage = stages.get(id2) ?? "core";
-    const status = skips.has(id2) ? "skipped" : passed(id2) ? "passed" : isOpenStage(stage) ? "open" : "locked";
-    return {
-      id: id2,
-      name: name2,
-      layer,
-      area,
-      stage,
-      status,
-      pinned: pins.has(id2),
-      gate: gate.has(id2),
-      band: bandOf2(id2),
-      waitsFor: status === "locked" ? current : null
-    };
-  };
-  const all = [
-    ...ordered.map((id2) => {
-      const c = byId.get(id2);
-      return toConcept(id2, c.name, c.layer, c.layer === "project" ? c.topic ?? c.area : c.area);
-    }),
-    ...discovered.map((d) => toConcept(d.id, d.name, "discovered", "discovered"))
-  ];
-  const byConcept = new Map(all.map((c) => [c.id, c]));
-  const pathStages = input.shipped.stages.map((s) => {
-    const concepts = all.filter((c) => c.stage === s.id);
-    const gated = concepts.filter((c) => c.gate);
-    return {
-      id: s.id,
-      name: s.name,
-      summary: s.summary,
-      open: isOpenStage(s.id),
-      gateTotal: gated.length,
-      gatePassed: gated.filter((c) => passed(c.id)).length,
-      concepts
-    };
-  });
-  const taught = new Set(records.filter((r) => r.context === "learning_session").map((r) => r.conceptId));
-  const pinned = personal.pins.map((id2) => byConcept.get(id2)).filter((c) => c !== void 0 && c.status !== "skipped" && !taught.has(c.id));
-  const nextInStage = all.filter((c) => c.stage === current && c.status === "open" && !c.pinned);
-  const next = [...pinned, ...nextInStage.filter((c) => c.gate), ...nextInStage.filter((c) => !c.gate)].slice(
-    0,
-    Math.max(MODEL.path.nextConcepts, pinned.length)
-  );
-  const orientationPassed = currentIndex > stageIndex("orientation");
-  const corePassed = currentIndex > stageIndex("core");
-  return {
-    stages: pathStages,
-    current,
-    next,
-    concept: (id2) => byConcept.get(id2),
-    lessonOpen: (conceptIds) => {
-      const first = conceptIds[0];
-      const stage = first && byConcept.get(first)?.stage || "core";
-      if (!orientationPassed) return { open: false, waitsFor: "orientation" };
-      if (stage === "advanced" && !corePassed) return { open: false, waitsFor: "core" };
-      return { open: true, waitsFor: null };
-    }
-  };
-}
-
-// server/src/home/path-store.ts
-var PATH_FILE2 = "path.json";
-var id = string2().min(1).max(200);
-var PathState = object({
-  version: literal(1),
-  pins: array(id).default([]),
-  skips: array(id).default([]),
-  moves: PathOverrides.default({}),
-  updatedAt: iso_exports.datetime({ offset: true })
-});
-function readPersonalPath(projectDir) {
-  const file = path11.join(projectDir, PATH_FILE2);
-  if (!fs11.existsSync(file)) return { ok: true, path: EMPTY_PERSONAL_PATH };
-  try {
-    const parsed = PathState.safeParse(JSON.parse(fs11.readFileSync(file, "utf8")));
-    if (!parsed.success) return { ok: false, message: `${PATH_FILE2} is invalid: ${prettifyError(parsed.error)}` };
-    const { pins, skips, moves } = parsed.data;
-    return { ok: true, path: { pins, skips, moves } };
-  } catch (error2) {
-    return { ok: false, message: `${PATH_FILE2} is not valid JSON: ${error2.message}` };
-  }
-}
-
-// server/src/tools/learning-path.ts
-function pathForTool(personal, graph) {
-  const warnings = [];
-  const read = readPersonalPath(personal.dir);
-  if (!read.ok) warnings.push(`${read.message} Your pins, skips and moves are ignored until it is fixed.`);
-  const personalPath = read.ok ? read.path : { pins: [], skips: [], moves: {} };
-  const onboarding = readOnboarding(personal.dir);
-  const focusAreas = onboarding.ok ? onboarding.state?.focusAreas ?? [] : [];
-  const concepts = graph.graph.concepts;
-  const discovered = personal.graph.discovered.map((d) => ({ id: d.id, name: d.name }));
-  const input = {
-    concepts,
-    discovered,
-    records: personal.records,
-    shipped: graph.path,
-    projectPath: graph.projectPath,
-    personal: personalPath,
-    focusAreas
-  };
-  const stages = stagesOf({ ...input, discovered: discovered.map((d) => d.id) });
-  return {
-    path: learningPath(input),
-    stages,
-    onboarding: onboardingPathOf(concepts, stages, personalPath),
-    personalPath,
-    focusAreas,
-    warnings
-  };
-}
-
 // server/src/tools/onboarding-next.ts
 var NO_GRAPH = "This project has no readable project graph, so there is nothing to onboard. Run /learning:project-graph first, or project_graph_status to see what is wrong.";
 var PartConcept = object({
@@ -32152,6 +32221,248 @@ function registerOnboardingNext(server, ctx) {
         progress: plan.progress,
         coreDone: plan.core.length === 0,
         warnings
+      });
+    }
+  );
+}
+
+// server/src/tools/path-map.ts
+import fs12 from "node:fs";
+import path12 from "node:path";
+import { pathToFileURL } from "node:url";
+
+// server/src/map/render.ts
+var escapeHtml = (text2) => text2.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
+var BAND_LABEL = {
+  "not-assessed": "not checked",
+  gap: "gap",
+  introduced: "introduced",
+  familiar: "familiar",
+  proficient: "proficient"
+};
+var STATUS_LABEL = {
+  passed: "passed",
+  open: "open",
+  locked: "locked",
+  skipped: "skipped"
+};
+function card(c, stageName) {
+  const teach = `teach me ${c.name} (${c.id})`;
+  const skip = c.status === "skipped" ? `unskip ${c.id}` : `skip ${c.id}`;
+  const waits = c.waitsFor ? `<span class="waits">after ${escapeHtml(stageName(c.waitsFor))}</span>` : "";
+  return `<li class="concept s-${c.status}" data-search="${escapeHtml(`${c.name} ${c.id}`.toLowerCase())}">
+  <div class="head"><span class="name">${c.pinned ? '<span class="pin" title="pinned">\u2605</span> ' : ""}${escapeHtml(c.name)}</span>${c.gate ? '<span class="key" title="must pass to open the next stage">key</span>' : ""}</div>
+  <code class="id">${escapeHtml(c.id)}</code>
+  <div class="tags"><span class="band b-${c.band}">${BAND_LABEL[c.band]}</span><span class="status">${STATUS_LABEL[c.status]}</span>${waits}</div>
+  <div class="actions"><button type="button" data-copy="${escapeHtml(teach)}">Copy "teach me"</button><button type="button" data-copy="${escapeHtml(skip)}">Copy "${c.status === "skipped" ? "unskip" : "skip"}"</button></div>
+</li>`;
+}
+function stageSection(stage, current, stageName) {
+  const byArea = /* @__PURE__ */ new Map();
+  for (const c of stage.concepts) byArea.set(c.area, [...byArea.get(c.area) ?? [], c]);
+  const areas = [...byArea].map(
+    ([area, concepts]) => `<div class="area"><h3>${escapeHtml(area)}</h3><ul>${concepts.map((c) => card(c, stageName)).join("\n")}</ul></div>`
+  ).join("\n");
+  const state = stage.id === current ? "current" : stage.open ? "open" : "locked";
+  return `<details class="stage st-${state}"${stage.id === current ? " open" : ""}>
+<summary><span class="stage-name">${escapeHtml(stage.name)}</span><span class="stage-state">${state}</span><span class="progress">${stage.gatePassed} of ${stage.gateTotal} key concepts passed</span></summary>
+<p class="summary">${escapeHtml(stage.summary)}</p>
+${areas || '<p class="empty">No concepts in this stage.</p>'}
+</details>`;
+}
+function renderMap(input) {
+  const { path: path16 } = input;
+  const names = new Map(path16.stages.map((s) => [s.id, s.name]));
+  const stageName = (id2) => names.get(id2) ?? id2;
+  const next = path16.next.length ? `<ol class="next">${path16.next.map((c) => `<li>${escapeHtml(c.name)} <code>${escapeHtml(c.id)}</code></li>`).join("")}</ol>` : "<p>Nothing open right now.</p>";
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning map</title>
+<style>
+:root { --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --card: #ffffff; --line: #e7e5e4; --accent: #1d4ed8;
+  --gap: #b91c1c; --intro: #b45309; --fam: #047857; --prof: #065f46; --none: #78716c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --card: #292524;
+  --line: #44403c; --accent: #93c5fd; --gap: #fca5a5; --intro: #fcd34d; --fam: #6ee7b7; --prof: #34d399; --none: #a8a29e; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; }
+.meta, .summary, .empty, .waits { color: var(--muted); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+input[type=search] { flex: 1 1 240px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
+.stage { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; background: var(--card); }
+.stage > summary { cursor: pointer; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.stage-name { font-weight: 600; font-size: 1.1rem; }
+.stage-state { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.st-current .stage-state { color: var(--accent); }
+.progress { margin-left: auto; color: var(--muted); font-size: .9rem; }
+.summary { margin: 0 14px 8px; }
+.area { padding: 0 14px 10px; }
+.area h3 { font-size: .9rem; color: var(--muted); margin: 10px 0 6px; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.concept { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.s-locked { opacity: .7; } .s-skipped { opacity: .5; }
+.head { display: flex; gap: 8px; justify-content: space-between; }
+.name { font-weight: 600; } .pin { color: var(--accent); }
+.key { font-size: .75rem; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; height: fit-content; }
+.id { display: block; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; margin: 2px 0 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: .8rem; }
+.band { font-weight: 600; } .b-gap { color: var(--gap); } .b-introduced { color: var(--intro); }
+.b-familiar { color: var(--fam); } .b-proficient { color: var(--prof); } .b-not-assessed { color: var(--none); }
+.status { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+button { font: inherit; font-size: .8rem; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+button.done { border-color: var(--accent); color: var(--accent); }
+.next { margin: 4px 0 0; padding-left: 20px; }
+.hide-passed .s-passed { display: none; }
+</style>
+</head>
+<body>
+<main>
+<h1>Learning map: ${escapeHtml(input.project)}</h1>
+<p class="meta">Current stage: <strong>${escapeHtml(stageName(path16.current))}</strong>. Generated ${escapeHtml(input.generatedAt)}. This page stays on your machine.</p>
+<section><h2>Next</h2>${next}</section>
+<p class="meta">Copy "teach me" and paste it into <code>/learning:learn</code> to learn a concept next, even when it is locked. A key concept must pass before the next stage opens.</p>
+<div class="toolbar"><input type="search" id="filter" placeholder="Filter by name or id"><label><input type="checkbox" id="hide-passed"> Hide passed</label></div>
+${path16.stages.map((s) => stageSection(s, path16.current, stageName)).join("\n")}
+</main>
+<script>
+(() => {
+  const copy = async (text) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const area = document.createElement('textarea');
+    area.value = text; document.body.appendChild(area); area.select();
+    let done = false; try { done = document.execCommand('copy'); } catch {}
+    area.remove(); return done;
+  };
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-copy]');
+    if (!button) return;
+    const label = button.textContent;
+    button.textContent = (await copy(button.dataset.copy)) ? 'Copied' : 'Copy failed: select the id';
+    button.classList.add('done');
+    setTimeout(() => { button.textContent = label; button.classList.remove('done'); }, 1500);
+  });
+  const filter = document.getElementById('filter');
+  filter.addEventListener('input', () => {
+    const q = filter.value.trim().toLowerCase();
+    for (const li of document.querySelectorAll('li.concept')) li.hidden = q !== '' && !li.dataset.search.includes(q);
+    if (q) for (const d of document.querySelectorAll('details.stage')) d.open = true;
+  });
+  document.getElementById('hide-passed').addEventListener('change', (e) => document.body.classList.toggle('hide-passed', e.target.checked));
+})();
+</script>
+</body>
+</html>
+`;
+}
+
+// server/src/tools/path-map.ts
+var PROGRESS_DIR = "progress";
+function registerPathMap(server, ctx) {
+  server.registerTool(
+    "path_map",
+    {
+      description: `Write the developer's learning map: a local HTML page with the stages of the learning path, every concept with its band and status (passed, open, locked, skipped), and buttons that copy "teach me \u2026" or "skip \u2026" for the chat. Returns the file and its file:// link. It writes only to the data home.`,
+      inputSchema: object({ projectRoot: projectRootInput }),
+      outputSchema: object({
+        file: string2(),
+        url: string2(),
+        current: StageId,
+        stages: array(object({ id: StageId, open: boolean2(), gatePassed: number2(), gateTotal: number2() })),
+        warnings: array(string2())
+      })
+    },
+    async ({ projectRoot }) => {
+      const personal = personalForTool(ctx, projectRoot);
+      if (!personal.ok) return fail(personal.message);
+      const loaded = graphForTool(ctx, { projectRoot });
+      if (!loaded.ok) return fail(loaded.message);
+      const learning = pathForTool(personal.value, loaded.value);
+      const html = renderMap({
+        project: personal.value.project.name,
+        generatedAt: ctx.now().toISOString().slice(0, 16).replace("T", " "),
+        path: learning.path
+      });
+      const dir = path12.join(ctx.dataHome, PROGRESS_DIR);
+      fs12.mkdirSync(dir, { recursive: true });
+      const file = path12.join(dir, `${personal.value.project.id}.html`);
+      fs12.writeFileSync(file, html);
+      return ok({
+        file,
+        url: pathToFileURL(file).href,
+        current: learning.path.current,
+        stages: learning.path.stages.map(({ id: id2, open: open2, gatePassed, gateTotal }) => ({
+          id: id2,
+          open: open2,
+          gatePassed,
+          gateTotal
+        })),
+        warnings: [...loaded.value.warnings, ...learning.warnings]
+      });
+    }
+  );
+}
+
+// server/src/tools/path-update.ts
+var ACTIONS = ["pin", "unpin", "skip", "unskip", "move", "unmove"];
+var NextConcept = object({
+  id: string2(),
+  name: string2(),
+  stage: StageId,
+  status: _enum(["passed", "open", "locked", "skipped"]),
+  pinned: boolean2()
+});
+function registerPathUpdate(server, ctx) {
+  server.registerTool(
+    "path_update",
+    {
+      description: "Change the developer's own learning path: pin a concept (taught next, past the gate), skip one (out of their path; it no longer blocks the next stage), or move a concept or a whole area (area:<id>) to another stage. The undo actions are unpin, unskip and unmove. Returns the next concepts of the path.",
+      inputSchema: object({
+        projectRoot: projectRootInput,
+        action: _enum(ACTIONS),
+        target: string2().min(1).max(200).describe("A concept id, or area:<area id> for move and unmove."),
+        stage: StageId.optional().describe("The stage to move to: orientation, foundations, core or advanced.")
+      }),
+      outputSchema: object({
+        pins: array(string2()),
+        skips: array(string2()),
+        moves: record(string2(), StageId),
+        current: StageId,
+        next: array(NextConcept)
+      })
+    },
+    async ({ projectRoot, action, target, stage }) => {
+      const personal = personalForTool(ctx, projectRoot);
+      if (!personal.ok) return fail(personal.message);
+      const loaded = graphForTool(ctx, { projectRoot });
+      if (!loaded.ok) return fail(loaded.message);
+      const before = pathForTool(personal.value, loaded.value);
+      const isArea = AREA_KEY.test(target);
+      if (isArea && action !== "move" && action !== "unmove") return fail(`Only move and unmove take ${target}.`);
+      if (isArea) {
+        const area = target.slice("area:".length);
+        const areas = new Set(loaded.value.graph.concepts.filter((c) => c.layer === "project").map((c) => c.topic));
+        if (!areas.has(area)) return fail(`Unknown area ${area}. Areas: ${[...areas].join(", ")}.`);
+      } else if (!before.path.concept(target)) {
+        const known = before.path.stages.flatMap((s) => s.concepts.map((c) => c.id));
+        const similar = similarIds(known, target);
+        return fail(`Unknown concept ${target}.${similar.length > 0 ? ` Similar ids: ${similar.join(", ")}.` : ""}`);
+      }
+      if (action === "move" && !stage) return fail("move needs a stage.");
+      const p = before.personalPath;
+      const without = (list) => list.filter((id2) => id2 !== target);
+      const { [target]: _removed, ...otherMoves } = p.moves;
+      const updated = action === "pin" ? { ...p, pins: [...without(p.pins), target], skips: without(p.skips) } : action === "unpin" ? { ...p, pins: without(p.pins) } : action === "skip" ? { ...p, skips: [...without(p.skips), target], pins: without(p.pins) } : action === "unskip" ? { ...p, skips: without(p.skips) } : action === "move" ? { ...p, moves: { ...otherMoves, [target]: stage } } : { ...p, moves: otherMoves };
+      writePersonalPath(personal.value.dir, updated, ctx.now());
+      const after = pathForTool(personal.value, loaded.value);
+      return ok({
+        ...updated,
+        current: after.path.current,
+        next: after.path.next.map(({ id: id2, name: name2, stage: s, status, pinned }) => ({ id: id2, name: name2, stage: s, status, pinned }))
       });
     }
   );
@@ -32493,8 +32804,8 @@ function registerProjectGraphValidate(server, ctx) {
 
 // server/src/tools/project-graph-write.ts
 var import_yaml2 = __toESM(require_dist2(), 1);
-import fs12 from "node:fs";
-import path12 from "node:path";
+import fs13 from "node:fs";
+import path13 from "node:path";
 function claimsValidation(content) {
   const v = (0, import_yaml2.parseDocument)(content).toJS()?.validated;
   return Boolean(v && (v.by != null || v.date != null));
@@ -32545,16 +32856,16 @@ function registerProjectGraphWrite(server, ctx) {
         return fail(`Not written: the project graph has errors. ${list}`);
       }
       for (const f of changed) {
-        const full = path12.join(repoRoot, repoPath(f.path));
-        fs12.mkdirSync(path12.dirname(full), { recursive: true });
-        fs12.writeFileSync(full, f.content.endsWith("\n") ? f.content : `${f.content}
+        const full = path13.join(repoRoot, repoPath(f.path));
+        fs13.mkdirSync(path13.dirname(full), { recursive: true });
+        fs13.writeFileSync(full, f.content.endsWith("\n") ? f.content : `${f.content}
 `);
       }
       const removed = [];
       for (const id2 of remove) {
-        const full = path12.join(repoRoot, areaPath(id2));
-        if (fs12.existsSync(full)) {
-          fs12.rmSync(full);
+        const full = path13.join(repoRoot, areaPath(id2));
+        if (fs13.existsSync(full)) {
+          fs13.rmSync(full);
           removed.push(areaPath(id2));
         }
       }
@@ -32571,8 +32882,8 @@ function registerProjectGraphWrite(server, ctx) {
 
 // server/src/scan/scan.ts
 var import_yaml3 = __toESM(require_dist2(), 1);
-import fs13 from "node:fs";
-import path13 from "node:path";
+import fs14 from "node:fs";
+import path14 from "node:path";
 var MAX_FILES = 5e4;
 var MAX_MANIFEST_BYTES = 1e6;
 var LIST_LIMIT = 50;
@@ -32647,8 +32958,8 @@ function top(counts, limit) {
 }
 function readSmall(file) {
   try {
-    if (fs13.statSync(file).size > MAX_MANIFEST_BYTES) return null;
-    return fs13.readFileSync(file, "utf8");
+    if (fs14.statSync(file).size > MAX_MANIFEST_BYTES) return null;
+    return fs14.readFileSync(file, "utf8");
   } catch {
     return null;
   }
@@ -32674,7 +32985,7 @@ function scanRepo(root, maxFiles = MAX_FILES) {
     const rel = stack.pop() ?? "";
     let entries;
     try {
-      entries = fs13.readdirSync(path13.join(root, rel), { withFileTypes: true });
+      entries = fs14.readdirSync(path14.join(root, rel), { withFileTypes: true });
     } catch {
       continue;
     }
@@ -32699,7 +33010,7 @@ function scanRepo(root, maxFiles = MAX_FILES) {
       if (segments.length > 2) bump(folderFiles, `${segments[0]}/${segments[1]}`);
       const name2 = entry.name;
       const lower = name2.toLowerCase();
-      const full = path13.join(root, relPath);
+      const full = path14.join(root, relPath);
       if (lower.endsWith(".csproj")) {
         projects++;
         const text2 = readSmall(full);
@@ -32787,7 +33098,7 @@ function registerProjectScan(server, ctx) {
 }
 
 // server/src/tools/session-digest.ts
-import fs14 from "node:fs";
+import fs15 from "node:fs";
 
 // server/src/transcript/digest.ts
 var LEARNING_TOOL = /^mcp__plugin_learning_learning__(.+)$/;
@@ -32938,14 +33249,14 @@ function registerSessionDigest(server, ctx) {
       if (!view) return fail(`Session ${sessionId} is not in the queue. Take a session id from handoffs_pending.`);
       const first = cursor === 0;
       const moments = first ? view.newMoments.map(({ sessionId: _s, ...m }) => m) : [];
-      const path15 = view.session.transcriptPath;
+      const path16 = view.session.transcriptPath;
       let transcript = view.transcript;
       let page = "";
       let nextCursor = null;
       let totalItems = 0;
       let editedFiles = [];
-      if (transcript === "present" && path15) {
-        const size = fs14.statSync(path15).size;
+      if (transcript === "present" && path16) {
+        const size = fs15.statSync(path16).size;
         if (size > MAX_TRANSCRIPT_BYTES) {
           warnings.push(`The transcript is ${Math.round(size / 1e6)} MB, too large to read: use the moments only.`);
           transcript = "gone";
@@ -32953,7 +33264,7 @@ function registerSessionDigest(server, ctx) {
           const { consolidatedAt, consolidatedThrough } = view.session;
           const firstNew = view.newMoments[0]?.at;
           const since = consolidatedAt && firstNew && firstNew < consolidatedAt ? consolidatedThrough : consolidatedAt;
-          const digest = digestTranscript(fs14.readFileSync(path15, "utf8"), {
+          const digest = digestTranscript(fs15.readFileSync(path16, "utf8"), {
             since,
             repoRoot: personal.value.repoRoot,
             ignoreCase: process.platform === "win32",
@@ -32972,7 +33283,7 @@ function registerSessionDigest(server, ctx) {
 }
 
 // server/src/tools/work-concepts.ts
-import path14 from "node:path";
+import path15 from "node:path";
 
 // server/src/model/work.ts
 var segmentsOf = (p, ignoreCase) => p.split(/[\\/]+/).filter((s) => s !== "" && s !== ".").map((s) => ignoreCase ? s.toLowerCase() : s);
@@ -33025,14 +33336,14 @@ var WorkConceptOutput = object({
   offerDue: boolean2()
 });
 function repoRelative2(repoRoot, p) {
-  const relative = path14.isAbsolute(p) ? path14.relative(repoRoot, p) : p;
-  return relative.split(path14.sep).join("/");
+  const relative = path15.isAbsolute(p) ? path15.relative(repoRoot, p) : p;
+  return relative.split(path15.sep).join("/");
 }
 function registerWorkConcepts(server, ctx) {
   server.registerTool(
     "work_concepts",
     {
-      description: "The concepts a task touches: the project concepts whose code pointers match the given files or folders, plus the concepts they build on, with the developer's band and offerDue (offer a quick check once). Call it at the start of a task with the files you expect to touch. enabled: false means learning is off for this project: continue the task without capture.",
+      description: "The concepts a task touches: the project concepts whose code pointers match the given files or folders, plus the concepts they build on, with the developer's band and offerDue (offer a quick check once; false while the learning path keeps the concept locked). Call it at the start of a task with the files you expect to touch. enabled: false means learning is off for this project: continue the task without capture.",
       inputSchema: object({
         projectRoot: projectRootInput,
         paths: array(string2().min(1).max(500)).min(1).max(20).describe("Files or folders the task touches, relative to the repo root (absolute paths also work).")
@@ -33052,6 +33363,8 @@ function registerWorkConcepts(server, ctx) {
       if (!loaded.ok) return fail(loaded.message);
       const { graph, warnings } = loaded.value;
       const personal = personalLayer(ctx, found.value.repoRoot);
+      const learning = pathIfEnabled(ctx, projectRoot, loaded.value);
+      const offerDue2 = (id2) => personal.offerDue(id2) && learning?.concept(id2)?.status !== "locked";
       const relative = paths.map((p) => repoRelative2(found.value.repoRoot, p));
       const result = conceptsForPaths(graph.concepts, relative, process.platform === "win32");
       return ok(
@@ -33068,7 +33381,7 @@ function registerWorkConcepts(server, ctx) {
               band: a.band,
               level: a.level,
               nextCheckLevel: a.nextCheckLevel,
-              offerDue: personal.offerDue(concept.id)
+              offerDue: offerDue2(concept.id)
             };
           }),
           truncated: result.truncated,
@@ -33107,6 +33420,8 @@ function createServer(options = {}) {
   registerHandoffsSave(server, ctx);
   registerHandoffsMarkDone(server, ctx);
   registerFeedbackRecord(server, ctx);
+  registerPathUpdate(server, ctx);
+  registerPathMap(server, ctx);
   return server;
 }
 

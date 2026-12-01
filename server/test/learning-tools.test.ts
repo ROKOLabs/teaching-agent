@@ -12,7 +12,7 @@ import { checkFirst, sessionState } from '../src/model/learn';
 import { projectIdOf } from '../src/project/project-id';
 import { NOT_ENABLED } from '../src/tools/shared';
 import { type Connected, connect, type Era, textOf } from './helpers';
-import { FIXED_NOW, type TempProject, tempProject } from './project-fixture';
+import { FIXED_NOW, openPathFor, type TempProject, tempProject } from './project-fixture';
 
 type Result = { isError?: boolean; structuredContent?: Record<string, unknown>; content?: unknown };
 const ids = { a: 'aaaa-1', b: 'bbbb-2', c: 'cccc-3', d: 'dddd-4', learn: 'eeee-5' };
@@ -85,6 +85,7 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
 
   it('lists ready sessions oldest first, leaves out running and empty ones, and picks checks', async () => {
     await okCall('project_enable');
+    openPathFor(dir(), ['data.transactions.basics', 'api.http.idempotency', 'project.payments.idempotency-keys']);
     const aPath = transcript(
       'a',
       [
@@ -192,7 +193,14 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
     const result = await pending();
     expect(result.readySessions).toEqual([]);
     expect(result.openHandoffs).toEqual([
-      { id: saved.handoffId, workItem: 'PAY-7', createdAt: FIXED_NOW, source: 'transcript', lessonsLeft: 2 },
+      {
+        id: saved.handoffId,
+        workItem: 'PAY-7',
+        createdAt: FIXED_NOW,
+        source: 'transcript',
+        lessonsLeft: 2,
+        lessonsOpen: 2,
+      },
     ]);
     expect(result.next.id).toBe(saved.handoffId);
     expect(result.next.lessons.map((l: { id: string; title: string }) => [l.id, l.title])).toEqual([

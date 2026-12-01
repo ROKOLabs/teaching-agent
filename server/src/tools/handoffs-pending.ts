@@ -1,12 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
-import { Lesson, lessonsLeft, readHandoffs } from '../home/handoff-store';
+import { StageId } from '../graph/schema';
+import { type Handoff, Lesson, lessonsLeft, readHandoffs } from '../home/handoff-store';
 import { SESSION_ID } from '../home/session-queue';
 import { readDeclines } from '../home/work-store';
 import { MODEL } from '../model/config';
 import { checkFirst } from '../model/learn';
 import { assessAll, NOT_ASSESSED } from '../model/profile';
+import { pathForTool } from './learning-path';
 import { sessionViews } from './learning-session';
 import { personalForTool, skippedWarning } from './personal';
 import { fail, graphForTool, ok, ProjectGraphState, projectRootInput } from './shared';
@@ -18,9 +20,10 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
     'handoffs_pending',
     {
       description:
-        'Start of a learning session: the open handoffs (lessons not taught yet) and the work sessions ready to ' +
-        'consolidate, both oldest first, the lessons left in the oldest open handoff (next), and up to 3 concepts ' +
-        'to check first. Pass your own session id, so this session is left out. Works only in an enabled project.',
+        'Start of a learning session: the learning path (the current stage and the next concepts, pins first), the ' +
+        'open handoffs and the work sessions ready to consolidate (both oldest first), the oldest handoff with a ' +
+        'lesson that is open on the path (next; teach only lessons with open: true), and up to 3 open concepts to ' +
+        'check first. Pass your own session id, so this session is left out. Works only in an enabled project.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
         sessionId: z.string().regex(SESSION_ID).describe('The id of this learning session.'),
@@ -33,14 +36,31 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
             createdAt: z.string(),
             source: z.enum(['transcript', 'moments']),
             lessonsLeft: z.number(),
+            lessonsOpen: z.number(),
           }),
         ),
+        path: z.object({
+          current: StageId,
+          currentName: z.string(),
+          gatePassed: z.number(),
+          gateTotal: z.number(),
+          next: z.array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              stage: StageId,
+              pinned: z.boolean(),
+              workItems: z.array(z.string()),
+            }),
+          ),
+          lessonsWaiting: z.number(),
+        }),
         next: z
           .object({
             id: z.string(),
             workItem: z.string().nullable(),
             source: z.enum(['transcript', 'moments']),
-            lessons: z.array(Lesson),
+            lessons: z.array(Lesson.extend({ open: z.boolean(), waitsFor: StageId.nullable() })),
           })
           .nullable(),
         readySessions: z.array(
@@ -79,6 +99,11 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
       const { handoffs, invalid } = readHandoffs(dir);
       if (invalid.length > 0) warnings.push(`Handoff file(s) that could not be read: ${invalid.join(', ')}.`);
       const open = handoffs.filter((h) => lessonsLeft(h).length > 0);
+      const learning = pathForTool(personal.value, loaded.value);
+      warnings.push(...learning.warnings);
+      const annotated = (h: Handoff) =>
+        lessonsLeft(h).map((l) => ({ ...l, ...learning.path.lessonOpen(l.conceptIds) }));
+      const nextHandoff = open.find((h) => annotated(h).some((l) => l.open));
 
       const { views, warnings: queueWarnings } = sessionViews(ctx, dir, sessionId);
       warnings.push(...queueWarnings);
@@ -95,11 +120,12 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
       ].map(({ id, item }) => ({ conceptId: id, workItem: item ?? null }));
       const { declines, skipped: badDeclines } = readDeclines(dir);
       if (badDeclines > 0) warnings.push(`${badDeclines} line(s) of offers.jsonl could not be read and were skipped.`);
+      const currentStage = learning.path.stages.find((s) => s.id === learning.path.current);
       const checks = checkFirst({
         declines,
         touched,
         bandOf: (id) => (assessments.get(id) ?? NOT_ASSESSED).band,
-        known: (id) => byId.has(id) || discovered.has(id),
+        known: (id) => (byId.has(id) || discovered.has(id)) && learning.path.concept(id)?.status === 'open',
         max: MODEL.learn.checksFirst,
       });
 
@@ -111,9 +137,31 @@ export function registerHandoffsPending(server: McpServer, ctx: ToolContext): vo
             createdAt: h.createdAt,
             source: h.source,
             lessonsLeft: lessonsLeft(h).length,
+            lessonsOpen: annotated(h).filter((l) => l.open).length,
           })),
-          next: open[0]
-            ? { id: open[0].id, workItem: open[0].workItem, source: open[0].source, lessons: lessonsLeft(open[0]) }
+          path: {
+            current: learning.path.current,
+            currentName: currentStage?.name ?? learning.path.current,
+            gatePassed: currentStage?.gatePassed ?? 0,
+            gateTotal: currentStage?.gateTotal ?? 0,
+            next: learning.path.next.map((c) => ({
+              id: c.id,
+              name: c.name,
+              stage: c.stage,
+              pinned: c.pinned,
+              workItems: [
+                ...new Set(touched.filter((t) => t.conceptId === c.id && t.workItem).map((t) => t.workItem as string)),
+              ],
+            })),
+            lessonsWaiting: open.flatMap(annotated).filter((l) => !l.open).length,
+          },
+          next: nextHandoff
+            ? {
+                id: nextHandoff.id,
+                workItem: nextHandoff.workItem,
+                source: nextHandoff.source,
+                lessons: annotated(nextHandoff),
+              }
             : null,
           readySessions: ready.map((v) => ({
             sessionId: v.session.sessionId,

@@ -10,7 +10,7 @@ import { conceptsForPaths, pathsOverlap } from '../src/model/work';
 import { projectIdOf } from '../src/project/project-id';
 import { CAPTURE_OFF } from '../src/tools/shared';
 import { type Connected, connect, type Era, textOf } from './helpers';
-import { FIXED_NOW, type TempProject, tempProject } from './project-fixture';
+import { FIXED_NOW, openPathFor, type TempProject, tempProject } from './project-fixture';
 
 type Result = { isError?: boolean; structuredContent?: Record<string, unknown>; content?: unknown };
 const SESSION = '3f2a9c1b-0d4e-4c1a-9b7e-2f1d0c3b4a5e';
@@ -76,6 +76,7 @@ describe.each<Era>(['legacy', 'modern'])('capture tools (%s era)', (era) => {
 
   it('finds the concepts of a file through pointers, then what they build on', async () => {
     await okCall('project_enable');
+    openPathFor(dir(), ['data.transactions.basics', 'api.http.idempotency', 'project.payments.idempotency-keys']);
     const result = await okCall('work_concepts', {
       paths: [path.join(project.repo, 'src', 'Payments', 'PaymentService.cs')],
     });
