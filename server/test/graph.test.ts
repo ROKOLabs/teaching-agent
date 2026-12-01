@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { checkProject, checkShared } from '../src/graph/check';
+import { checkPath, checkProject, checkShared } from '../src/graph/check';
 import { loadSharedLayers, parseProjectFiles, parseYaml } from '../src/graph/load';
 import { mergeGraph } from '../src/graph/merge';
 import type { Issue, ProjectLayer, SharedLayer } from '../src/graph/model';
-import { GraphFile } from '../src/graph/schema';
+import { GraphFile, PathFile } from '../src/graph/schema';
 
 const header = 'status: draft\nvalidated: { by: null, date: null }\n';
 
@@ -364,5 +364,47 @@ describe('loadSharedLayers', () => {
     expect(loadSharedLayers(path.join(os.tmpdir(), 'no-such-graphs-dir')).issues[0]?.message).toMatch(
       /No graph folder/,
     );
+  });
+});
+
+describe('learning path', () => {
+  const pathFile = (stages: Record<string, string[]>) => {
+    const body = Object.entries(stages)
+      .map(([id, concepts]) => `  - { id: ${id}, name: ${id}, summary: S, concepts: [${concepts.join(', ')}] }\n`)
+      .join('');
+    const parsed = parseYaml(`${header}stages:\n${body}`, 'path.yaml', PathFile);
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
+    return parsed.data;
+  };
+  const four = (o: string[], f: string[] = [], c: string[] = [], a: string[] = []) =>
+    pathFile({ orientation: o, foundations: f, core: c, advanced: a });
+
+  it('accepts the 4 stages with known concepts, each once, after its prerequisites', () => {
+    expect(checkPath([generic, node], four(['data.tx.basics'], ['data.tx.isolation']))).toEqual([]);
+  });
+
+  it('reports unknown and repeated concepts, a wrong stage order, and a concept before its prerequisite', () => {
+    const wrongOrder = pathFile({ foundations: [], orientation: [], core: [], advanced: [] });
+    expect(messages(checkPath([generic], wrongOrder))).toMatch(/Expected the stages orientation, foundations/);
+    const bad = four(['data.tx.isolation', 'data.tx.unknown'], ['data.tx.isolation'], ['data.tx.basics']);
+    expect(messages(checkPath([generic], bad)).split('\n')).toEqual([
+      'Unknown concept data.tx.unknown.',
+      'data.tx.isolation is already in an earlier stage.',
+      'data.tx.isolation comes before its prerequisite data.tx.basics. Move one of them.',
+    ]);
+  });
+
+  it('checks the keys of a project path: known concepts and areas', () => {
+    const shop = project(
+      'stacks: [node]\npath:\n  area:orders: core\n  area:gone: core\n  data.tx.basics: foundations\n  project.orders.nope: advanced\n',
+      { orders: '' },
+    );
+    const errors = checkProject([generic, node], shop).filter((i) => i.severity === 'error');
+    expect(errors.map((i) => i.message)).toEqual(['Unknown area gone.', 'Unknown concept project.orders.nope.']);
+  });
+
+  it('rejects a path key that is neither a concept nor an area, and an unknown stage', () => {
+    const parsed = parseProjectFiles(projectFiles('stacks: [node]\npath:\n  Orders: core\n  data.tx.basics: later\n'));
+    expect(parsed.ok).toBe(false);
   });
 });

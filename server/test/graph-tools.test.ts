@@ -38,7 +38,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     const out = await list({ projectRoot: path.join(project.repo, 'src') });
     expect(out).toMatchObject({ repoRoot: project.repo, projectGraph: 'valid', stacks: ['node'], warnings: [] });
     expect(out.stacksFrom).toBe('project-graph');
-    expect(out.concepts).toHaveLength(23 + 4 + 2);
+    expect(out.concepts).toHaveLength(28 + 4 + 2);
     expect(out.count).toBe(out.concepts.length);
   });
 
@@ -85,7 +85,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     const out = await list({});
     expect(out).toMatchObject({ repoRoot: null, projectGraph: 'no-repo', stacksFrom: 'all-layers' });
     expect(out.warnings[0]).toMatch(/Pass projectRoot/);
-    expect(out.concepts).toHaveLength(23 + 4 + 6);
+    expect(out.concepts).toHaveLength(28 + 4 + 6);
   });
 
   it('gets a generic concept with its node extension and its dependents', async () => {
@@ -157,7 +157,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)
   it('applies the dotnet layer named by the project graph', async () => {
     const out = (await call('graph_list_concepts', {})) as { concepts: Row[]; [k: string]: unknown };
     expect(out).toMatchObject({ projectGraph: 'valid', stacks: ['dotnet'], stacksFrom: 'project-graph', warnings: [] });
-    expect(out.concepts).toHaveLength(23 + 6 + 3);
+    expect(out.concepts).toHaveLength(28 + 6 + 3);
     expect(out.concepts.some((c) => c.area === 'node')).toBe(false);
   });
 

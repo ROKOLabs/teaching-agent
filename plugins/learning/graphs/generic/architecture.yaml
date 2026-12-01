@@ -1,0 +1,77 @@
+# Generic backend graph: how a backend is organized. The orientation stage of the learning path
+# (docs/design.md §3.5). Draft until a backend lead validates it.
+status: draft
+validated: { by: null, date: null }
+concepts:
+  - id: architecture.web.request-lifecycle
+    name: How a request travels
+    area: architecture
+    topic: web
+    summary: A client sends an HTTP request that passes the network and a gateway or load balancer, reaches a server process that routes it to code, and comes back as a response; each request is handled on its own.
+    can:
+      - explain: what happens, step by step, between clicking Save in the UI and the row appearing in the database
+      - explain: why the server must not rely on anything kept in memory from a previous request
+      - predict: what the user sees when the server needs 40 seconds and the gateway gives up after 30
+    stacks: [any]
+    resources:
+      - https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview
+      - https://www.rfc-editor.org/rfc/rfc9110.html
+
+  - id: architecture.app.layers
+    name: Layers of a backend app
+    area: architecture
+    topic: app
+    summary: A backend app splits into an API layer (HTTP in and out, input checks), business logic (rules and permissions), and data access (queries), so each rule lives in one place.
+    prerequisites: [architecture.web.request-lifecycle]
+    can:
+      - explain: where a permission check belongs, and why a check only in the controller is not enough
+      - predict: what goes wrong when the same business rule is copied into two controllers and one copy changes
+      - decide: which layer a new rule such as "a closed loan cannot be edited" belongs in
+    stacks: [any]
+    resources:
+      - https://martinfowler.com/bliki/PresentationDomainDataLayering.html
+
+  - id: architecture.system.services
+    name: Monolith, services and BFF
+    area: architecture
+    topic: system
+    summary: A monolith deploys as one unit; services split the system by domain and call each other over the network; a backend for frontend (BFF) shapes data for one UI.
+    prerequisites: [architecture.app.layers]
+    can:
+      - explain: what a BFF does that neither the UI nor the domain services should do
+      - predict: what the UI shows when one service behind the BFF is down
+      - decide: whether a new endpoint belongs in the BFF or in a domain service
+    stacks: [any]
+    resources:
+      - https://martinfowler.com/articles/microservices.html
+      - https://samnewman.io/patterns/architectural/bff/
+
+  - id: architecture.work.background-work
+    name: Request work and background work
+    area: architecture
+    topic: work
+    summary: Short work runs inside the request; long or retryable work goes to a queue, a task table or a scheduled worker, and the UI polls for the result or gets notified.
+    prerequisites: [architecture.web.request-lifecycle]
+    can:
+      - explain: why a ten-minute calculation should not run inside an HTTP request
+      - predict: what happens to a queued task when the worker restarts in the middle of it
+      - decide: whether an export of 50,000 rows runs in the request or as a background task
+    stacks: [any]
+    resources:
+      - https://learn.microsoft.com/en-us/azure/architecture/best-practices/background-jobs
+      - https://12factor.net/processes
+
+  - id: architecture.data.state
+    name: Where state lives
+    area: architecture
+    topic: data
+    summary: The database holds the durable truth; a cache holds a fast copy that can be stale; files go to file or object storage; memory is lost on restart and not shared between server instances.
+    prerequisites: [architecture.app.layers]
+    can:
+      - explain: why two instances of the same server can give different answers when state is kept in memory
+      - predict: what a user sees when a cached value outlives the change in the database
+      - decide: where to store an uploaded file and the data that describes it
+    stacks: [any]
+    resources:
+      - https://12factor.net/backing-services
+      - https://12factor.net/processes

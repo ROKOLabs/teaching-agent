@@ -30244,6 +30244,95 @@ function projectConcepts(project) {
   return project.areas.flatMap((area) => area.data.concepts.map((concept, index) => ({ concept, area, index })));
 }
 
+// server/src/graph/schema.ts
+var SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
+var CONCEPT_ID = new RegExp(`^${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}$`);
+var PROJECT_CONCEPT_ID = new RegExp(`^project\\.${SEGMENT}\\.${SEGMENT}$`);
+var NAME = new RegExp(`^${SEGMENT}$`);
+var conceptId = string2().regex(CONCEPT_ID, "Expected an id like area.topic.concept in kebab-case.");
+var anyConceptId = string2().refine((id) => CONCEPT_ID.test(id) || PROJECT_CONCEPT_ID.test(id), "Expected a concept id.");
+var name = string2().regex(NAME, "Expected a kebab-case name.");
+var text = string2().trim().min(1);
+var Priority = _enum(["required", "useful", "optional"]);
+var CAN_VERBS = ["explain", "predict", "decide"];
+var CanItem = strictObject({ explain: text.optional(), predict: text.optional(), decide: text.optional() }).refine((item) => Object.keys(item).length === 1, "Use exactly one of explain, predict or decide.");
+var resource = url({ protocol: /^https$/, error: "Expected an https URL." }).refine((url2) => !/(^|\.)roadmap\.sh$/.test(new URL(url2).hostname), "roadmap.sh is reference only (CLAUDE.md).");
+var Validated = strictObject({
+  by: text.nullable(),
+  date: iso_exports.date().nullable()
+});
+var Concept = strictObject({
+  id: conceptId,
+  name: text,
+  area: name,
+  topic: name,
+  summary: text,
+  prerequisites: array(conceptId).default([]),
+  can: array(CanItem).min(1),
+  stacks: array(union([literal("any"), name])).min(1),
+  resources: array(resource).default([])
+});
+var Extension = strictObject({
+  id: conceptId,
+  can: array(CanItem).default([]),
+  resources: array(resource).default([]),
+  notes: text.optional()
+});
+var GraphFile = strictObject({
+  status: _enum(["draft", "validated"]),
+  validated: Validated,
+  concepts: array(Concept).default([]),
+  extends: array(Extension).default([])
+});
+var pointer = string2().min(1).refine((p) => !/^([a-zA-Z]:)?[\\/]/.test(p) && !p.split(/[\\/]/).includes(".."), "Expected a path inside the repo.");
+var ProjectConcept = strictObject({
+  id: string2().regex(PROJECT_CONCEPT_ID, "Expected an id like project.<area>.<concept> in kebab-case."),
+  name: text,
+  summary: text,
+  buildsOn: array(anyConceptId).default([]),
+  pointers: array(pointer).default([]),
+  domain: boolean2().default(false),
+  priority: Priority.optional()
+});
+var AreaRef = strictObject({
+  id: name,
+  name: text,
+  summary: text
+});
+var STAGES = ["orientation", "foundations", "core", "advanced"];
+var StageId = _enum(STAGES);
+var AREA_KEY = new RegExp(`^area:${SEGMENT}$`);
+var pathKey = string2().refine(
+  (k) => CONCEPT_ID.test(k) || PROJECT_CONCEPT_ID.test(k) || AREA_KEY.test(k),
+  "Expected a concept id or area:<area id>."
+);
+var PathOverrides = record(pathKey, StageId);
+var Stage = strictObject({
+  id: StageId,
+  name: text,
+  summary: text,
+  concepts: array(conceptId).default([])
+});
+var PathFile = strictObject({
+  status: _enum(["draft", "validated"]),
+  validated: Validated,
+  stages: array(Stage)
+});
+var ProjectGraph = strictObject({
+  project: name,
+  stacks: array(name).min(1),
+  validated: Validated,
+  priorities: record(conceptId, Priority).default({}),
+  areas: array(AreaRef).default([]),
+  /** Moves concepts or whole areas to another stage of the learning path. */
+  path: PathOverrides.default({})
+});
+var AreaGraph = strictObject({
+  area: name,
+  validated: Validated,
+  concepts: array(ProjectConcept).default([])
+});
+
 // server/src/graph/check.ts
 function findCycles(edges) {
   const state = /* @__PURE__ */ new Map();
@@ -30325,6 +30414,32 @@ function checkShared(layers) {
   }
   return issues;
 }
+function checkPath(layers, pathFile, file = "path.yaml") {
+  const issues = [];
+  const err = (at, message) => issues.push({ severity: "error", file, at, message });
+  const ids = pathFile.stages.map((s) => s.id);
+  if (ids.join() !== STAGES.join()) err("stages", `Expected the stages ${STAGES.join(", ")}, in this order.`);
+  const known = /* @__PURE__ */ new Map();
+  for (const layer of layers) for (const c of layer.data.concepts) known.set(c.id, c.prerequisites);
+  const stageOf = /* @__PURE__ */ new Map();
+  pathFile.stages.forEach((stage, i) => {
+    stage.concepts.forEach((id, j) => {
+      const at = `stages.${i}.concepts.${j}`;
+      if (!known.has(id)) err(at, `Unknown concept ${id}.`);
+      else if (stageOf.has(id)) err(at, `${id} is already in an earlier stage.`);
+      else stageOf.set(id, i);
+    });
+  });
+  for (const [id, stage] of stageOf) {
+    for (const pre of known.get(id) ?? []) {
+      const preStage = stageOf.get(pre);
+      if (preStage !== void 0 && preStage > stage) {
+        err("stages", `${id} comes before its prerequisite ${pre}. Move one of them.`);
+      }
+    }
+  }
+  return issues;
+}
 function checkProject(layers, project) {
   const issues = [];
   const { file, data } = project;
@@ -30377,6 +30492,13 @@ function checkProject(layers, project) {
   const edges = /* @__PURE__ */ new Map();
   for (const { concept } of concepts) edges.set(concept.id, concept.buildsOn);
   for (const cycle of findCycles(edges)) add("error", file, void 0, `buildsOn cycle: ${cycle.join(" \u2192 ")}.`);
+  for (const key of Object.keys(data.path)) {
+    const area = key.startsWith("area:") ? key.slice("area:".length) : null;
+    if (area !== null && !areaIds.has(area)) add("error", file, `path.${key}`, `Unknown area ${area}.`);
+    if (area === null && !shared.has(key) && !projectIds.has(key)) {
+      add("error", file, `path.${key}`, `Unknown concept ${key}.`);
+    }
+  }
   const notValidated = "Not validated yet. A backend developer on the project validates it through a PR.";
   if (data.validated.by === null) add("warning", file, "validated", notValidated);
   for (const area of project.areas) {
@@ -30389,76 +30511,6 @@ function checkProject(layers, project) {
 var import_yaml = __toESM(require_dist2(), 1);
 import fs6 from "node:fs";
 import path7 from "node:path";
-
-// server/src/graph/schema.ts
-var SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
-var CONCEPT_ID = new RegExp(`^${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}$`);
-var PROJECT_CONCEPT_ID = new RegExp(`^project\\.${SEGMENT}\\.${SEGMENT}$`);
-var NAME = new RegExp(`^${SEGMENT}$`);
-var conceptId = string2().regex(CONCEPT_ID, "Expected an id like area.topic.concept in kebab-case.");
-var anyConceptId = string2().refine((id) => CONCEPT_ID.test(id) || PROJECT_CONCEPT_ID.test(id), "Expected a concept id.");
-var name = string2().regex(NAME, "Expected a kebab-case name.");
-var text = string2().trim().min(1);
-var Priority = _enum(["required", "useful", "optional"]);
-var CAN_VERBS = ["explain", "predict", "decide"];
-var CanItem = strictObject({ explain: text.optional(), predict: text.optional(), decide: text.optional() }).refine((item) => Object.keys(item).length === 1, "Use exactly one of explain, predict or decide.");
-var resource = url({ protocol: /^https$/, error: "Expected an https URL." }).refine((url2) => !/(^|\.)roadmap\.sh$/.test(new URL(url2).hostname), "roadmap.sh is reference only (CLAUDE.md).");
-var Validated = strictObject({
-  by: text.nullable(),
-  date: iso_exports.date().nullable()
-});
-var Concept = strictObject({
-  id: conceptId,
-  name: text,
-  area: name,
-  topic: name,
-  summary: text,
-  prerequisites: array(conceptId).default([]),
-  can: array(CanItem).min(1),
-  stacks: array(union([literal("any"), name])).min(1),
-  resources: array(resource).default([])
-});
-var Extension = strictObject({
-  id: conceptId,
-  can: array(CanItem).default([]),
-  resources: array(resource).default([]),
-  notes: text.optional()
-});
-var GraphFile = strictObject({
-  status: _enum(["draft", "validated"]),
-  validated: Validated,
-  concepts: array(Concept).default([]),
-  extends: array(Extension).default([])
-});
-var pointer = string2().min(1).refine((p) => !/^([a-zA-Z]:)?[\\/]/.test(p) && !p.split(/[\\/]/).includes(".."), "Expected a path inside the repo.");
-var ProjectConcept = strictObject({
-  id: string2().regex(PROJECT_CONCEPT_ID, "Expected an id like project.<area>.<concept> in kebab-case."),
-  name: text,
-  summary: text,
-  buildsOn: array(anyConceptId).default([]),
-  pointers: array(pointer).default([]),
-  domain: boolean2().default(false),
-  priority: Priority.optional()
-});
-var AreaRef = strictObject({
-  id: name,
-  name: text,
-  summary: text
-});
-var ProjectGraph = strictObject({
-  project: name,
-  stacks: array(name).min(1),
-  validated: Validated,
-  priorities: record(conceptId, Priority).default({}),
-  areas: array(AreaRef).default([])
-});
-var AreaGraph = strictObject({
-  area: name,
-  validated: Validated,
-  concepts: array(ProjectConcept).default([])
-});
-
-// server/src/graph/load.ts
 var PROJECT_GRAPH_DIR = ".learning";
 var PROJECT_GRAPH_PATH = ".learning/project-graph.yaml";
 var AREAS_DIR = ".learning/areas";
@@ -30515,6 +30567,14 @@ function loadSharedLayers(graphsDir) {
     }
   }
   return { layers, issues };
+}
+var PATH_FILE = "path.yaml";
+function loadShippedPath(graphsDir) {
+  const file = path7.join(graphsDir, PATH_FILE);
+  if (!fs6.existsSync(file)) {
+    return { ok: false, issues: [{ severity: "error", file: PATH_FILE, message: `No path file at ${file}.` }] };
+  }
+  return parseYaml(fs6.readFileSync(file, "utf8"), PATH_FILE, PathFile);
 }
 function parseProjectFiles(files) {
   const rootText = files.get(PROJECT_GRAPH_PATH);
@@ -30722,11 +30782,16 @@ var errorsOf = (issues) => issues.filter((i) => i.severity === "error");
 var describeIssues = (issues) => issues.map((i) => [i.file, i.at, i.message].filter(Boolean).join(": ")).join("; ");
 function loadShared(ctx) {
   const { layers, issues } = loadSharedLayers(ctx.graphsDir);
-  const problems = [...errorsOf(issues), ...errorsOf(checkShared(layers))];
-  if (problems.length > 0) {
+  const shippedPath = loadShippedPath(ctx.graphsDir);
+  const problems = [
+    ...errorsOf(issues),
+    ...errorsOf(checkShared(layers)),
+    ...shippedPath.ok ? errorsOf(checkPath(layers, shippedPath.data)) : shippedPath.issues
+  ];
+  if (problems.length > 0 || !shippedPath.ok) {
     return { ok: false, message: `The plugin's graph files are invalid: ${describeIssues(problems)}` };
   }
-  return { ok: true, layers };
+  return { ok: true, layers, path: shippedPath.data };
 }
 function unknownStacks(layers, stacks) {
   const known = [...new Set(layers.flatMap((l) => l.stack ? [l.stack] : []))].sort();
@@ -30740,7 +30805,10 @@ function graphForTool(ctx, input) {
   if (!resolution.ok) {
     warnings.push(`${noRepoMessage(resolution.tried)} Answering from the generic and stack layers only.`);
     const graph2 = mergeGraph({ layers: shared.layers, stacks: input.stacks });
-    return { ok: true, value: { graph: graph2, repoRoot: null, projectGraph: "no-repo", warnings } };
+    return {
+      ok: true,
+      value: { graph: graph2, path: shared.path, projectPath: {}, repoRoot: null, projectGraph: "no-repo", warnings }
+    };
   }
   const repoRoot = resolution.repoRoot;
   const file = loadProjectGraph(repoRoot);
@@ -30749,14 +30817,20 @@ function graphForTool(ctx, input) {
       `No project graph at ${PROJECT_GRAPH_PATH}, so no priorities are set. The project-graph skill creates one.`
     );
     const graph2 = mergeGraph({ layers: shared.layers, stacks: input.stacks });
-    return { ok: true, value: { graph: graph2, repoRoot, projectGraph: "missing", warnings } };
+    return {
+      ok: true,
+      value: { graph: graph2, path: shared.path, projectPath: {}, repoRoot, projectGraph: "missing", warnings }
+    };
   }
   if (!file.ok) {
     warnings.push(
       `The project graph cannot be read (${describeIssues(file.issues)}), so it is ignored. Run project_graph_status.`
     );
     const graph2 = mergeGraph({ layers: shared.layers, stacks: input.stacks });
-    return { ok: true, value: { graph: graph2, repoRoot, projectGraph: "unreadable", warnings } };
+    return {
+      ok: true,
+      value: { graph: graph2, path: shared.path, projectPath: {}, repoRoot, projectGraph: "unreadable", warnings }
+    };
   }
   const projectErrors = errorsOf([...file.issues, ...checkProject(shared.layers, file.data)]);
   if (projectErrors.length > 0) {
@@ -30764,7 +30838,10 @@ function graphForTool(ctx, input) {
   }
   const graph = mergeGraph({ layers: shared.layers, project: file.data, stacks: input.stacks });
   const projectGraph = projectErrors.length > 0 ? "has-errors" : "valid";
-  return { ok: true, value: { graph, repoRoot, projectGraph, warnings } };
+  return {
+    ok: true,
+    value: { graph, path: shared.path, projectPath: file.data.data.path, repoRoot, projectGraph, warnings }
+  };
 }
 var NOT_ENABLED = "Learning is not enabled for this project. The onboard or project-graph skill enables it.";
 var CAPTURE_OFF = "Capture is off: learning is not enabled for this project. Continue the task without capture, and do not enable it.";

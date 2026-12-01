@@ -1,0 +1,64 @@
+# The default learning path (docs/design.md §3.5): every generic and stack concept in one stage,
+# from how a backend is organized to advanced topics. A project moves concepts or areas with the
+# `path` section of its graph, and a developer with pins, skips and moves. Draft until a backend
+# lead validates it.
+status: draft
+validated: { by: null, date: null }
+stages:
+  - id: orientation
+    name: Orientation
+    summary: How a backend is organized and how a request flows through it.
+    concepts:
+      - architecture.web.request-lifecycle
+      - architecture.app.layers
+      - architecture.system.services
+      - architecture.work.background-work
+      - architecture.data.state
+
+  - id: foundations
+    name: Foundations
+    summary: The basics every backend task touches.
+    concepts:
+      - api.http.methods-and-status
+      - api.design.input-validation
+      - api.design.error-responses
+      - data.modeling.relational-schema
+      - security.auth.authn-vs-authz
+      - dotnet.di.service-lifetimes
+      - dotnet.aspnetcore.middleware-pipeline
+      - node.async.error-handling
+
+  - id: core
+    name: Core
+    summary: What you need to build and change features safely.
+    concepts:
+      - data.transactions.basics
+      - data.indexes.basics
+      - data.modeling.migrations
+      - data.access.n-plus-one
+      - api.design.pagination
+      - data.documents.modeling
+      - security.auth.sessions-and-tokens
+      - security.injection.sql-injection
+      - messaging.queues.basics
+      - observability.logging.structured-logs
+      - performance.caching.cache-invalidation
+      - reliability.calls.timeouts-and-retries
+      - dotnet.async.cancellation
+      - dotnet.async.sync-over-async
+      - dotnet.hosting.background-services
+      - node.event-loop.blocking-work
+
+  - id: advanced
+    name: Advanced
+    summary: Concurrency, delivery guarantees and tuning.
+    concepts:
+      - data.transactions.isolation-levels
+      - api.http.idempotency
+      - messaging.queues.delivery-guarantees
+      - reliability.consistency.dual-write
+      - data.access.connection-pooling
+      - data.documents.transactions
+      - dotnet.http.httpclient-lifetime
+      - node.streams.backpressure
+      - node.process.graceful-shutdown

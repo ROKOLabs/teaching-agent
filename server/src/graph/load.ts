@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parseDocument } from 'yaml';
 import type * as z from 'zod/v4';
 import type { AreaLayer, Issue, ProjectLayer, SharedLayer } from './model';
-import { AreaGraph, GraphFile, ProjectGraph } from './schema';
+import { AreaGraph, GraphFile, PathFile, ProjectGraph } from './schema';
 
 /** Where a project keeps its graph, relative to the repo root. */
 export const PROJECT_GRAPH_DIR = '.learning';
@@ -80,6 +80,18 @@ export function loadSharedLayers(graphsDir: string): { layers: SharedLayer[]; is
     }
   }
   return { layers, issues };
+}
+
+/** The default learning path, next to the generic and stacks folders. */
+export const PATH_FILE = 'path.yaml';
+
+/** Loads graphs/path.yaml: the stages of the default learning path (docs/design.md §3.5). */
+export function loadShippedPath(graphsDir: string): Parsed<PathFile> {
+  const file = path.join(graphsDir, PATH_FILE);
+  if (!fs.existsSync(file)) {
+    return { ok: false, issues: [{ severity: 'error', file: PATH_FILE, message: `No path file at ${file}.` }] };
+  }
+  return parseYaml(fs.readFileSync(file, 'utf8'), PATH_FILE, PathFile);
 }
 
 export type ParsedProject = { ok: true; data: ProjectLayer; issues: Issue[] } | { ok: false; issues: Issue[] };

@@ -92,6 +92,37 @@ export const AreaRef = z.strictObject({
   summary: text,
 });
 
+/** The stages of the learning path, in order (docs/design.md §3.5). */
+export const STAGES = ['orientation', 'foundations', 'core', 'advanced'] as const;
+export const StageId = z.enum(STAGES);
+export type StageId = z.infer<typeof StageId>;
+
+/** A key of a path override: a concept id, or area:<area id> for every concept of an area. */
+export const AREA_KEY = new RegExp(`^area:${SEGMENT}$`);
+const pathKey = z
+  .string()
+  .refine(
+    (k) => CONCEPT_ID.test(k) || PROJECT_CONCEPT_ID.test(k) || AREA_KEY.test(k),
+    'Expected a concept id or area:<area id>.',
+  );
+export const PathOverrides = z.record(pathKey, StageId);
+export type PathOverrides = z.infer<typeof PathOverrides>;
+
+export const Stage = z.strictObject({
+  id: StageId,
+  name: text,
+  summary: text,
+  concepts: z.array(conceptId).default([]),
+});
+
+/** plugins/learning/graphs/path.yaml: the default learning path. */
+export const PathFile = z.strictObject({
+  status: z.enum(['draft', 'validated']),
+  validated: Validated,
+  stages: z.array(Stage),
+});
+export type PathFile = z.infer<typeof PathFile>;
+
 /** <project repo>/.learning/project-graph.yaml: the root of the project graph. */
 export const ProjectGraph = z.strictObject({
   project: name,
@@ -99,6 +130,8 @@ export const ProjectGraph = z.strictObject({
   validated: Validated,
   priorities: z.record(conceptId, Priority).default({}),
   areas: z.array(AreaRef).default([]),
+  /** Moves concepts or whole areas to another stage of the learning path. */
+  path: PathOverrides.default({}),
 });
 export type ProjectGraph = z.infer<typeof ProjectGraph>;
 

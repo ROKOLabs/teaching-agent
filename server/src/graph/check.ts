@@ -1,5 +1,6 @@
 // Rules that span graph files. Pure functions: layers in, issues out.
 import { type Issue, type ProjectLayer, projectConcepts, type SharedLayer } from './model';
+import { type PathFile, STAGES } from './schema';
 
 function findCycles(edges: Map<string, string[]>): string[][] {
   const state = new Map<string, 'visiting' | 'done'>();
@@ -88,6 +89,38 @@ export function checkShared(layers: SharedLayer[]): Issue[] {
   return issues;
 }
 
+/**
+ * Checks the default learning path against the shared layers: the 4 stages in order, every
+ * concept known and in one stage, and no concept before a prerequisite's stage.
+ */
+export function checkPath(layers: SharedLayer[], pathFile: PathFile, file = 'path.yaml'): Issue[] {
+  const issues: Issue[] = [];
+  const err = (at: string, message: string) => issues.push({ severity: 'error', file, at, message });
+  const ids = pathFile.stages.map((s) => s.id);
+  if (ids.join() !== STAGES.join()) err('stages', `Expected the stages ${STAGES.join(', ')}, in this order.`);
+
+  const known = new Map<string, string[]>();
+  for (const layer of layers) for (const c of layer.data.concepts) known.set(c.id, c.prerequisites);
+  const stageOf = new Map<string, number>();
+  pathFile.stages.forEach((stage, i) => {
+    stage.concepts.forEach((id, j) => {
+      const at = `stages.${i}.concepts.${j}`;
+      if (!known.has(id)) err(at, `Unknown concept ${id}.`);
+      else if (stageOf.has(id)) err(at, `${id} is already in an earlier stage.`);
+      else stageOf.set(id, i);
+    });
+  });
+  for (const [id, stage] of stageOf) {
+    for (const pre of known.get(id) ?? []) {
+      const preStage = stageOf.get(pre);
+      if (preStage !== undefined && preStage > stage) {
+        err('stages', `${id} comes before its prerequisite ${pre}. Move one of them.`);
+      }
+    }
+  }
+  return issues;
+}
+
 /** Checks a project graph (root and area files) against the shared layers. */
 export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issue[] {
   const issues: Issue[] = [];
@@ -148,6 +181,14 @@ export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issu
   const edges = new Map<string, string[]>();
   for (const { concept } of concepts) edges.set(concept.id, concept.buildsOn);
   for (const cycle of findCycles(edges)) add('error', file, undefined, `buildsOn cycle: ${cycle.join(' → ')}.`);
+
+  for (const key of Object.keys(data.path)) {
+    const area = key.startsWith('area:') ? key.slice('area:'.length) : null;
+    if (area !== null && !areaIds.has(area)) add('error', file, `path.${key}`, `Unknown area ${area}.`);
+    if (area === null && !shared.has(key) && !projectIds.has(key)) {
+      add('error', file, `path.${key}`, `Unknown concept ${key}.`);
+    }
+  }
 
   const notValidated = 'Not validated yet. A backend developer on the project validates it through a PR.';
   if (data.validated.by === null) add('warning', file, 'validated', notValidated);
