@@ -24,12 +24,18 @@ What the developer wants: $ARGUMENTS
    that learning is not enabled is a state, not a failure. Never call `project_enable`. Done
    when you know: project graph or not, learning enabled or not, onboarding progress, and the
    lessons and work sessions waiting.
-2. **No words given: the short tour.** In plain, simple words, about 25 lines at most:
-   - one sentence on what the plugin does;
-   - "How it works" below, as is;
-   - the commands, one line each on when to use them;
-   - one line on their data: where it lives, and that it stays on their machine;
-   - **Your next step:** the one command that fits their state (see "Next step"), with why.
+2. **No words given: the short tour.** Reply in exactly this shape, in plain, simple words.
+   Their state goes only into the last line; no headings, tables or other sections.
+
+   ````
+   <One sentence: what the plugin does for them.>
+
+   <The "How it works" block below, as is, in a code block.>
+
+   <One line on their data: where it lives, and that it stays on their machine.>
+
+   **Your next step:** `<command>`: <why, in one sentence from their state (see "Next step")>.
+   ````
 3. **Words given: a recommendation.** Match them to "What you want" below. Name one command
    (two when one must come first), say why in 1–2 sentences, what will happen and how long it
    takes. When the wish is a planned feature, say so plainly and give the closest thing that
