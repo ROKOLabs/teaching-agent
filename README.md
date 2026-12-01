@@ -5,17 +5,29 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: learning sessions (M7).
+Status: learning path and map (M8).
 - **Not sure where to start?** Run `/learning:ask` for a short tour of the plugin and your next
   step, or `/learning:ask <what you want>` to get the command that fits.
+- **Learning path.** Everything follows one path in 4 stages: orientation (how the backend is
+  organized and how a request flows), foundations, core and advanced. A stage opens when the key
+  concepts before it have passed: introduced or better, taught in a learning session, or skipped.
+  Our default is `plugins/learning/graphs/path.yaml`. A project can move concepts or whole areas
+  with a `path` section in `.learning/project-graph.yaml` (backend leads change it in a PR), and
+  you can pin, skip or move concepts for yourself in a learning session ("teach me X", "skip X",
+  "move area X to core"); that is kept in `path.json` in your data folder.
+- **Learning map.** Run `/learning:map` for a local page with your whole path: every stage and
+  concept, its band and status, and what a locked concept waits for. Copy "teach me …" from it
+  into `/learning:learn` to learn that concept next.
 - **Project graph.** Run `/learning:project-graph` in a project repo to draft its graph under
-  `.learning/` with the agent: a root file plus one file per area of the repo. Then commit it on a
+  `.learning/` with the agent: a root file, an `overview` area (the solution structure and the
+  request flow, the first stage of the path), plus one file per area of the repo. On an existing
+  graph, `/learning:project-graph area overview` adds the overview area. Then commit it on a
   branch and ask backend developers to validate the root and the areas they own in the PR. A hook
   keeps the agent's file tools out of `.learning/`, so the agent writes those files only through
   `project_graph_write`. To fill in `validated`, edit the file yourself.
 - **Onboarding.** Run `/learning:onboard` for one short part (about 10 minutes) that checks what
   you already know. The first run asks for 1-2 areas you work in. Onboarding covers the required
-  concepts and those areas, most important first; run it again whenever you have time.
+  concepts and those areas in path order, orientation first; run it again whenever you have time.
 - **Capture during work.** In a project you enabled, the agent uses the `capture` skill while you
   work: it records learning moments for later lessons, explains only decisions you agreed to and
   steps that were verified, and asks its learning questions in the question panel. At the start
@@ -25,8 +37,9 @@ Status: learning sessions (M7).
   reminder off, set `ROKO_LEARNING_CAPTURE_REMINDER=off`. In a project you didn't enable, the
   hooks write nothing and the skill stays silent.
 - **Learning sessions.** Run `/learning:learn` in the checkout that has `.learning`, when it suits
-  you. It checks up to 3 concepts you met but were never checked on, then teaches lessons from
-  your own work sessions, oldest first: a consolidator agent turns each session (its transcript
+  you. It teaches along your path: your pins, then the next concepts of your current stage, then
+  checks of concepts you met, then lessons from your own work sessions, oldest first, once their
+  stage is open: a consolidator agent turns each session (its transcript
   and moments) into a handoff of backend lessons. Each lesson checks the concept at your level and
   asks for your feedback, all in plain text. After every 3 lessons (about 15 minutes) you choose to continue or stop;
   you can stop at any time, and the next run resumes at the next lesson. Handoffs are in
@@ -38,7 +51,7 @@ The plugin's tools cover the backend knowledge graph (`graph_list_concepts`,
 `onboarding_next`, `evidence_record`, `profile_progress`, `profile_add_discovered`), and work
 sessions (`work_concepts`, `moments_record`, `offer_decline`), and learning sessions
 (`handoffs_pending`, `session_digest`, `handoffs_save`, `handoffs_mark_done`,
-`feedback_record`). A hook allows
+`feedback_record`), and the path (`path_update`, `path_map`). A hook allows
 the tools that only read or write your data home without asking; `project_graph_write` and
 `project_enable` always ask. Personal data stays in `~/.roko-learning/` on your machine, and only
 for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
