@@ -21,6 +21,7 @@ const ids = {
   byWorkItem: 'cccc-3',
   other: 'dddd-4',
   noMoments: 'eeee-5',
+  otherWorkOnBranch: 'gggg-7',
   current: 'ffff-6',
 };
 
@@ -33,7 +34,6 @@ const moment = (sessionId: string, minutesBeforeNow: number, extra: Partial<Mome
   conceptIds: [],
   codeRefs: ['src/Payments/PaymentService.cs:40'],
   stable: true,
-  workItem: 'Refund work',
   ...extra,
 });
 
@@ -129,6 +129,8 @@ describe.each<Era>(['legacy', 'modern'])('walkthrough tools (%s era)', (era) => 
     appendMoment(dir(), moment(ids.subBranch, 290));
     started(ids.byWorkItem, 200, transcript('by-work-item', ['main']));
     appendMoment(dir(), moment(ids.byWorkItem, 190, { workItem: 'PR 12 / PAY-7 review' }));
+    started(ids.otherWorkOnBranch, 150, transcript('other-work', [BRANCH]));
+    appendMoment(dir(), moment(ids.otherWorkOnBranch, 140, { workItem: 'Notification center concept' }));
     started(ids.other, 100, transcript('other', ['dev/PAY-8']));
     appendMoment(dir(), moment(ids.other, 90, { workItem: 'PAY-8' }));
     started(ids.noMoments, 80, transcript('no-moments', [BRANCH]));
@@ -138,7 +140,7 @@ describe.each<Era>(['legacy', 'modern'])('walkthrough tools (%s era)', (era) => 
       id: 'hand-1',
       createdAt: at(50),
       sessionIds: [ids.onBranch],
-      workItem: 'Refund work',
+      workItem: null,
       source: 'transcript',
       lessons: [
         {

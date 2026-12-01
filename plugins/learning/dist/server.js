@@ -33348,10 +33348,11 @@ function branchMatches(gitBranch, branch) {
   return gitBranch === branch || gitBranch.startsWith(`${branch}-`);
 }
 function matchSession(input) {
-  if (input.sessionBranches.some((b) => branchMatches(b, input.branch))) return "branch";
   const keys = ticketKeys(input.branch);
-  if (keys.length > 0 && input.workItems.some((w) => ticketKeys(w).some((k) => keys.includes(k)))) return "workItem";
-  return null;
+  if (keys.length > 0 && input.workItems.length > 0) {
+    return input.workItems.some((w) => ticketKeys(w).some((k) => keys.includes(k))) ? "workItem" : null;
+  }
+  return input.sessionBranches().some((b) => branchMatches(b, input.branch)) ? "branch" : null;
 }
 
 // server/src/model/work.ts
@@ -33468,7 +33469,7 @@ function registerWalkthroughContext(server, ctx) {
   server.registerTool(
     "walkthrough_context",
     {
-      description: "For a change walkthrough: give the changed files (from git diff --name-only) and the branch. Returns each mapped file's project concepts with the developer's band and path status (unmapped lists the rest), the request flow to order the stops by (the overview area; overview: false when the project has none, then use areas in order), and the developer's work sessions of the change: matched by the transcript's git branch (the branch or <branch>-*) or by the ticket key of the branch in a work item, each with its stable moments, handoff lessons and edited files. Read more of a session with session_digest, from: start.",
+      description: "For a change walkthrough: give the changed files (from git diff --name-only) and the branch. Returns each mapped file's project concepts with the developer's band and path status (unmapped lists the rest), the request flow to order the stops by (the overview area; overview: false when the project has none, then use areas in order), and the developer's work sessions of the change: by the ticket key of the branch in their work items, or, for a session without work items or a branch without a key, by the transcript's git branch (the branch or <branch>-*); each with its stable moments, handoff lessons and edited files. Read more of a session with session_digest, from: start.",
       inputSchema: object({
         projectRoot: projectRootInput,
         files: array(string2().min(1).max(500)).min(1).max(300).describe("The changed files, relative to the repo root."),
@@ -33577,14 +33578,11 @@ function registerWalkthroughContext(server, ctx) {
           ...own2.flatMap((h) => h.workItem ? [h.workItem] : [])
         ];
         const transcriptPath = view.session.transcriptPath;
-        let matchedBy = matchSession({ branch: changeBranch, sessionBranches: [], workItems });
-        if (matchedBy === null && transcriptPath) {
-          const branches = transcriptBranches(
-            transcriptPath,
-            (b) => matchSession({ branch: changeBranch, sessionBranches: [b], workItems: [] }) !== null
-          );
-          matchedBy = matchSession({ branch: changeBranch, sessionBranches: branches ?? [], workItems });
-        }
+        const matchedBy = matchSession({
+          branch: changeBranch,
+          workItems,
+          sessionBranches: () => transcriptPath ? transcriptBranches(transcriptPath, (b) => branchMatches(b, changeBranch)) ?? [] : []
+        });
         if (matchedBy === null) continue;
         if (moments.length === 0 && lessons.length === 0) {
           sessionsWithoutMoments++;

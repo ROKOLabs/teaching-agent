@@ -31,13 +31,29 @@ describe('branchMatches', () => {
 
 describe('matchSession', () => {
   const branch = 'dev/PAY-7';
-  it('matches by branch first, then by a ticket key in a work item', () => {
-    expect(matchSession({ branch, sessionBranches: ['main', 'dev/PAY-7'], workItems: [] })).toBe('branch');
-    expect(matchSession({ branch, sessionBranches: ['main'], workItems: ['PR 12 / PAY-7 review'] })).toBe('workItem');
-    expect(matchSession({ branch, sessionBranches: ['dev/PAY-8'], workItems: ['PAY-8'] })).toBeNull();
+  const on =
+    (...branches: string[]) =>
+    () =>
+      branches;
+  const never = () => {
+    throw new Error('read the transcript although the work items decide');
+  };
+
+  it('lets work items decide when the branch has a ticket key, without reading the transcript', () => {
+    expect(matchSession({ branch, workItems: ['PR 12 / PAY-7 review'], sessionBranches: never })).toBe('workItem');
+    expect(matchSession({ branch, workItems: ['PAY-8'], sessionBranches: never })).toBeNull();
+    // Other work done in a checkout that stays on the branch.
+    expect(matchSession({ branch, workItems: ['Notification center concept'], sessionBranches: never })).toBeNull();
   });
-  it('never matches by work item for a branch without a ticket key', () => {
-    expect(matchSession({ branch: 'feature/refunds', sessionBranches: [], workItems: ['refunds'] })).toBeNull();
+
+  it('uses the branch for a session without work items, or a branch without a ticket key', () => {
+    expect(matchSession({ branch, workItems: [], sessionBranches: on('main', 'dev/PAY-7') })).toBe('branch');
+    expect(matchSession({ branch, workItems: [], sessionBranches: on('dev/PAY-7-be') })).toBe('branch');
+    expect(matchSession({ branch, workItems: [], sessionBranches: on('main') })).toBeNull();
+    expect(
+      matchSession({ branch: 'feature/refunds', workItems: ['refunds'], sessionBranches: on('feature/refunds') }),
+    ).toBe('branch');
+    expect(matchSession({ branch: 'feature/refunds', workItems: ['refunds'], sessionBranches: on('main') })).toBeNull();
   });
 });
 
