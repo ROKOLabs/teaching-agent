@@ -72,6 +72,7 @@ any time             /learning:map             your whole path on one local page
 | To understand a ticket they finished, or what the agent and they did | `/learning:learn`: its lessons come from their work sessions, oldest first |
 | To learn while working | Nothing to run: capture works in enabled projects. Answer "Quick check" when it offers one. |
 | Fewer interruptions | Answer "Later, in a learning session" to an offer; it comes back in 3 days. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the capture reminder off. |
+| The message box pre-fills answers | That is Claude Code's prompt suggestion. Turn it off: Settings → Claude Code (desktop app), `/config` (CLI), or `promptSuggestionEnabled` set to `false` in `~/.claude/settings.json` (Cursor or VS Code extension). |
 | To stop a learning session | Say stop. The next `/learning:learn` resumes at the next lesson. |
 | To see or delete their data | The files in `~/.roko-learning/projects/<project>/` are plain JSON lines; deleting a line takes effect at once. |
 | To see their path or their progress | `/learning:map`: every stage and concept, with what each one waits for |

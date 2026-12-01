@@ -153,6 +153,15 @@ describe('learn skill', () => {
   });
 });
 
+describe('prompt suggestion tip', () => {
+  it.each(['learn', 'onboard', 'ask'])('%s tells how to turn prompt suggestions off', (skill) => {
+    const text = fs.readFileSync(path.join(skillsDir, skill, 'SKILL.md'), 'utf8');
+    expect(text).toContain('prompt suggestion');
+    expect(text).toContain('promptSuggestionEnabled');
+    expect(text).toContain('`/config`');
+  });
+});
+
 describe('ask skill', () => {
   const text = fs.readFileSync(path.join(skillsDir, 'ask', 'SKILL.md'), 'utf8');
 

@@ -32,7 +32,10 @@ Notes from the developer: $ARGUMENTS
 3. **Triage.** Show "Part N of M, <stage>, about X minutes" (`progress.partNumber`,
    `progress.partsOf`, the concepts' `stage`, `part.minutes`; for an extra part say "extra part,
    K left"). Parts follow the learning path: orientation (how the backend is organized) first,
-   then foundations, core and advanced. List the part's concepts by name. Ask once, for all of them: know it, heard of it, or never heard of it. Record each
+   then foundations, core and advanced. Show this tip once per run, as is: "💡 If the message
+   box pre-fills an answer, that is Claude Code's prompt suggestion. Turn it off: Settings →
+   Claude Code in the desktop app, `/config` in the CLI, or `promptSuggestionEnabled` set to
+   `false` in `~/.claude/settings.json` for the Cursor or VS Code extension." List the part's concepts by name. Ask once, for all of them: know it, heard of it, or never heard of it. Record each
    "never heard of it" with `evidence_record` (`source: self_rating`, `outcome: dont_know`,
    `context: onboarding`) and skip its questions. "Know it" and "heard of it" only send the
    concept to the checks; the checks record the evidence. Done when every concept has a triage

@@ -44,6 +44,9 @@ Status: learning path and map (M8).
   asks for your feedback, all in plain text. After every 3 lessons (about 15 minutes) you choose to continue or stop;
   you can stop at any time, and the next run resumes at the next lesson. Handoffs are in
   `handoffs/` and your feedback in `feedback.jsonl`, both in the project's data folder.
+  If the message box pre-fills the answer to a check, that is Claude Code's prompt suggestion:
+  turn it off in Settings → Claude Code (desktop app), with `/config` (CLI), or with
+  `"promptSuggestionEnabled": false` in `~/.claude/settings.json` (Cursor or VS Code extension).
 
 The plugin's tools cover the backend knowledge graph (`graph_list_concepts`,
 `graph_get_concept`), a project's graph (`project_scan`, `project_graph_status`,

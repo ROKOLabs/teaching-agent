@@ -42,6 +42,10 @@ Notes from the developer: $ARGUMENTS
    - Say where they are in one line: "📍 <currentName>: <gatePassed> of <gateTotal> key concepts",
      and what waits: lessons from work that are open, and `lessonsWaiting` with the stage they
      wait for.
+   - Then this tip, as is: "💡 If the message box pre-fills an answer, that is Claude Code's
+     prompt suggestion. Turn it off: Settings → Claude Code in the desktop app, `/config` in the
+     CLI, or `promptSuggestionEnabled` set to `false` in `~/.claude/settings.json` for the Cursor
+     or VS Code extension."
 2. **Path lessons.** Teach each concept of `path.next` (pins first, then the current stage), by
    "Path lesson" in reference.md. Done when each has a lesson, or the developer chose to stop.
 3. **Checks first.** For each `checkFirst` concept: `graph_get_concept`, one check question at
