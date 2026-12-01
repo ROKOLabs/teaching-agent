@@ -189,6 +189,9 @@ describe('learn skill on the path', () => {
     expect(text).toContain('**Map first.**');
     expect(text.replace(/\s+/g, ' ')).toContain('never a lesson from work that `handoffs_pending` marks `open: false`');
     expect(text).toContain('## Path lesson');
+    const flat = text.replace(/\s+/g, ' ');
+    expect(flat).toContain('Skip this step, background consolidation included, while `path.current` is `orientation`');
+    expect(flat).toContain('After 2 consolidations in a row that give no open lesson, stop consolidating');
     expect(text).toMatch(/"teach me X" → `path_update` pin/);
   });
 });

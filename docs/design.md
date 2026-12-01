@@ -363,8 +363,13 @@ A **handoff** (`handoffs/<id>.json`) holds the lessons from one work session:
 `{id, kind, title, conceptIds, whatHappened, keyPoint, developerReasoning, codeRefs, momentIds}`,
 where `kind` is a moment type, there are 1–5 concept ids, and a handoff has at most
 `handoffMaxLessons` (config) lessons. `done` maps each taught lesson id to its time.
-`feedback.jsonl` lines are `{handoffId, lessonId, rating: useful | ok | not_useful, wrong, note,
-sessionId, at}`.
+`feedback.jsonl` lines are `{handoffId, lessonId, conceptId, rating: useful | ok | not_useful,
+wrong, note, sessionId, at}`: `handoffId` and `lessonId` for a lesson from work, `conceptId` for a
+path lesson (§3.5).
+
+In `learn`, lessons from work wait while the current stage is `orientation`, so `learn` doesn't
+consolidate work sessions then. After 2 consolidations in a row that give no open lesson, it
+stops consolidating for that session.
 
 Levels and confidence are not stored: the server computes them from `evidence.jsonl` on every
 read, so deleting a line takes effect at once. Files are human-readable so a developer can

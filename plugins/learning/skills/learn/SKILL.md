@@ -47,9 +47,13 @@ Notes from the developer: $ARGUMENTS
 3. **Checks first.** For each `checkFirst` concept: `graph_get_concept`, one check question at
    `nextCheckLevel`, grade it, `evidence_record` with `source: answer`,
    `context: learning_session`, then the right answer in 1–2 sentences.
-4. **Lessons from work, oldest first.**
+4. **Lessons from work, oldest first.** Skip this step, background consolidation included,
+   while `path.current` is `orientation`: every lesson from work waits for it, so consolidating
+   now would only cost time and money.
    - Take `next` from `handoffs_pending`: the oldest handoff with an open lesson. Teach only its
      lessons with `open: true`, by "Lesson from work" in reference.md.
+   - After 2 consolidations in a row that give no open lesson, stop consolidating for this
+     session and go to step 5.
    - When `next` is null and `readySessions` is not empty, start the
      `learning:session-consolidator` agent for the oldest ready session and wait for its reply.
      Its prompt: "Consolidate work session <sessionId>. projectRoot: <your working directory>."
