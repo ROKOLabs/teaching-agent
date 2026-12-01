@@ -2,11 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
 import { loadProjectGraph } from '../graph/load';
-import { Priority } from '../graph/schema';
+import { Priority, StageId } from '../graph/schema';
 import { readOnboarding, writeOnboarding } from '../home/personal-store';
 import { MODEL } from '../model/config';
 import { coreSize, onboardingPlan, type PlanPart } from '../model/onboarding';
 import { assessAll, NOT_ASSESSED } from '../model/profile';
+import { pathForTool } from './learning-path';
 import { BandOutput, personalForTool, skippedWarning } from './personal';
 import { fail, graphForTool, ok, ProjectGraphState, projectRootInput } from './shared';
 
@@ -24,6 +25,7 @@ const PartConcept = z.object({
   neededBy: z.string().nullable().describe('Set when the concept is in the plan as a prerequisite of this one.'),
   band: BandOutput,
   nextCheckLevel: z.number(),
+  stage: StageId.nullable().describe('The stage of the learning path: orientation, foundations, core or advanced.'),
 });
 
 export function registerOnboardingNext(server: McpServer, ctx: ToolContext): void {
@@ -32,8 +34,8 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
     'onboarding_next',
     {
       description:
-        'The next onboarding part for the developer in this project: 3-5 concepts to check, most important first, ' +
-        'with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus ' +
+        'The next onboarding part for the developer in this project: 3-5 concepts to check, in the order of the ' +
+        'learning path (orientation, foundations, core, advanced), with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus ' +
         'areas the developer picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or ' +
         'change the focus (it is saved). Until a focus is set, part is null and areas lists the choices. Works only ' +
         'in an enabled project with a project graph.',
@@ -99,6 +101,8 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
       const areaRefs = file.data.data.areas;
       const known = new Set(areaRefs.map((a) => a.id));
       const warnings = [...loaded.value.warnings, ...skippedWarning(skipped)];
+      const learning = pathForTool(personal.value, loaded.value);
+      warnings.push(...learning.warnings);
 
       if (focusAreas) {
         const unknown = focusAreas.filter((a) => !known.has(a));
@@ -118,7 +122,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         id: a.id,
         name: a.name,
         summary: a.summary,
-        coreConcepts: coreSize(graph.concepts, [a.id]),
+        coreConcepts: coreSize(graph.concepts, [a.id], learning.onboarding),
         projectConcepts: graph.concepts.filter((c) => c.layer === 'project' && c.topic === a.id).length,
         focus: focus.includes(a.id),
       }));
@@ -127,7 +131,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         return ok({ ...base, focusAreas: null, part: null, progress: null, coreDone: false, warnings });
       }
 
-      const plan = onboardingPlan({ concepts: graph.concepts, records, focusAreas: focus });
+      const plan = onboardingPlan({ concepts: graph.concepts, records, focusAreas: focus, path: learning.onboarding });
       const assessments = assessAll(records);
       const toPart = (kind: 'core' | 'extra', part: PlanPart) => ({
         kind,

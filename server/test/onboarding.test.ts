@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { loadProjectGraph, loadSharedLayers } from '../src/graph/load';
 import { mergeGraph } from '../src/graph/merge';
 import type { MergedConcept } from '../src/graph/model';
-import type { Priority } from '../src/graph/schema';
+import type { Priority, StageId } from '../src/graph/schema';
 import type { EvidenceRecord } from '../src/model/evidence';
 import { checkedIds, coreSize, onboardingPlan, onboardingScope } from '../src/model/onboarding';
 import { graphsDir } from './project-fixture';
@@ -215,5 +215,61 @@ describe('the payments-api fixture', () => {
 
   it('has parts of at most 5 concepts', () => {
     for (const part of [...plan.core, ...plan.extra]) expect(part.concepts.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('onboarding in path order', () => {
+  const mk = (id: string, extra: Partial<MergedConcept> = {}): MergedConcept => ({
+    id,
+    name: id,
+    area: id.split('.')[0] ?? '',
+    topic: id.split('.')[1] ?? null,
+    summary: 'S',
+    prerequisites: [],
+    can: [],
+    resources: [],
+    stacks: ['any'],
+    stackNotes: [],
+    pointers: [],
+    domain: false,
+    priority: 'required',
+    layer: 'generic',
+    source: 'f',
+    draft: true,
+    ...extra,
+  });
+  const concepts = [
+    mk('api.http.status'),
+    mk('data.tx.basics'),
+    mk('data.tx.more'),
+    mk('architecture.web.request', { priority: null }),
+    mk('architecture.app.layers', { priority: null }),
+    mk('architecture.data.state', { priority: null }),
+  ];
+  const stages: Record<string, StageId> = {
+    'architecture.web.request': 'orientation',
+    'architecture.app.layers': 'orientation',
+    'architecture.data.state': 'orientation',
+    'api.http.status': 'foundations',
+    'data.tx.basics': 'core',
+    'data.tx.more': 'core',
+  };
+  const pathOf = (skips: string[] = []) => ({
+    stageOf: (id: string) => stages[id],
+    alwaysCore: new Set(['architecture.web.request', 'architecture.app.layers', 'architecture.data.state']),
+    skips: new Set(skips),
+  });
+
+  it('starts with orientation even without priorities, and starts a new part at a stage change', () => {
+    const plan = onboardingPlan({ concepts, records: [], focusAreas: [], path: pathOf() });
+    expect(plan.core.map((p) => p.concepts.map((c) => c.stage))).toEqual([
+      ['orientation', 'orientation', 'orientation'],
+      ['foundations', 'core', 'core'],
+    ]);
+  });
+
+  it('leaves skipped concepts out of the scope', () => {
+    const plan = onboardingPlan({ concepts, records: [], focusAreas: [], path: pathOf(['architecture.data.state']) });
+    expect(plan.progress.coreTotal).toBe(5);
   });
 });

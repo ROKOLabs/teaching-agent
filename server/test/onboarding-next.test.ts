@@ -64,6 +64,13 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
     expect(result.part.concepts.length).toBeLessThanOrEqual(5);
     expect(result.part.minutes).toBe(result.part.concepts.length * 2);
     expect(result.part.concepts[0]).toMatchObject({ band: 'not-assessed', nextCheckLevel: 2 });
+    expect(result.part.concepts.map((c: { id: string; stage: string }) => [c.id, c.stage])).toEqual([
+      ['architecture.web.request-lifecycle', 'orientation'],
+      ['architecture.app.layers', 'orientation'],
+      ['architecture.system.services', 'orientation'],
+      ['architecture.work.background-work', 'orientation'],
+      ['architecture.data.state', 'orientation'],
+    ]);
     expect(result.progress).toMatchObject({ coreChecked: 0, partNumber: 1 });
     expect(result.areas.find((a: { id: string }) => a.id === 'settlement').focus).toBe(true);
 

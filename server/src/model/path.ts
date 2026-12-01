@@ -6,7 +6,7 @@ import { type PathFile, type PathOverrides, STAGES, type StageId } from '../grap
 import { type Band, isWeakSign } from './confidence';
 import { MODEL } from './config';
 import type { EvidenceRecord } from './evidence';
-import { EXTRA_RANK, onboardingScope, orderConcepts } from './onboarding';
+import { EXTRA_RANK, type OnboardingPath, onboardingScope, orderConcepts } from './onboarding';
 import { assessAll, NOT_ASSESSED } from './profile';
 
 /** The project area whose concepts are always orientation. */
@@ -118,6 +118,28 @@ export function stagesOf(input: {
   return stages;
 }
 
+/** The concepts that are always core: orientation and the project's overview area. */
+export function alwaysCoreOf(concepts: readonly MergedConcept[], stages: ReadonlyMap<string, StageId>): Set<string> {
+  return new Set(
+    concepts
+      .filter((c) => stages.get(c.id) === 'orientation' || (c.layer === 'project' && c.topic === OVERVIEW_AREA))
+      .map((c) => c.id),
+  );
+}
+
+/** The path as onboarding uses it. */
+export function onboardingPathOf(
+  concepts: readonly MergedConcept[],
+  stages: ReadonlyMap<string, StageId>,
+  personal: PersonalPath,
+): OnboardingPath {
+  return {
+    stageOf: (id) => stages.get(id),
+    alwaysCore: alwaysCoreOf(concepts, stages),
+    skips: new Set(personal.skips),
+  };
+}
+
 /** A concept passed the gate: skipped, introduced or better, or taught in a learning session. */
 export function passedIds(
   records: readonly EvidenceRecord[],
@@ -148,12 +170,10 @@ export function learningPath(input: {
   const bandOf = (id: string) => (assessments.get(id) ?? NOT_ASSESSED).band;
   const passed = passedIds(records, bandOf, skips);
 
-  const alwaysCore = new Set(
-    input.concepts
-      .filter((c) => stages.get(c.id) === 'orientation' || (c.layer === 'project' && c.topic === OVERVIEW_AREA))
-      .map((c) => c.id),
-  );
-  const scope = onboardingScope(input.concepts, input.focusAreas, { alwaysCore, skips });
+  const scope = onboardingScope(input.concepts, input.focusAreas, {
+    alwaysCore: alwaysCoreOf(input.concepts, stages),
+    skips,
+  });
   const gate = new Set([...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id));
 
   const currentIndex = (() => {

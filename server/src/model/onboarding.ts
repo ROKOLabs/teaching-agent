@@ -1,7 +1,7 @@
 // The onboarding plan (docs/design.md §6) as pure functions over the merged graph, the evidence
 // log and the developer's focus areas. Nothing here is stored: the plan is computed on every call.
 import type { MergedConcept } from '../graph/model';
-import type { Priority } from '../graph/schema';
+import { type Priority, STAGES, type StageId } from '../graph/schema';
 import { isWeakSign } from './confidence';
 import { MODEL } from './config';
 import type { EvidenceRecord } from './evidence';
@@ -27,6 +27,15 @@ export interface PlanConcept {
   priority: Priority | null;
   domain: boolean;
   neededBy: string | null;
+  /** The stage of the learning path (docs/design.md §3.5); null without a path. */
+  stage: StageId | null;
+}
+
+/** The learning path as onboarding sees it: the stage of each concept, what is always core, what is skipped. */
+export interface OnboardingPath {
+  stageOf: (id: string) => StageId | undefined;
+  alwaysCore: ReadonlySet<string>;
+  skips: ReadonlySet<string>;
 }
 
 export interface PlanPart {
@@ -101,8 +110,12 @@ export function onboardingScope(
 }
 
 /** The number of core concepts for a focus, for choosing areas. */
-export function coreSize(concepts: readonly MergedConcept[], focusAreas: readonly string[]): number {
-  return [...onboardingScope(concepts, focusAreas).values()].filter((e) => e.rank < EXTRA_RANK).length;
+export function coreSize(
+  concepts: readonly MergedConcept[],
+  focusAreas: readonly string[],
+  path?: OnboardingPath,
+): number {
+  return [...onboardingScope(concepts, focusAreas, path ?? {}).values()].filter((e) => e.rank < EXTRA_RANK).length;
 }
 
 /**
@@ -120,9 +133,14 @@ export function checkedIds(records: readonly EvidenceRecord[]): Set<string> {
   return checked;
 }
 
-/** Topological order, prerequisites first; among ready concepts by rank, group, graph order. */
-function order(ids: readonly string[], scope: Map<string, ScopeEntry>, byId: Map<string, MergedConcept>): string[] {
-  return orderConcepts(ids, byId, (id) => [(scope.get(id) as ScopeEntry).rank]);
+/** Topological order, prerequisites first; among ready concepts by stage, rank, group, graph order. */
+function order(
+  ids: readonly string[],
+  scope: Map<string, ScopeEntry>,
+  byId: Map<string, MergedConcept>,
+  stageIndex: (id: string) => number,
+): string[] {
+  return orderConcepts(ids, byId, (id) => [stageIndex(id), (scope.get(id) as ScopeEntry).rank]);
 }
 
 /**
@@ -162,15 +180,17 @@ export function orderConcepts(
 }
 
 /** Cut an ordered list into parts of up to partMax, starting a new part at a group change once a
- * part has partMin concepts. */
-function cut(ids: readonly string[], byId: Map<string, MergedConcept>): string[][] {
+ * part has partMin concepts. A group includes the stage, so a stage change starts a part too. */
+function cut(ids: readonly string[], byId: Map<string, MergedConcept>, stageIndex: (id: string) => number): string[][] {
   const { partMin, partMax } = MODEL.onboarding;
   const parts: string[][] = [];
   let current: string[] = [];
   for (const id of ids) {
     const last = current.at(-1);
     const groupChange =
-      last !== undefined && groupOf(byId.get(last) as MergedConcept) !== groupOf(byId.get(id) as MergedConcept);
+      last !== undefined &&
+      (groupOf(byId.get(last) as MergedConcept) !== groupOf(byId.get(id) as MergedConcept) ||
+        stageIndex(last) !== stageIndex(id));
     if (current.length >= partMax || (current.length >= partMin && groupChange)) {
       parts.push(current);
       current = [];
@@ -195,9 +215,15 @@ export function onboardingPlan(input: {
   concepts: readonly MergedConcept[];
   records: readonly EvidenceRecord[];
   focusAreas: readonly string[];
+  path?: OnboardingPath;
 }): OnboardingPlan {
   const byId = new Map(input.concepts.map((c) => [c.id, c]));
-  const scope = onboardingScope(input.concepts, input.focusAreas);
+  const scope = onboardingScope(input.concepts, input.focusAreas, input.path ?? {});
+  const stageOf = (id: string) => input.path?.stageOf(id) ?? null;
+  const stageIndex = (id: string) => {
+    const stage = stageOf(id);
+    return stage === null ? 0 : STAGES.indexOf(stage);
+  };
   const checked = checkedIds(input.records);
   const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id);
   const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id]) => id);
@@ -215,13 +241,15 @@ export function onboardingPlan(input: {
         priority: c.priority,
         domain: c.domain,
         neededBy: (scope.get(id) as ScopeEntry).neededBy,
+        stage: stageOf(id),
       };
     }),
   });
 
-  const core = cut(order(open(coreIds), scope, byId), byId).map(toPart);
-  const extra = cut(order(open(extraIds), scope, byId), byId).map(toPart);
-  const partsOf = cut(order(coreIds, scope, byId), byId).length;
+  const parts = (ids: string[]) => cut(order(ids, scope, byId, stageIndex), byId, stageIndex);
+  const core = parts(open(coreIds)).map(toPart);
+  const extra = parts(open(extraIds)).map(toPart);
+  const partsOf = parts(coreIds).length;
   return {
     core,
     extra,
