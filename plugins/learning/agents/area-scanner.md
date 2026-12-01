@@ -32,6 +32,26 @@ current file.
    Write as many as the area really has. Done when the area's important mechanisms and domain
    concepts each have a concept, or the area has none.
 
+## Overview area
+
+When the prompt says "overview area", draft the map a newcomer needs before any other area:
+how the backend fits together. It is the first stage of the developer's learning path, so write
+it for someone who knows frontend but not this backend. Write 2–4 project concepts
+(`project.overview.<name>`), each with pointers to the files that show it:
+
+- **solution-structure:** the solutions, hosts and services, and what each one is for;
+- **request-flow:** one request from the UI to the database and back, through every hop
+  (for example UI → BFF → API → business logic → data access → database), with the files of
+  each hop;
+- **deployables** when the repo has several: what runs where (web apps, APIs, workers,
+  scheduled jobs) and how they talk to each other;
+- **background-work** when work leaves the request: queues, task tables, workers.
+
+Use `buildsOn` with the orientation concepts among the candidates
+(`architecture.web.request-lifecycle`, `architecture.app.layers`, `architecture.system.services`,
+`architecture.work.background-work`, `architecture.data.state`). Set no `priority`: overview
+concepts are always core.
+
 ## Rules
 
 - **Priority:** `required` when the project uses it and a frontend developer's backend task will

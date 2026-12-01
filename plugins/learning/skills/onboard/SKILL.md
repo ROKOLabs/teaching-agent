@@ -29,9 +29,10 @@ Notes from the developer: $ARGUMENTS
    works in. Call `onboarding_next` again with their `focusAreas`. Done when `part` is set, or
    when `part` is null because everything is checked: then say so and stop.
 
-3. **Triage.** Show "Part N of M, about X minutes" (`progress.partNumber`, `progress.partsOf`,
-   `part.minutes`; for an extra part say "extra part, K left") and list the part's concepts by
-   name. Ask once, for all of them: know it, heard of it, or never heard of it. Record each
+3. **Triage.** Show "Part N of M, <stage>, about X minutes" (`progress.partNumber`,
+   `progress.partsOf`, the concepts' `stage`, `part.minutes`; for an extra part say "extra part,
+   K left"). Parts follow the learning path: orientation (how the backend is organized) first,
+   then foundations, core and advanced. List the part's concepts by name. Ask once, for all of them: know it, heard of it, or never heard of it. Record each
    "never heard of it" with `evidence_record` (`source: self_rating`, `outcome: dont_know`,
    `context: onboarding`) and skip its questions. "Know it" and "heard of it" only send the
    concept to the checks; the checks record the evidence. Done when every concept has a triage

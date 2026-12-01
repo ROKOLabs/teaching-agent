@@ -118,7 +118,14 @@ describe('learn skill', () => {
   const text = ['SKILL.md', 'reference.md']
     .map((f) => fs.readFileSync(path.join(skillsDir, 'learn', f), 'utf8'))
     .join('\n');
-  const USED = ['handoffs_pending', 'graph_get_concept', 'evidence_record', 'feedback_record', 'handoffs_mark_done'];
+  const USED = [
+    'handoffs_pending',
+    'graph_get_concept',
+    'evidence_record',
+    'feedback_record',
+    'handoffs_mark_done',
+    'path_update',
+  ];
 
   it('names learning tools that exist, and starts the consolidator agent', async () => {
     const conn = await connect('legacy');
@@ -151,7 +158,7 @@ describe('ask skill', () => {
 
   it('names only commands that exist, and never enables a project', () => {
     const commands = [...new Set([...text.matchAll(/\/learning:([a-z-]+)/g)].map((m) => m[1] as string))];
-    expect(commands.sort()).toEqual(['learn', 'onboard', 'project-graph']);
+    expect(commands.sort()).toEqual(['learn', 'map', 'onboard', 'project-graph']);
     for (const c of commands) expect(fs.existsSync(path.join(skillsDir, c, 'SKILL.md')), c).toBe(true);
     expect(text).toContain('Never call `project_enable`');
     expect(text).not.toContain('project_graph_write');
@@ -173,7 +180,36 @@ describe('capture stays out of the skills that record their own evidence', () =>
   });
 });
 
-describe.each(['project-graph', 'onboard', 'learn', 'ask'])('%s skill', (skill) => {
+describe('learn skill on the path', () => {
+  const text = ['SKILL.md', 'reference.md']
+    .map((f) => fs.readFileSync(path.join(skillsDir, 'learn', f), 'utf8'))
+    .join('\n');
+
+  it("teaches the map first, never a waiting lesson, and takes the developer's picks", () => {
+    expect(text).toContain('**Map first.**');
+    expect(text.replace(/\s+/g, ' ')).toContain('never a lesson from work that `handoffs_pending` marks `open: false`');
+    expect(text).toContain('## Path lesson');
+    expect(text).toMatch(/"teach me X" → `path_update` pin/);
+  });
+});
+
+describe('map skill', () => {
+  it('writes the map with path_map only', () => {
+    const fm = frontmatter('map');
+    expect(fm['allowed-tools']).toBe(`${PREFIX}path_map`);
+  });
+});
+
+describe('project-graph overview area', () => {
+  it('drafts the overview area first, with its own scanner rules', () => {
+    const skill = fs.readFileSync(path.join(skillsDir, 'project-graph', 'SKILL.md'), 'utf8');
+    const scanner = fs.readFileSync(path.resolve(skillsDir, '../agents/area-scanner.md'), 'utf8');
+    expect(skill).toMatch(/The first area is always `overview`/);
+    expect(scanner).toContain('## Overview area');
+  });
+});
+
+describe.each(['project-graph', 'onboard', 'learn', 'ask', 'map'])('%s skill', (skill) => {
   const fm = frontmatter(skill);
 
   it('is a command skill that cannot write files itself', () => {

@@ -48,7 +48,9 @@ once per project     /learning:project-graph   map the repo's backend (.learning
 once, in parts       /learning:onboard         short parts that check what you already know (~10 min)
 while you work       capture (automatic)       notes learning moments, explains agreed decisions,
                                                may offer a 2-minute check
-when you have time   /learning:learn           lessons from your own recent work (~15 min), stop any time
+when you have time   /learning:learn           lessons along your path: how the backend is organized
+                                               first, then your own recent work (~15 min)
+any time             /learning:map             your whole path on one local page; pick what's next
 ```
 
 ## Next step
@@ -72,9 +74,10 @@ when you have time   /learning:learn           lessons from your own recent work
 | Fewer interruptions | Answer "Later, in a learning session" to an offer; it comes back in 3 days. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the capture reminder off. |
 | To stop a learning session | Say stop. The next `/learning:learn` resumes at the next lesson. |
 | To see or delete their data | The files in `~/.roko-learning/projects/<project>/` are plain JSON lines; deleting a line takes effect at once. |
+| To see their path or their progress | `/learning:map`: every stage and concept, with what each one waits for |
+| To learn a specific concept now | `/learning:learn teach me <name> (<id>)`; the id is on the map |
+| To skip a concept, or change the order of the path | In `/learning:learn`: "skip <id>", or "move area <id> to <stage>" |
 | A walkthrough of a PR, a branch or a diff | Planned. Today: ask the agent in any session to explain the branch's diff top-down. |
-| To pick a concept to learn, or a learning path | Planned. Today: ask the agent in any session to explain the concept. |
-| A progress page | Planned. |
 
 ## Rules
 

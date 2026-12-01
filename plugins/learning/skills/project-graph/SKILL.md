@@ -34,8 +34,11 @@ Notes from the developer: $ARGUMENTS
    developer which stacks you found and why, and use the stacks they confirm. Done when the
    stack list is agreed.
 
-3. **Areas.** From the scan, propose the areas: compose services, backend solution folders and
-   the biggest backend folders, merged where they form one part of the system. Give each an id
+3. **Areas.** The first area is always `overview` (name "Overview"): how the backend fits
+   together. It has no folders of its own; its scanner reads across the repo (see step 5). In
+   update mode, add it when it is missing. Then, from the scan, propose the other areas: compose
+   services, backend solution folders and the biggest backend folders, merged where they form one
+   part of the system. Give each an id
    (kebab-case), a name, a one-line summary and its folders. Then build the **coverage
    checklist**: every compose service and every backend folder from the scan, each mapped to an
    area or marked "not project-specific" or "not backend" with a reason (tests, archive,
@@ -48,7 +51,9 @@ Notes from the developer: $ARGUMENTS
 5. **Scan the areas.** Start one `learning:area-scanner` subagent per area, up to 10 at a time,
    in parallel and in the foreground (`run_in_background: false`), so their results come back in
    this turn and this skill's tool rules stay in force. Give each: the area's id, name, summary and folders; the stacks; the candidate
-   list; in update mode the area's current file; and the developer's notes. When the scan counted
+   list; in update mode the area's current file; and the developer's notes. For `overview`, give
+   the solution and compose files, the hosts and entry points from the scan, and the other areas'
+   summaries, and say "overview area" so the scanner follows its overview rules. When the scan counted
    fewer than 100 files and the notes don't ask for subagents, read the areas yourself by the
    scanner's steps instead. Done when every area has its area file and its list of used generic
    concepts.
