@@ -54,4 +54,6 @@ export const MODEL = {
     lessonsPerCheckpoint: 3,
   },
   handoffMaxLessons: 8,
+  /** The learning path (docs/design.md §3.5): how many next concepts a learning session gets. */
+  path: { nextConcepts: 3 },
 } as const;

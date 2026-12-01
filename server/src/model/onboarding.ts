@@ -10,7 +10,7 @@ const PRIORITY_RANK: Record<Priority, number> = { required: 0, useful: 1, option
 /** Domain concepts go last within their priority. */
 const DOMAIN_STEP = 0.5;
 /** Ranks below this are core; the rest is extra. */
-const EXTRA_RANK = 1;
+export const EXTRA_RANK = 1;
 
 export interface ScopeEntry {
   rank: number;
@@ -64,11 +64,18 @@ const groupOf = (c: MergedConcept): string => (c.layer === 'project' ? `project.
 export function onboardingScope(
   concepts: readonly MergedConcept[],
   focusAreas: readonly string[],
+  options: { alwaysCore?: ReadonlySet<string>; skips?: ReadonlySet<string> } = {},
 ): Map<string, ScopeEntry> {
   const byId = new Map(concepts.map((c) => [c.id, c]));
   const focus = new Set(focusAreas);
+  const skips = options.skips ?? new Set<string>();
   const scope = new Map<string, ScopeEntry>();
   for (const c of concepts) {
+    if (skips.has(c.id)) continue;
+    if (options.alwaysCore?.has(c.id)) {
+      scope.set(c.id, { rank: 0, neededBy: null });
+      continue;
+    }
     const rank = rankOf(c);
     if (rank === null) continue;
     if (c.layer === 'project' && !focus.has(c.topic ?? '')) continue;
@@ -81,7 +88,7 @@ export function onboardingScope(
     const entry = scope.get(id) as ScopeEntry;
     for (const preId of byId.get(id)?.prerequisites ?? []) {
       const pre = byId.get(preId);
-      if (!pre) continue;
+      if (!pre || skips.has(preId)) continue;
       const outside = pre.layer === 'project' && !focus.has(pre.topic ?? '');
       const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
       const current = scope.get(preId);
@@ -115,12 +122,24 @@ export function checkedIds(records: readonly EvidenceRecord[]): Set<string> {
 
 /** Topological order, prerequisites first; among ready concepts by rank, group, graph order. */
 function order(ids: readonly string[], scope: Map<string, ScopeEntry>, byId: Map<string, MergedConcept>): string[] {
+  return orderConcepts(ids, byId, (id) => [(scope.get(id) as ScopeEntry).rank]);
+}
+
+/**
+ * Topological order, prerequisites first. Among the concepts that are ready, the smallest
+ * `lead` key comes first (compared element by element), then the group, then the graph order.
+ */
+export function orderConcepts(
+  ids: readonly string[],
+  byId: ReadonlyMap<string, MergedConcept>,
+  lead: (id: string) => readonly number[],
+): string[] {
   const index = new Map([...byId.keys()].map((id, i) => [id, i]));
   const groupIndex = new Map<string, number>();
   for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
-  const key = (id: string): [number, number, number] => {
-    const c = byId.get(id) as MergedConcept;
-    return [(scope.get(id) as ScopeEntry).rank, groupIndex.get(groupOf(c)) ?? 0, index.get(id) ?? 0];
+  const key = (id: string): number[] => {
+    const c = byId.get(id);
+    return [...lead(id), c ? (groupIndex.get(groupOf(c)) ?? 0) : 0, index.get(id) ?? Number.MAX_SAFE_INTEGER];
   };
   const before = (a: string, b: string): boolean => {
     const [ka, kb] = [key(a), key(b)];

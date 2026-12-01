@@ -29858,7 +29858,9 @@ var MODEL = {
     checksFirst: 3,
     lessonsPerCheckpoint: 3
   },
-  handoffMaxLessons: 8
+  handoffMaxLessons: 8,
+  /** The learning path (docs/design.md §3.5): how many next concepts a learning session gets. */
+  path: { nextConcepts: 3 }
 };
 
 // server/src/model/confidence.ts
@@ -31677,11 +31679,17 @@ var DOMAIN_STEP = 0.5;
 var EXTRA_RANK = 1;
 var rankOf = (c) => c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
 var groupOf = (c) => c.layer === "project" ? `project.${c.topic}` : c.area;
-function onboardingScope(concepts, focusAreas) {
+function onboardingScope(concepts, focusAreas, options = {}) {
   const byId = new Map(concepts.map((c) => [c.id, c]));
   const focus = new Set(focusAreas);
+  const skips = options.skips ?? /* @__PURE__ */ new Set();
   const scope = /* @__PURE__ */ new Map();
   for (const c of concepts) {
+    if (skips.has(c.id)) continue;
+    if (options.alwaysCore?.has(c.id)) {
+      scope.set(c.id, { rank: 0, neededBy: null });
+      continue;
+    }
     const rank = rankOf(c);
     if (rank === null) continue;
     if (c.layer === "project" && !focus.has(c.topic ?? "")) continue;
@@ -31693,7 +31701,7 @@ function onboardingScope(concepts, focusAreas) {
     const entry = scope.get(id);
     for (const preId of byId.get(id)?.prerequisites ?? []) {
       const pre = byId.get(preId);
-      if (!pre) continue;
+      if (!pre || skips.has(preId)) continue;
       const outside = pre.layer === "project" && !focus.has(pre.topic ?? "");
       const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
       const current = scope.get(preId);
@@ -31717,12 +31725,15 @@ function checkedIds(records) {
   return checked;
 }
 function order(ids, scope, byId) {
+  return orderConcepts(ids, byId, (id) => [scope.get(id).rank]);
+}
+function orderConcepts(ids, byId, lead) {
   const index = new Map([...byId.keys()].map((id, i) => [id, i]));
   const groupIndex = /* @__PURE__ */ new Map();
   for (const c of byId.values()) if (!groupIndex.has(groupOf(c))) groupIndex.set(groupOf(c), groupIndex.size);
   const key = (id) => {
     const c = byId.get(id);
-    return [scope.get(id).rank, groupIndex.get(groupOf(c)) ?? 0, index.get(id) ?? 0];
+    return [...lead(id), c ? groupIndex.get(groupOf(c)) ?? 0 : 0, index.get(id) ?? Number.MAX_SAFE_INTEGER];
   };
   const before = (a, b) => {
     const [ka, kb] = [key(a), key(b)];
