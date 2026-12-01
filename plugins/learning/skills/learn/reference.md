@@ -9,7 +9,7 @@ others only when they help.
 1. **Prepare.** `graph_get_concept` for the concept: its band, `level`, `nextCheckLevel`,
    summary, `can` statements, `resources` and `pointers`. For a project concept, read 1–2 of its
    pointers (or the lesson's `codeRefs`) so you can talk about this project's code.
-2. **The lesson message.** Head it "Lesson: <title> (<work item>)". Then:
+2. **The lesson message.** Head it "📘 **Lesson: <title>** (<work item>)". Then:
    - **What happened:** `whatHappened` in 2–3 sentences, with the file, and the developer's own
      reasoning when there is one.
    - **The concept**, by the developer's band:
@@ -22,14 +22,14 @@ others only when they help.
 
    - When the handoff's `source` is `moments`, say once that the session's transcript is gone and
      the lesson rests on the recorded moments only.
-3. **Check.** One check panel. Grade it, `evidence_record` with `source: answer`, the `level`,
+3. **Check.** One check question (see "Questions"). Grade it, `evidence_record` with `source: answer`, the `level`,
    `selfConfidence`, `context: learning_session`, the `question`, a short `note`, and
    `sessionId`.
-4. **Answer and reading.** Start the next message with the right answer in 1–2 sentences and
-   `keyPoint` when the answer missed it. Then where to read more: the concept's `resources`
+4. **Answer and reading.** Start the next message with the grade and the right answer in 1–2
+   sentences, and `keyPoint` when the answer missed it. Then where to read more: the concept's `resources`
    (official docs for the project's versions) for a generic or stack concept, its `pointers` for
    a project concept.
-5. **Feedback.** One feedback panel, then `feedback_record` and `handoffs_mark_done` with the
+5. **Feedback.** The feedback question, then `feedback_record` and `handoffs_mark_done` with the
    lesson id. Done when both are recorded.
 
 ## Question rules
@@ -38,33 +38,34 @@ Write and grade questions by the onboard skill's rules (`../onboard/reference.md
 file's folder): levels, scenarios not definitions, the grading table, the re-ask for an answer
 on another angle.
 
-## Panels
+## Questions
 
-Every question goes through `AskUserQuestion`. The panel adds an "Other" choice by itself, where
-the developer types their own answer. Where `AskUserQuestion` is not available (another agent,
-`claude -p`), ask the same questions in text, one panel per message, as the last section of the
-message, and wait for the answer.
+Ask in plain text: a learning session has nothing else competing for the developer's attention.
+Put one question at the end of its message, then wait for the answer. Ask once, and never remind.
+Keep the emojis to these markers.
 
-### Check panel
+**Check** (also the checks of step 2 in SKILL.md), under about 300 characters:
 
-| Question | Header | Options |
-| --- | --- | --- |
-| The check question, under about 300 characters. At level 2 and up, end it with "(type your answer in Other)". | `Check` | Level 1: its answer choices. Level 2 and up: "I don't know, show me the answer", "Skip this one". |
-| "How sure are you?" | `Confidence` | "Low", "Medium", "High" |
+> ❓ **Check** - **<concept name>**: <the question>
+>
+> How sure are you: low, medium or high? "I don't know" is a fine answer.
 
-"I don't know" is `outcome: dont_know`. "Skip this one", or no answer: record nothing.
+A level-1 question lists its choices as A, B, C. "I don't know" is `outcome: dont_know`. "Skip",
+or a reply about something else: record nothing.
 
-### Feedback panel
+**After the answer**, at the start of the next message:
 
-| Question | Header | Options |
-| --- | --- | --- |
-| "How useful was this lesson?" | `Useful?` | "Useful", "OK", "Not useful" |
-| "Is anything in it wrong? If so, say what in Other." | `Wrong?` | "No, it's right", "Not sure" |
+> ✅ Correct / 🟡 Partly / ❌ Not quite - 💡 <the right answer in 1–2 sentences>
+>
+> 📚 Read more: <resources or pointers>
 
-An answer in Other on the second question is `wrong: true` with that text as the `note`. With
-no answer, record nothing and still mark the lesson done.
+**Feedback**, after the reading:
 
-### Checkpoint panel
+> 🗳️ **Feedback** - How useful was this lesson: useful, OK or not useful? Is anything in it wrong?
 
-After every 3 lessons: "That's about 15 minutes. Continue, or stop here? Your progress is
-saved." Header `Continue?`, options "Continue", "Stop here".
+Map the reply to `rating`. When they say something is wrong, record `wrong: true` with their
+words as the `note`. A reply without feedback: record nothing and still mark the lesson done.
+
+**Checkpoint**, after every 3 lessons:
+
+> ⏸️ That's about 15 minutes. Continue, or stop here? Your progress is saved.

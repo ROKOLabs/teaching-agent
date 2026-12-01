@@ -22,8 +22,9 @@ Notes from the developer: $ARGUMENTS
 
 1. **Stop means stop.** When the developer says stop, end at once with the summary of step 5.
    Progress is saved per lesson, so the next run resumes at the next lesson.
-2. **Questions in the panel.** Ask every question with `AskUserQuestion`, by the forms in
-   [reference.md](${CLAUDE_SKILL_DIR}/reference.md). Ask once, and never remind.
+2. **Questions in text.** Ask every question in plain text, one at the end of its message, by
+   the forms in [reference.md](${CLAUDE_SKILL_DIR}/reference.md), "Questions". Ask once, and
+   never remind.
 3. **Their work first.** Every lesson starts from what happened in their session, never from a
    textbook definition.
 
@@ -37,8 +38,8 @@ Notes from the developer: $ARGUMENTS
      (mention `runningSessions` when it is above 0, because those become ready later), suggest
      `/learning:onboard`, and stop.
    - Otherwise say in one line what is waiting: lessons left, work sessions to go through.
-2. **Checks first.** For each `checkFirst` concept: `graph_get_concept`, one check panel at
-   `nextCheckLevel` ("Check panel" in reference.md), grade it, `evidence_record` with
+2. **Checks first.** For each `checkFirst` concept: `graph_get_concept`, one check question at
+   `nextCheckLevel` ("Questions" in reference.md), grade it, `evidence_record` with
    `source: answer`, `context: learning_session`, then the right answer in 1–2 sentences. Done
    when each `checkFirst` concept has an answer or was skipped.
 3. **The next handoff, oldest work first.**
@@ -52,7 +53,7 @@ Notes from the developer: $ARGUMENTS
      already running, wait for its reply instead of starting another.
    - Done when you have a handoff with lessons left, or none is left: then go to step 5.
 4. **Lessons.** Teach each lesson that is not done, in order, by "One lesson" in reference.md.
-   After every 3 lessons ask the checkpoint panel; "Stop here" goes to step 5. When the handoff
+   After every 3 lessons ask the checkpoint question; "stop" goes to step 5. When the handoff
    is done, call `handoffs_pending` again and go back to step 3.
 5. **End.** Show a table of this session: lesson or check, concept, result (the band from
    `evidence_record`). Say what is left (lessons, work sessions) and that `/learning:learn`

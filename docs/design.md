@@ -451,6 +451,7 @@ error a command writes one line to stderr and exits 0.
 | Skill (auto) | `capture` | During work: record moments, tips at stable points, design moments |
 | Skill (command) | `onboard` | The next onboarding part (~10 min), in order of importance |
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
+| Skill (command) | `ask` | The front door: with no words, a short tour of the plugin and the developer's next step; with words, the command that fits |
 | Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
 | Skill (command) | `progress` | Generate and open the local progress page |
 | Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
@@ -551,9 +552,11 @@ pointers. Offer "this lesson is wrong" and a rating on every lesson.
   with a "continue or stop?" checkpoint after every `learn.lessonsPerCheckpoint` lessons.
 - When no handoff is open, `learn` starts the consolidator for the oldest ready session and
   waits. While it teaches, it consolidates the next session in the background.
-- A lesson: what happened in the developer's work, the concept at their level, one check in the
-  question panel (`context: learning_session`), the right answer, where to read more, and a
-  feedback panel. Every question goes through the question panel, as in work.
+- A lesson: what happened in the developer's work, the concept at their level, one check
+  (`context: learning_session`), the right answer, where to read more, and a feedback question.
+- Questions are plain text with a few emoji markers, one at the end of its message. Unlike
+  work, nothing competes for the developer's attention in a learning session, and a check needs
+  an open answer that a panel would push into "Other".
 - Capture stays out of `learn`, `onboard` and `project-graph`: each records its own evidence.
 
 ## 7. Privacy
