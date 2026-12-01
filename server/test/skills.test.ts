@@ -214,16 +214,20 @@ describe('map skill', () => {
 
 describe('walkthrough skill', () => {
   const fm = frontmatter('walkthrough');
-  const allowed = String(fm['allowed-tools']).match(/Bash\([^)]*\)|\S+/g) ?? [];
+  const allowed = String(fm['allowed-tools']).match(/(?:Bash|PowerShell)\([^)]*\)|\S+/g) ?? [];
   const text = ['SKILL.md', 'reference.md']
     .map((f) => fs.readFileSync(path.join(skillsDir, 'walkthrough', f), 'utf8'))
     .join('\n');
 
   it('pre-approves only read-only git commands, never fetch or branch', () => {
     const READ_ONLY = ['diff', 'log', 'show', 'merge-base', 'rev-parse', 'status', 'for-each-ref', 'symbolic-ref'];
-    const git = allowed.filter((t) => t.startsWith('Bash('));
-    expect(git.map((t) => /^Bash\(git ([a-z-]+) \*\)$/.exec(t)?.[1]).sort()).toEqual([...READ_ONLY].sort());
-    expect(allowed.filter((t) => !t.startsWith('Bash(') && !t.startsWith(PREFIX))).toEqual(['Read', 'Glob', 'Grep']);
+    for (const shell of ['Bash', 'PowerShell']) {
+      const git = allowed.filter((t) => t.startsWith(`${shell}(`));
+      const commands = git.map((t) => new RegExp(`^${shell}\\(git ([a-z-]+) \\*\\)$`).exec(t)?.[1]);
+      expect(commands.sort(), shell).toEqual([...READ_ONLY].sort());
+    }
+    const other = allowed.filter((t) => !/^(Bash|PowerShell)\(/.test(t) && !t.startsWith(PREFIX));
+    expect(other).toEqual(['Read', 'Glob', 'Grep']);
   });
 
   it('names the learning tools it uses, and marks every reason with its source', () => {

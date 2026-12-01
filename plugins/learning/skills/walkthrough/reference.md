@@ -14,8 +14,9 @@ first of `origin/master` and `origin/main` that `git rev-parse --verify --quiet`
 | `area <id>` | read the pointers in `.learning/areas/<id>.yaml`, then show `git log <default> --first-parent -n 10 --format="%h %ad %s" --date=short -- <pointers>` as a numbered list, and ask which one. Then resolve it as a commit |
 
 Say in one line what you resolved: "🔎 <what>: <N> files changed, <base short sha>..<head short
-sha>". For a colleague's change, also say that the reasons come from the code, because their
-work sessions aren't on this machine.
+sha>". For a colleague's change, add: "<author>'s work sessions aren't on this machine, so the
+reasons come from the code (📝)." Refer to the author by name, or as "the author"; never guess a
+pronoun.
 
 ## Stops
 
@@ -52,7 +53,7 @@ Head it "🗺️ **<what>: the big picture**". Then:
 - **How to ask about a line**, once: "Select lines in your editor and ask: the Claude Code
   extension (Cursor or VS Code) sends the selection with your message, and Alt+K inserts it as
   `@file#5-10`. Here you can also paste `path:line`."
-- Uncommitted files, when there are any, as "in progress" (rule 3).
+- For the current branch only: uncommitted files, when there are any, as "in progress" (rule 3).
 
 End with the prompt of "Stop".
 

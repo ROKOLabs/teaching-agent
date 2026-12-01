@@ -2,7 +2,7 @@
 description: Walk through a change top-down, from the request flow to the lines, with the reasoning from the developer's own work sessions. Works on their branch, a colleague's branch, a merged PR or an area's history. They can ask about any line.
 argument-hint: "[nothing for this branch, a branch name, 'PR #32777', a commit, or 'area <id>']"
 disable-model-invocation: true
-allowed-tools: mcp__plugin_learning_learning__walkthrough_context mcp__plugin_learning_learning__session_digest mcp__plugin_learning_learning__graph_get_concept mcp__plugin_learning_learning__path_update mcp__plugin_learning_learning__feedback_record Read Glob Grep Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git merge-base *) Bash(git rev-parse *) Bash(git status *) Bash(git for-each-ref *) Bash(git symbolic-ref *)
+allowed-tools: mcp__plugin_learning_learning__walkthrough_context mcp__plugin_learning_learning__session_digest mcp__plugin_learning_learning__graph_get_concept mcp__plugin_learning_learning__path_update mcp__plugin_learning_learning__feedback_record Read Glob Grep Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git merge-base *) Bash(git rev-parse *) Bash(git status *) Bash(git for-each-ref *) Bash(git symbolic-ref *) PowerShell(git diff *) PowerShell(git log *) PowerShell(git show *) PowerShell(git merge-base *) PowerShell(git rev-parse *) PowerShell(git status *) PowerShell(git for-each-ref *) PowerShell(git symbolic-ref *)
 disallowed-tools: Write Edit NotebookEdit
 ---
 
@@ -22,11 +22,13 @@ What to walk through: $ARGUMENTS
 ## Rules
 
 1. **Stop means stop.** When the developer says stop, end at once with step 6.
-2. **Read only.** Run only the git commands in `allowed-tools`. The one exception is
+2. **Read only.** Run only the git commands in `allowed-tools`, one per call, from your working
+   directory: no `cd`, `;`, `&&`, `||` or pipes, so the pre-approved rules match and nothing asks. The one exception is
    `git fetch origin <branch>`, for a colleague's branch that has no local ref: say why in one
    line, then call it. Never check out, switch, reset or delete anything.
-3. **Committed code only.** Explain committed changes. List uncommitted files once as
-   "in progress", and don't explain them: they are not stable yet.
+3. **Committed code only.** Explain committed changes. In a walkthrough of the current branch,
+   list uncommitted files once as "in progress", and don't explain them: they are not stable
+   yet. Any other walkthrough leaves the checkout's uncommitted files out.
 4. **Every why has a source.** Mark each reason: "🧠 from your session on <date>" (moments,
    lessons, a session digest) or "📝 read from the code" (your reading of the diff). When
    neither tells why, say so; never invent the developer's reasons.
