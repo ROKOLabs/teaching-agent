@@ -43,15 +43,21 @@ export const Handoff = z.object({
 });
 export type Handoff = z.infer<typeof Handoff>;
 
-export const Feedback = z.object({
-  handoffId: z.string().regex(SESSION_ID),
-  lessonId: z.string().regex(LESSON_ID),
-  rating: z.enum(RATINGS),
-  wrong: z.boolean(),
-  note: z.string().max(1000).optional(),
-  sessionId: z.string().regex(SESSION_ID).optional(),
-  at: time,
-});
+/** Feedback on a lesson from work (handoffId and lessonId) or on a path lesson (conceptId). */
+export const Feedback = z
+  .object({
+    handoffId: z.string().regex(SESSION_ID).optional(),
+    lessonId: z.string().regex(LESSON_ID).optional(),
+    conceptId: z.string().min(1).max(200).optional(),
+    rating: z.enum(RATINGS),
+    wrong: z.boolean(),
+    note: z.string().max(1000).optional(),
+    sessionId: z.string().regex(SESSION_ID).optional(),
+    at: time,
+  })
+  .refine((f) => (f.handoffId !== undefined && f.lessonId !== undefined) || f.conceptId !== undefined, {
+    message: 'Give handoffId and lessonId for a lesson from work, or conceptId for a path lesson.',
+  });
 export type Feedback = z.infer<typeof Feedback>;
 
 export function handoffFileOf(projectDir: string, handoffId: string): string {

@@ -31030,13 +31030,16 @@ var Handoff = object({
   done: record(string2(), time3)
 });
 var Feedback = object({
-  handoffId: string2().regex(SESSION_ID),
-  lessonId: string2().regex(LESSON_ID),
+  handoffId: string2().regex(SESSION_ID).optional(),
+  lessonId: string2().regex(LESSON_ID).optional(),
+  conceptId: string2().min(1).max(200).optional(),
   rating: _enum(RATINGS),
   wrong: boolean2(),
   note: string2().max(1e3).optional(),
   sessionId: string2().regex(SESSION_ID).optional(),
   at: time3
+}).refine((f) => f.handoffId !== void 0 && f.lessonId !== void 0 || f.conceptId !== void 0, {
+  message: "Give handoffId and lessonId for a lesson from work, or conceptId for a path lesson."
 });
 function handoffFileOf(projectDir, handoffId) {
   if (!SESSION_ID.test(handoffId)) throw new Error(`Invalid handoff id: ${handoffId}`);
@@ -31082,40 +31085,119 @@ function appendFeedback(projectDir, feedback) {
 `);
 }
 
+// server/src/tools/learning-session.ts
+import fs10 from "node:fs";
+
+// server/src/model/learn.ts
+var momentsAfter = (moments, through) => moments.filter((m) => through === null || m.at > through).sort((a, b) => a.at.localeCompare(b.at));
+function sessionState(input) {
+  const { session, moments, transcriptChangedAt, now } = input;
+  const transcript = session.transcriptPath === null ? "none" : transcriptChangedAt === null ? "gone" : "present";
+  const newMoments = momentsAfter(moments, session.consolidatedThrough);
+  const view = (state) => ({ session, state, newMoments, transcript });
+  if (session.sessionId === input.currentSessionId) return view("current");
+  if (moments.length === 0) return view("no-moments");
+  if (newMoments.length === 0) return view("done");
+  if (session.endedAt !== null) return view("ready");
+  const lastMoment = Date.parse(newMoments.at(-1)?.at ?? "");
+  const lastChange = transcriptChangedAt ?? lastMoment;
+  const quietMs = MODEL.learn.sessionQuietMinutes * 6e4;
+  return view(now.getTime() - lastChange >= quietMs ? "ready" : "running");
+}
+function checkFirst(input) {
+  const picked = /* @__PURE__ */ new Map();
+  const add = (conceptId2, why) => {
+    if (picked.size >= input.max || picked.has(conceptId2)) return;
+    if (!input.known(conceptId2) || input.bandOf(conceptId2) !== "not-assessed") return;
+    picked.set(conceptId2, why);
+  };
+  const declines = [...input.declines].sort((a, b) => a.at.localeCompare(b.at));
+  for (const d of declines) add(d.conceptId, `you chose "later" on ${d.day}`);
+  for (const t of input.touched) add(t.conceptId, t.workItem ? `came up in ${t.workItem}` : "came up in your work");
+  return [...picked].map(([conceptId2, why]) => ({ conceptId: conceptId2, why }));
+}
+
+// server/src/tools/learning-session.ts
+function changedAt(file) {
+  if (file === null) return null;
+  try {
+    return fs10.statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
+}
+function sessionViews(ctx, dir, currentSessionId) {
+  const { events, skipped } = readSessionEvents(dir);
+  const warnings = [];
+  if (skipped > 0) warnings.push(`${skipped} line(s) of pending-sessions.jsonl could not be read and were skipped.`);
+  const now = ctx.now();
+  const views = foldSessions(events).map((session) => {
+    const { moments, skipped: badMoments } = readMoments(dir, session.sessionId);
+    if (badMoments > 0) warnings.push(`${badMoments} moment line(s) of ${session.sessionId} were skipped.`);
+    return sessionState({
+      session,
+      moments,
+      transcriptChangedAt: changedAt(session.transcriptPath),
+      now,
+      currentSessionId
+    });
+  });
+  return { views, warnings };
+}
+function knownConcepts(ctx, projectRoot, personal) {
+  const known = new Set(personal.graph.discovered.map((d) => d.id));
+  const loaded = graphForTool(ctx, { projectRoot });
+  if (loaded.ok) for (const c of loaded.value.graph.concepts) known.add(c.id);
+  return known;
+}
+
 // server/src/tools/feedback-record.ts
 function registerFeedbackRecord(server, ctx) {
   server.registerTool(
     "feedback_record",
     {
-      description: "Record the developer's feedback on a lesson: how useful it was, and whether anything in it is wrong (with what, in their words).",
+      description: "Record the developer's feedback on a lesson: how useful it was, and whether anything in it is wrong (with what, in their words). For a lesson from work pass handoffId and lessonId; for a path lesson pass conceptId.",
       inputSchema: object({
         projectRoot: projectRootInput,
-        handoffId: string2().regex(SESSION_ID),
-        lessonId: string2().regex(LESSON_ID),
+        handoffId: string2().regex(SESSION_ID).optional(),
+        lessonId: string2().regex(LESSON_ID).optional(),
+        conceptId: string2().min(1).max(200).optional().describe("The concept of a path lesson."),
         rating: _enum(RATINGS),
         wrong: boolean2().default(false).describe("True when the developer says something in the lesson is wrong."),
         note: string2().max(1e3).optional().describe("What is wrong, or other remarks, in the developer's words."),
         sessionId: string2().regex(SESSION_ID).optional().describe("The id of this learning session.")
       }),
-      outputSchema: object({ handoffId: string2(), lessonId: string2(), at: string2() })
+      outputSchema: object({ at: string2() })
     },
-    async ({ projectRoot, handoffId, lessonId, rating, wrong, note, sessionId }) => {
+    async ({ projectRoot, handoffId, lessonId, conceptId: conceptId2, rating, wrong, note, sessionId }) => {
       const personal = personalForTool(ctx, projectRoot);
       if (!personal.ok) return fail(personal.message);
-      const read = readHandoff(personal.value.dir, handoffId);
-      if (!read.ok) return fail(read.message);
-      if (!read.handoff.lessons.some((l) => l.id === lessonId)) {
-        return fail(`Handoff ${handoffId} has no lesson ${lessonId}.`);
+      if (handoffId !== void 0 && lessonId !== void 0) {
+        const read = readHandoff(personal.value.dir, handoffId);
+        if (!read.ok) return fail(read.message);
+        if (!read.handoff.lessons.some((l) => l.id === lessonId)) {
+          return fail(`Handoff ${handoffId} has no lesson ${lessonId}.`);
+        }
+      } else if (conceptId2 !== void 0) {
+        const known = knownConcepts(ctx, projectRoot, personal.value);
+        if (!known.has(conceptId2)) {
+          const similar = similarIds(known, conceptId2);
+          return fail(
+            `Unknown concept ${conceptId2}.${similar.length > 0 ? ` Similar ids: ${similar.join(", ")}.` : ""}`
+          );
+        }
+      } else {
+        return fail("Give handoffId and lessonId for a lesson from work, or conceptId for a path lesson.");
       }
       const at = ctx.now().toISOString();
-      appendFeedback(personal.value.dir, { handoffId, lessonId, rating, wrong, note, sessionId, at });
-      return ok({ handoffId, lessonId, at });
+      appendFeedback(personal.value.dir, { handoffId, lessonId, conceptId: conceptId2, rating, wrong, note, sessionId, at });
+      return ok({ at });
     }
   );
 }
 
 // server/src/home/path-store.ts
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 import path11 from "node:path";
 
 // server/src/model/onboarding.ts
@@ -31434,9 +31516,9 @@ var PathState = object({
 });
 function readPersonalPath(projectDir) {
   const file = path11.join(projectDir, PATH_FILE2);
-  if (!fs10.existsSync(file)) return { ok: true, path: EMPTY_PERSONAL_PATH };
+  if (!fs11.existsSync(file)) return { ok: true, path: EMPTY_PERSONAL_PATH };
   try {
-    const parsed = PathState.safeParse(JSON.parse(fs10.readFileSync(file, "utf8")));
+    const parsed = PathState.safeParse(JSON.parse(fs11.readFileSync(file, "utf8")));
     if (!parsed.success) return { ok: false, message: `${PATH_FILE2} is invalid: ${prettifyError(parsed.error)}` };
     const { pins, skips, moves } = parsed.data;
     return { ok: true, path: { pins, skips, moves } };
@@ -31448,9 +31530,9 @@ function writePersonalPath(projectDir, personal, now) {
   const file = path11.join(projectDir, PATH_FILE2);
   const state = { version: 1, ...personal, updatedAt: now.toISOString() };
   const temp = `${file}.${process.pid}.tmp`;
-  fs10.writeFileSync(temp, `${JSON.stringify(PathState.parse(state), null, 2)}
+  fs11.writeFileSync(temp, `${JSON.stringify(PathState.parse(state), null, 2)}
 `);
-  fs10.renameSync(temp, file);
+  fs11.renameSync(temp, file);
 }
 
 // server/src/tools/learning-path.ts
@@ -31734,70 +31816,6 @@ function registerHandoffsMarkDone(server, ctx) {
       return ok({ handoffId, lessonsLeft: lessonsLeft(updated).length });
     }
   );
-}
-
-// server/src/model/learn.ts
-var momentsAfter = (moments, through) => moments.filter((m) => through === null || m.at > through).sort((a, b) => a.at.localeCompare(b.at));
-function sessionState(input) {
-  const { session, moments, transcriptChangedAt, now } = input;
-  const transcript = session.transcriptPath === null ? "none" : transcriptChangedAt === null ? "gone" : "present";
-  const newMoments = momentsAfter(moments, session.consolidatedThrough);
-  const view = (state) => ({ session, state, newMoments, transcript });
-  if (session.sessionId === input.currentSessionId) return view("current");
-  if (moments.length === 0) return view("no-moments");
-  if (newMoments.length === 0) return view("done");
-  if (session.endedAt !== null) return view("ready");
-  const lastMoment = Date.parse(newMoments.at(-1)?.at ?? "");
-  const lastChange = transcriptChangedAt ?? lastMoment;
-  const quietMs = MODEL.learn.sessionQuietMinutes * 6e4;
-  return view(now.getTime() - lastChange >= quietMs ? "ready" : "running");
-}
-function checkFirst(input) {
-  const picked = /* @__PURE__ */ new Map();
-  const add = (conceptId2, why) => {
-    if (picked.size >= input.max || picked.has(conceptId2)) return;
-    if (!input.known(conceptId2) || input.bandOf(conceptId2) !== "not-assessed") return;
-    picked.set(conceptId2, why);
-  };
-  const declines = [...input.declines].sort((a, b) => a.at.localeCompare(b.at));
-  for (const d of declines) add(d.conceptId, `you chose "later" on ${d.day}`);
-  for (const t of input.touched) add(t.conceptId, t.workItem ? `came up in ${t.workItem}` : "came up in your work");
-  return [...picked].map(([conceptId2, why]) => ({ conceptId: conceptId2, why }));
-}
-
-// server/src/tools/learning-session.ts
-import fs11 from "node:fs";
-function changedAt(file) {
-  if (file === null) return null;
-  try {
-    return fs11.statSync(file).mtimeMs;
-  } catch {
-    return null;
-  }
-}
-function sessionViews(ctx, dir, currentSessionId) {
-  const { events, skipped } = readSessionEvents(dir);
-  const warnings = [];
-  if (skipped > 0) warnings.push(`${skipped} line(s) of pending-sessions.jsonl could not be read and were skipped.`);
-  const now = ctx.now();
-  const views = foldSessions(events).map((session) => {
-    const { moments, skipped: badMoments } = readMoments(dir, session.sessionId);
-    if (badMoments > 0) warnings.push(`${badMoments} moment line(s) of ${session.sessionId} were skipped.`);
-    return sessionState({
-      session,
-      moments,
-      transcriptChangedAt: changedAt(session.transcriptPath),
-      now,
-      currentSessionId
-    });
-  });
-  return { views, warnings };
-}
-function knownConcepts(ctx, projectRoot, personal) {
-  const known = new Set(personal.graph.discovered.map((d) => d.id));
-  const loaded = graphForTool(ctx, { projectRoot });
-  if (loaded.ok) for (const c of loaded.value.graph.concepts) known.add(c.id);
-  return known;
 }
 
 // server/src/tools/handoffs-pending.ts

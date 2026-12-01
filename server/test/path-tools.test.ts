@@ -115,6 +115,15 @@ describe.each<Era>(['legacy', 'modern'])('learning path tools (%s era)', (era) =
     );
   });
 
+  it('records feedback on a path lesson by its concept', async () => {
+    await okCall('feedback_record', { conceptId: 'architecture.app.layers', rating: 'useful' });
+    expect(fs.readFileSync(`${dir()}/feedback.jsonl`, 'utf8')).toContain('"conceptId":"architecture.app.layers"');
+    expect(textOf(await call('feedback_record', { rating: 'ok' }))).toMatch(/Give handoffId and lessonId/);
+    expect(textOf(await call('feedback_record', { conceptId: 'architecture.app.layer', rating: 'ok' }))).toMatch(
+      /Unknown concept architecture\.app\.layer\./,
+    );
+  });
+
   it('writes the map to the data home, with no network and every stage', async () => {
     const map = await okCall('path_map');
     expect(map.file).toContain(`${project.dataHome}`);
