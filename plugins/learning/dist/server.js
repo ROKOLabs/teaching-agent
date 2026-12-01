@@ -32773,7 +32773,7 @@ function registerWorkConcepts(server, ctx) {
 }
 
 // server/src/version.ts
-var PLUGIN_VERSION = "0.9.0";
+var PLUGIN_VERSION = "0.9.1";
 
 // server/src/create-server.ts
 function createServer(options = {}) {
