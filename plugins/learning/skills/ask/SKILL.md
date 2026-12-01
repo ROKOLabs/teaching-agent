@@ -51,6 +51,8 @@ while you work       capture (automatic)       notes learning moments, explains 
 when you have time   /learning:learn           lessons along your path: how the backend is organized
                                                first, then your own recent work (~15 min)
 any time             /learning:map             your whole path on one local page; pick what's next
+after a change       /learning:walkthrough     a branch or PR explained top-down, with your reasons;
+                                               ask about any line
 ```
 
 ## Next step
@@ -78,7 +80,7 @@ any time             /learning:map             your whole path on one local page
 | To see their path or their progress | `/learning:map`: every stage and concept, with what each one waits for |
 | To learn a specific concept now | `/learning:learn teach me <name> (<id>)`; the id is on the map |
 | To skip a concept, or change the order of the path | In `/learning:learn`: "skip <id>", or "move area <id> to <stage>" |
-| A walkthrough of a PR, a branch or a diff | Planned. Today: ask the agent in any session to explain the branch's diff top-down. |
+| A walkthrough of their branch, a colleague's branch, a merged PR or an area's history | `/learning:walkthrough` (nothing for the current branch, a branch name, `PR #N`, or `area <id>`): top-down, with the reasons from their work sessions; they ask about any line, best from the Claude Code extension in Cursor or VS Code |
 
 ## Rules
 

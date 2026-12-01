@@ -226,7 +226,7 @@ function resolveProject({ projectRoot, env, cwd, exists = fs4.existsSync }) {
 // server/src/hooks/session-hooks.ts
 var REMINDER_ENV = "ROKO_LEARNING_CAPTURE_REMINDER";
 function captureReminder(sessionId) {
-  return `Learning mode is on in this project (Roko learning harness). Before you read or change code for a task in this session, invoke the learning:capture skill with the Skill tool and follow it while you work. It records learning moments with moments_record and sessionId ${sessionId}, explains only decisions the developer agreed to and steps that were verified, and offers a short check when the task touches a concept the developer has not been assessed on. Learning never blocks or slows the task. While learning:onboard, learning:learn or learning:project-graph runs, it records its own evidence: skip capture until it ends.`;
+  return `Learning mode is on in this project (Roko learning harness). Before you read or change code for a task in this session, invoke the learning:capture skill with the Skill tool and follow it while you work. It records learning moments with moments_record and sessionId ${sessionId}, explains only decisions the developer agreed to and steps that were verified, and offers a short check when the task touches a concept the developer has not been assessed on. Learning never blocks or slows the task. While learning:onboard, learning:learn, learning:project-graph or learning:walkthrough runs, it records its own evidence, or none: skip capture until it ends.`;
 }
 var text = (v) => typeof v === "string" && v !== "" ? v : null;
 function enabledSession(input, ctx) {

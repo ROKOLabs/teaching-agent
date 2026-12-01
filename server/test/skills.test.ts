@@ -167,7 +167,7 @@ describe('ask skill', () => {
 
   it('names only commands that exist, and never enables a project', () => {
     const commands = [...new Set([...text.matchAll(/\/learning:([a-z-]+)/g)].map((m) => m[1] as string))];
-    expect(commands.sort()).toEqual(['learn', 'map', 'onboard', 'project-graph']);
+    expect(commands.sort()).toEqual(['learn', 'map', 'onboard', 'project-graph', 'walkthrough']);
     for (const c of commands) expect(fs.existsSync(path.join(skillsDir, c, 'SKILL.md')), c).toBe(true);
     expect(text).toContain('Never call `project_enable`');
     expect(text).not.toContain('project_graph_write');
@@ -181,10 +181,10 @@ describe('ask skill', () => {
 });
 
 describe('capture stays out of the skills that record their own evidence', () => {
-  it('names onboard, learn and project-graph in the capture skill', () => {
+  it('names onboard, learn, project-graph and walkthrough in the capture skill', () => {
     const capture = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
     expect(capture.replace(/\s+/g, ' ')).toMatch(
-      /While `learning:onboard`, `learning:learn` or `learning:project-graph` runs, .* skip capture until it ends/,
+      /While `learning:onboard`, `learning:learn`, `learning:project-graph` or `learning:walkthrough` runs, .* skip capture until it ends/,
     );
   });
 });
@@ -212,6 +212,33 @@ describe('map skill', () => {
   });
 });
 
+describe('walkthrough skill', () => {
+  const fm = frontmatter('walkthrough');
+  const allowed = String(fm['allowed-tools']).match(/Bash\([^)]*\)|\S+/g) ?? [];
+  const text = ['SKILL.md', 'reference.md']
+    .map((f) => fs.readFileSync(path.join(skillsDir, 'walkthrough', f), 'utf8'))
+    .join('\n');
+
+  it('pre-approves only read-only git commands, never fetch or branch', () => {
+    const READ_ONLY = ['diff', 'log', 'show', 'merge-base', 'rev-parse', 'status', 'for-each-ref', 'symbolic-ref'];
+    const git = allowed.filter((t) => t.startsWith('Bash('));
+    expect(git.map((t) => /^Bash\(git ([a-z-]+) \*\)$/.exec(t)?.[1]).sort()).toEqual([...READ_ONLY].sort());
+    expect(allowed.filter((t) => !t.startsWith('Bash(') && !t.startsWith(PREFIX))).toEqual(['Read', 'Glob', 'Grep']);
+  });
+
+  it('names the learning tools it uses, and marks every reason with its source', () => {
+    for (const tool of ['walkthrough_context', 'session_digest', 'path_update', 'feedback_record']) {
+      expect(text, tool).toContain(`\`${tool}\``);
+    }
+    expect(text).toContain('from: start');
+    expect(text).toContain('🧠 from your session on <date>');
+    expect(text).toContain('📝 read from the code');
+    expect(text).toContain('**Committed code only.**');
+    expect(text).toContain('walkthrough: <what>');
+    expect(text).not.toMatch(/evidence_record|AskUserQuestion/);
+  });
+});
+
 describe('project-graph overview area', () => {
   it('drafts the overview area first, with its own scanner rules', () => {
     const skill = fs.readFileSync(path.join(skillsDir, 'project-graph', 'SKILL.md'), 'utf8');
@@ -221,7 +248,7 @@ describe('project-graph overview area', () => {
   });
 });
 
-describe.each(['project-graph', 'onboard', 'learn', 'ask', 'map'])('%s skill', (skill) => {
+describe.each(['project-graph', 'onboard', 'learn', 'ask', 'map', 'walkthrough'])('%s skill', (skill) => {
   const fm = frontmatter(skill);
 
   it('is a command skill that cannot write files itself', () => {
