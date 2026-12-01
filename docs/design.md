@@ -139,9 +139,15 @@ validated: { by: null, date: null }        # filled in by the validating backend
 priorities:                                 # generic/stack concepts for this project
   data.transactions.isolation-levels: required   # required | useful | optional
 areas:                                      # file: areas/<id>.yaml
+  - id: overview                            # always first: how the backend fits together
+    name: Overview
+    summary: The solution structure, the request flow and the deployables.
   - id: orders
     name: Orders
     summary: Order intake, the outbox and order states.
+path:                                       # optional: move concepts or areas between stages (§3.5)
+  area:orders: core
+  data.indexes.basics: foundations
 ```
 
 ```yaml
@@ -279,6 +285,40 @@ length or hedging.
 - Concepts discovered repeatedly are proposed for the project graph (or generic graph).
   A backend developer approves them.
 
+### 3.5 Learning path
+
+The path takes a developer from how a backend is organized to advanced topics, so a lesson never
+assumes a map the developer doesn't have. Onboarding, learning sessions and check offers all
+follow it.
+
+**Stages:** `orientation` (how a backend is organized), `foundations`, `core`, `advanced`. We ship
+the default in `plugins/learning/graphs/path.yaml`, which lists each generic and stack concept in
+exactly one stage. Every other concept gets its stage by rule:
+- a concept of the project's `overview` area: `orientation`;
+- any other project concept: the latest stage among the concepts it builds on, and at least
+  `foundations`;
+- a generic or stack concept that the path doesn't list: the latest stage of its prerequisites,
+  and at least `foundations`;
+- a discovered concept: `core`.
+
+**Configurable in 3 layers**, each one over the one before:
+1. our default in `path.yaml`;
+2. the project's optional `path` section in the root of its graph (§3.2): `<concept id>: <stage>`
+   or `area:<area id>: <stage>`, changed by backend leads in a PR;
+3. the developer's `path.json` in the data home (§4): **pins** (taught next, past the gate),
+   **skips** (out of their path) and **moves** (like the project's `path`).
+
+**The gate.** A stage opens when every gate concept of the stages before it has passed.
+- A concept **passes** when its band is `introduced` or higher, when it has `learning_session`
+  evidence (it was taught once), or when the developer skipped it. "I don't know" or "never heard
+  of it" alone doesn't pass.
+- **Gate concepts** are the core of the onboarding scope (§6): `required` generic and stack
+  concepts, the project concepts of the focus areas, and the `orientation` and `overview`
+  concepts. Useful and optional concepts never block.
+- A **lesson from work** opens once `orientation` has passed; a lesson whose first concept is in
+  `advanced` waits for `core`.
+- A locked concept gets no check offer during work, and `learn` doesn't check it first.
+
 ## 4. Data layout (data home)
 
 ```
@@ -293,7 +333,8 @@ length or hedging.
     offers.jsonl                         # declined offers and checks ("later")
     handoffs/<handoff-id>.json           # consolidated, ready to teach
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
-  progress/<project-id>.html             # generated progress view
+    path.json                            # the developer's pins, skips and moves (§3.5)
+  progress/<project-id>.html             # the learning map, written by path_map (§3.5)
 ```
 
 `<project-id>` is `<repo-name>-<hash8>`, for example `rockport-val-3f2a9c1b`:
@@ -381,14 +422,16 @@ error that tells the agent to pass `projectRoot`.
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
 | `profile_add_discovered` | Add a concept discovered during a task |
-| `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue`; `enabled: false` in a project that is not enabled |
+| `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue` (false for a concept the path keeps locked); `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
-| `handoffs_pending` | Open handoffs and ready work sessions, oldest first, and up to `learn.checksFirst` (config) concepts to check first |
+| `handoffs_pending` | Open handoffs and ready work sessions, oldest first; the current stage and the next path concepts; the oldest handoff with an open lesson, each lesson marked open or with the stage it waits for; and up to `learn.checksFirst` (config) open concepts to check first |
 | `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
 | `feedback_record` | Rate a lesson, or flag it as wrong |
+| `path_update` | Pin, skip or move a concept (or move an area) in the developer's own path (§3.5); returns the new next concepts |
+| `path_map` | Write the learning map, `progress/<project-id>.html`: the stages, every concept with its band and status, and buttons that copy "teach me …" or "skip …" for the chat |
 
 **Learning session tools.**
 - A work session is **ready** when it has moments after its last `through`, and it ended or its
@@ -449,12 +492,12 @@ error a command writes one line to stderr and exits 0.
 | Component | Name | Role |
 | --- | --- | --- |
 | Skill (auto) | `capture` | During work: record moments, tips at stable points, design moments |
-| Skill (command) | `onboard` | The next onboarding part (~10 min), in order of importance |
+| Skill (command) | `onboard` | The next onboarding part (~10 min), in path order (§3.5) |
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
 | Skill (command) | `ask` | The front door: with no words, a short tour of the plugin and the developer's next step; with words, the command that fits |
 | Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
-| Skill (command) | `progress` | Generate and open the local progress page |
-| Skill (command) | `project-graph` | Generate or update the project graph draft for validation |
+| Skill (command) | `map` | Write the learning map and give its link |
+| Skill (command) | `project-graph` | Generate or update the project graph draft for validation; the `overview` area comes first |
 | Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
 | Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
 | Hook | SessionStart | `cli.js session-started`, on every `source` (so `compact` brings the reminder back): in an enabled project, queue the session and inject the capture reminder through `additionalContext`. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the reminder off, to measure it |
@@ -483,14 +526,16 @@ the just-in-time offer and learning sessions.
 - **Scope.** The generic and stack concepts with a priority in the root, plus the project
   concepts of 1–2 **focus areas** the developer picks (the areas they work in). A prerequisite
   (`prerequisites` or `buildsOn`) of a concept in scope joins the scope with the rank of the
-  concept that needs it, also when it has no priority. A project concept from an area outside the
+  concept that needs it, also when it has no priority. The `orientation` concepts and the
+  project's `overview` area are always core. Concepts the developer skipped leave the scope. A project concept from an area outside the
   focus joins as extra at most. Measured on rockport-val: one area gives 23–45 core concepts
   (7–11 parts), and the first 5–6 parts are generic concepts.
 - **Core and extra.** Core is everything required, including the prerequisites it pulled in.
   Extra is useful, then optional, and the developer may skip it. Domain concepts go last within
   their priority. "Part N of M" counts core parts.
-- **The plan** is a pure function of the merged graph, the evidence log and the focus areas,
-  never stored: the open concepts in scope, sorted by rank with prerequisites first, grouped by
+- **The plan** is a pure function of the merged graph, the evidence log, the focus areas and the
+  path (§3.5), never stored: the open concepts in scope, sorted by stage, then rank, with
+  prerequisites first, grouped by
   area into parts of 3–5 concepts (about 10 minutes); a short last part is split evenly with
   the one before it. Concepts added to the graph later join the
   plan by themselves. A concept leaves the plan with any `answer`, `applied` or `preceptor`
@@ -548,8 +593,16 @@ was never checked on, the concepts declined with "later" first, then teaches at 
 multiple choice for new concepts, scenarios and open questions for familiar ones). Queue harder
 checks for later. Recommend official docs for the project's versions and project-graph
 pointers. Offer "this lesson is wrong" and a rating on every lesson.
-- About 15 minutes: up to `learn.checksFirst` check concepts, then lessons from the oldest work,
-  with a "continue or stop?" checkpoint after every `learn.lessonsPerCheckpoint` lessons.
+- About 15 minutes, in this order: the developer's pins, then up to `path.nextConcepts` **path
+  lessons** (the next open concepts of the current stage), then the open lessons of handoffs from
+  the oldest work. A "continue or stop?" checkpoint comes after every
+  `learn.lessonsPerCheckpoint` lessons. Checks first (declined and touched concepts) keep only
+  open concepts.
+- A path lesson teaches a concept from the graph (summary, `can` statements, pointers), with
+  the developer's own work items as examples when there are any.
+- The developer can say "teach me X", "skip X", "put X next" or "move area X to <stage>" at any
+  time (`path_update`), also as notes after `/learning:learn`. A locked handoff lesson is never
+  taught.
 - When no handoff is open, `learn` starts the consolidator for the oldest ready session and
   waits. While it teaches, it consolidates the next session in the background.
 - A lesson: what happened in the developer's work, the concept at their level, one check
@@ -562,7 +615,8 @@ pointers. Offer "this lesson is wrong" and a rating on every lesson.
 ## 7. Privacy
 
 - No network calls, no telemetry.
-- The progress page and any export contain bands per topic only: no answers, scores, or code.
+- The learning map stays in the data home. Any export contains bands per topic only: no answers,
+  scores, or code.
 - Managers and preceptors see only what the developer chooses to share.
 
 ## 8. Milestones
@@ -625,7 +679,13 @@ SessionStart reminder.
 `session-consolidator` agent), the `learn` skill (starting with a check of touched, unchecked
 concepts, declined ones first), feedback, stop and resume.
 
-**M8 Progress page.** Static HTML generated locally from the personal graph.
+**M8 Learning path and map.** The stages and the default `path.yaml`, orientation concepts, the
+gate, the project's `path` and the `overview` area, the developer's pins, skips and moves
+(`path_update`), onboarding in path order, and the local learning map (`path_map`,
+`/learning:map`), which replaces the progress page.
+
+**Later: change walkthrough.** Explain a branch, a colleague's PR or an area's history top-down,
+with the reasoning from work sessions, and answer questions about specific lines.
 
 **M9 Other agents.** MCP prompts mirroring the skills; setup docs for Cursor and Codex. Pick
 one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside an imported
