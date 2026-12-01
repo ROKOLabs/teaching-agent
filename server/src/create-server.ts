@@ -21,6 +21,7 @@ import { registerProjectGraphValidate } from './tools/project-graph-validate';
 import { registerProjectGraphWrite } from './tools/project-graph-write';
 import { registerProjectScan } from './tools/project-scan';
 import { registerSessionDigest } from './tools/session-digest';
+import { registerWalkthroughContext } from './tools/walkthrough-context';
 import { registerWorkConcepts } from './tools/work-concepts';
 import { PLUGIN_VERSION } from './version';
 
@@ -51,5 +52,6 @@ export function createServer(options: ServerOptions = {}): McpServer {
   registerFeedbackRecord(server, ctx);
   registerPathUpdate(server, ctx);
   registerPathMap(server, ctx);
+  registerWalkthroughContext(server, ctx);
   return server;
 }

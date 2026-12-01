@@ -14,12 +14,18 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
       description:
         "Record the developer's feedback on a lesson: how useful it was, and whether anything in it is wrong " +
         '(with what, in their words). For a lesson from work pass handoffId and lessonId; for a path lesson pass ' +
-        'conceptId.',
+        'conceptId; for a change walkthrough pass walkthrough.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
         handoffId: z.string().regex(SESSION_ID).optional(),
         lessonId: z.string().regex(LESSON_ID).optional(),
         conceptId: z.string().min(1).max(200).optional().describe('The concept of a path lesson.'),
+        walkthrough: z
+          .string()
+          .min(1)
+          .max(200)
+          .optional()
+          .describe('What a change walkthrough covered, for example a branch name or PR #32777.'),
         rating: z.enum(RATINGS),
         wrong: z.boolean().default(false).describe('True when the developer says something in the lesson is wrong.'),
         note: z.string().max(1000).optional().describe("What is wrong, or other remarks, in the developer's words."),
@@ -27,7 +33,7 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
       }),
       outputSchema: z.object({ at: z.string() }),
     },
-    async ({ projectRoot, handoffId, lessonId, conceptId, rating, wrong, note, sessionId }) => {
+    async ({ projectRoot, handoffId, lessonId, conceptId, walkthrough, rating, wrong, note, sessionId }) => {
       const personal = personalForTool(ctx, projectRoot);
       if (!personal.ok) return fail(personal.message);
       if (handoffId !== undefined && lessonId !== undefined) {
@@ -44,11 +50,24 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
             `Unknown concept ${conceptId}.${similar.length > 0 ? ` Similar ids: ${similar.join(', ')}.` : ''}`,
           );
         }
-      } else {
-        return fail('Give handoffId and lessonId for a lesson from work, or conceptId for a path lesson.');
+      } else if (walkthrough === undefined) {
+        return fail(
+          'Give handoffId and lessonId for a lesson from work, conceptId for a path lesson, or walkthrough for a ' +
+            'change walkthrough.',
+        );
       }
       const at = ctx.now().toISOString();
-      appendFeedback(personal.value.dir, { handoffId, lessonId, conceptId, rating, wrong, note, sessionId, at });
+      appendFeedback(personal.value.dir, {
+        handoffId,
+        lessonId,
+        conceptId,
+        walkthrough,
+        rating,
+        wrong,
+        note,
+        sessionId,
+        at,
+      });
       return ok({ at });
     },
   );

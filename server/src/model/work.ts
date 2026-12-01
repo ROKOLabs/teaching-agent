@@ -63,3 +63,21 @@ export function conceptsForPaths(
   const max = MODEL.workConceptsMax;
   return { concepts: found.slice(0, max), truncated: found.length > max };
 }
+
+/**
+ * For each changed file, the project concepts whose pointers overlap it, required first. A file
+ * with none is unmapped: frontend code, tests or anything the project graph doesn't cover.
+ */
+export function conceptsByFile(
+  concepts: readonly MergedConcept[],
+  files: readonly string[],
+  ignoreCase: boolean,
+): Array<{ file: string; concepts: MergedConcept[] }> {
+  const project = concepts.filter((c) => c.layer === 'project');
+  return files.map((file) => ({
+    file,
+    concepts: project
+      .filter((c) => c.pointers.some((p) => pathsOverlap(p, file, ignoreCase)))
+      .sort((a, b) => rankOf(a) - rankOf(b)),
+  }));
+}

@@ -27,6 +27,7 @@ export const ALLOWED_TOOLS: readonly string[] = [
   'feedback_record',
   'path_update',
   'path_map',
+  'walkthrough_context',
 ];
 
 export const ALLOW_REASON = 'A learning tool that only reads, or writes only to the local data home.';

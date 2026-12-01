@@ -55,7 +55,8 @@ var ALLOWED_TOOLS = [
   "handoffs_mark_done",
   "feedback_record",
   "path_update",
-  "path_map"
+  "path_map",
+  "walkthrough_context"
 ];
 var ALLOW_REASON = "A learning tool that only reads, or writes only to the local data home.";
 function allowTools(input) {
