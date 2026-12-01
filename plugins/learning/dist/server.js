@@ -32320,7 +32320,9 @@ input[type=search] { flex: 1 1 240px; padding: 8px 10px; border: 1px solid var(-
 .summary { margin: 0 14px 8px; }
 .area { padding: 0 14px 10px; }
 .area h3 { font-size: .9rem; color: var(--muted); margin: 10px 0 6px; }
-ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+code { overflow-wrap: anywhere; }
+.copy-text { width: 100%; margin-top: 6px; padding: 4px 6px; font: .8rem ui-monospace, monospace; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--fg); }
 .concept { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 .s-locked { opacity: .7; } .s-skipped { opacity: .5; }
 .head { display: flex; gap: 8px; justify-content: space-between; }
@@ -32360,9 +32362,24 @@ ${path16.stages.map((s) => stageSection(s, path16.current, stageName)).join("\n"
     const button = event.target.closest('button[data-copy]');
     if (!button) return;
     const label = button.textContent;
-    button.textContent = (await copy(button.dataset.copy)) ? 'Copied' : 'Copy failed: select the id';
-    button.classList.add('done');
-    setTimeout(() => { button.textContent = label; button.classList.remove('done'); }, 1500);
+    if (await copy(button.dataset.copy)) {
+      button.textContent = 'Copied';
+      button.classList.add('done');
+      setTimeout(() => { button.textContent = label; button.classList.remove('done'); }, 1500);
+      return;
+    }
+    // The browser blocks the clipboard on this page: show the text selected, for Ctrl+C.
+    const card = button.closest('li') ?? button.parentElement;
+    let field = card.querySelector('.copy-text');
+    if (!field) {
+      field = document.createElement('input');
+      field.className = 'copy-text';
+      field.readOnly = true;
+      card.appendChild(field);
+    }
+    field.value = button.dataset.copy;
+    field.focus();
+    field.select();
   });
   const filter = document.getElementById('filter');
   filter.addEventListener('input', () => {
