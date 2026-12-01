@@ -5,7 +5,7 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: learning path and map (M8).
+Status: change walkthrough (M9).
 - **Not sure where to start?** Run `/learning:ask` for a short tour of the plugin and your next
   step, or `/learning:ask <what you want>` to get the command that fits.
 - **Learning path.** Everything follows one path in 4 stages: orientation (how the backend is
@@ -18,6 +18,14 @@ Status: learning path and map (M8).
 - **Learning map.** Run `/learning:map` for a local page with your whole path: every stage and
   concept, its band and status, and what a locked concept waits for. Copy "teach me …" from it
   into `/learning:learn` to learn that concept next.
+- **Change walkthrough.** Run `/learning:walkthrough` to have a change explained top-down: your
+  current branch (no words), a colleague's branch (its name), a merged PR (`PR #32777`), or an
+  area's history (`area <id>`). It starts with the big picture on the request flow, then goes stop
+  by stop from the entry point to the database, with the reasons from your own work sessions
+  (marked 🧠) or read from the code (marked 📝). It explains committed code only and asks no
+  checks. View the diff in your editor and ask about any line: in the Claude Code extension
+  (Cursor or VS Code) your selection goes with your message; elsewhere paste `path:line`. It runs
+  only read-only git, plus `git fetch` for a colleague's branch you don't have, which you approve.
 - **Project graph.** Run `/learning:project-graph` in a project repo to draft its graph under
   `.learning/` with the agent: a root file, an `overview` area (the solution structure and the
   request flow, the first stage of the path), plus one file per area of the repo. On an existing
@@ -54,7 +62,7 @@ The plugin's tools cover the backend knowledge graph (`graph_list_concepts`,
 `onboarding_next`, `evidence_record`, `profile_progress`, `profile_add_discovered`), and work
 sessions (`work_concepts`, `moments_record`, `offer_decline`), and learning sessions
 (`handoffs_pending`, `session_digest`, `handoffs_save`, `handoffs_mark_done`,
-`feedback_record`), and the path (`path_update`, `path_map`). A hook allows
+`feedback_record`), the path (`path_update`, `path_map`), and the walkthrough (`walkthrough_context`). A hook allows
 the tools that only read or write your data home without asking; `project_graph_write` and
 `project_enable` always ask. Personal data stays in `~/.roko-learning/` on your machine, and only
 for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
