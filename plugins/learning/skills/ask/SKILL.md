@@ -1,0 +1,77 @@
+---
+description: Ask which learning command fits what you want, or run it with no words to see what the learning plugin does and how to use it.
+argument-hint: "[what you want, for example 'I just finished a ticket and want to understand it']"
+disable-model-invocation: true
+allowed-tools: mcp__plugin_learning_learning__project_graph_status mcp__plugin_learning_learning__onboarding_next mcp__plugin_learning_learning__handoffs_pending
+disallowed-tools: Write Edit NotebookEdit
+---
+
+# Ask
+
+The learning plugin teaches a frontend developer backend through their own work, on their own
+machine. This command is its front door: it shows what the plugin does, or points to the one
+command that fits what the developer wants.
+
+Session id: `${CLAUDE_SESSION_ID}`. Pass your working directory as `projectRoot` on every
+learning tool call.
+
+What the developer wants: $ARGUMENTS
+
+## Steps
+
+1. **Where they stand.** Call `project_graph_status`. When the graph exists, call
+   `onboarding_next` (no `focusAreas`) and `handoffs_pending` (with the session id). An error
+   that learning is not enabled is a state, not a failure. Never call `project_enable`. Done
+   when you know: project graph or not, learning enabled or not, onboarding progress, and the
+   lessons and work sessions waiting.
+2. **No words given: the short tour.** In plain, simple words, about 25 lines at most:
+   - one sentence on what the plugin does;
+   - "How it works" below, as is;
+   - the commands, one line each on when to use them;
+   - one line on their data: where it lives, and that it stays on their machine;
+   - **Your next step:** the one command that fits their state (see "Next step"), with why.
+3. **Words given: a recommendation.** Match them to "What you want" below. Name one command
+   (two when one must come first), say why in 1–2 sentences, what will happen and how long it
+   takes. When the wish is a planned feature, say so plainly and give the closest thing that
+   works today. Done when the developer knows what to run.
+
+## How it works
+
+```
+once per project     /learning:project-graph   map the repo's backend (.learning/), backend devs validate it
+once, in parts       /learning:onboard         short parts that check what you already know (~10 min)
+while you work       capture (automatic)       notes learning moments, explains agreed decisions,
+                                               may offer a 2-minute check
+when you have time   /learning:learn           lessons from your own recent work (~15 min), stop any time
+```
+
+## Next step
+
+| Their state | Next step |
+| --- | --- |
+| No project graph | `/learning:project-graph`, in the repo's main checkout |
+| Graph, learning not enabled | `/learning:onboard`: its first run enables learning for this project |
+| Onboarding core not done | `/learning:onboard` for the next part, or keep working: capture runs anyway |
+| Lessons or work sessions waiting | `/learning:learn` |
+| Nothing waiting | Keep working; lessons appear after work sessions |
+
+## What you want
+
+| The developer wants… | Recommend |
+| --- | --- |
+| To start in a new project | `/learning:project-graph` when the repo has no `.learning`, then `/learning:onboard` |
+| To know where they stand, or "I'm new here" | `/learning:onboard` |
+| To understand a ticket they finished, or what the agent and they did | `/learning:learn`: its lessons come from their work sessions, oldest first |
+| To learn while working | Nothing to run: capture works in enabled projects. Answer "Quick check" when it offers one. |
+| Fewer interruptions | Answer "Later, in a learning session" to an offer; it comes back in 3 days. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the capture reminder off. |
+| To stop a learning session | Say stop. The next `/learning:learn` resumes at the next lesson. |
+| To see or delete their data | The files in `~/.roko-learning/projects/<project>/` are plain JSON lines; deleting a line takes effect at once. |
+| A walkthrough of a PR, a branch or a diff | Planned. Today: ask the agent in any session to explain the branch's diff top-down. |
+| To pick a concept to learn, or a learning path | Planned. Today: ask the agent in any session to explain the concept. |
+| A progress page | Planned. |
+
+## Rules
+
+- Their data stays on their machine. Nothing here is a test of performance, and no score is
+  shared unless they share it.
+- Keep it short and plain: the developer wants to get going, not read a manual.

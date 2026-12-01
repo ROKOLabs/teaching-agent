@@ -6,6 +6,8 @@ learning sessions and tracks what you know in a personal knowledge graph. Everyt
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
 Status: learning sessions (M7).
+- **Not sure where to start?** Run `/learning:ask` for a short tour of the plugin and your next
+  step, or `/learning:ask <what you want>` to get the command that fits.
 - **Project graph.** Run `/learning:project-graph` in a project repo to draft its graph under
   `.learning/` with the agent: a root file plus one file per area of the repo. Then commit it on a
   branch and ask backend developers to validate the root and the areas they own in the PR. A hook
@@ -26,7 +28,7 @@ Status: learning sessions (M7).
   you. It checks up to 3 concepts you met but were never checked on, then teaches lessons from
   your own work sessions, oldest first: a consolidator agent turns each session (its transcript
   and moments) into a handoff of backend lessons. Each lesson checks the concept at your level and
-  asks for your feedback. After every 3 lessons (about 15 minutes) you choose to continue or stop;
+  asks for your feedback, all in plain text. After every 3 lessons (about 15 minutes) you choose to continue or stop;
   you can stop at any time, and the next run resumes at the next lesson. Handoffs are in
   `handoffs/` and your feedback in `feedback.jsonl`, both in the project's data folder.
 

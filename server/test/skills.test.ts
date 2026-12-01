@@ -136,11 +136,31 @@ describe('learn skill', () => {
     expect(text).not.toMatch(/context: (work|onboarding)/);
   });
 
-  it('asks in panels: check, feedback and checkpoint, and stops on request', () => {
-    expect(text).toMatch(/\| "How sure are you\?" \| `Confidence` \| "Low", "Medium", "High" \|/);
-    expect(text).toMatch(/\| "How useful was this lesson\?" \| `Useful\?` \| "Useful", "OK", "Not useful" \|/);
-    expect(text).toMatch(/Header `Continue\?`, options "Continue", "Stop here"/);
-    expect(text).toMatch(/\*\*Stop means stop\.\*\*/);
+  it('asks in plain text with emoji markers, never in the panel, and stops on request', () => {
+    expect(text).not.toMatch(/AskUserQuestion|panel/);
+    expect(text).toContain('> ❓ **Check** - **<concept name>**: <the question>');
+    expect(text).toContain('How sure are you: low, medium or high?');
+    expect(text).toContain('> 🗳️ **Feedback** - How useful was this lesson: useful, OK or not useful?');
+    expect(text).toContain("> ⏸️ That's about 15 minutes. Continue, or stop here?");
+    expect(text).toContain('**Stop means stop.**');
+  });
+});
+
+describe('ask skill', () => {
+  const text = fs.readFileSync(path.join(skillsDir, 'ask', 'SKILL.md'), 'utf8');
+
+  it('names only commands that exist, and never enables a project', () => {
+    const commands = [...new Set([...text.matchAll(/\/learning:([a-z-]+)/g)].map((m) => m[1] as string))];
+    expect(commands.sort()).toEqual(['learn', 'onboard', 'project-graph']);
+    for (const c of commands) expect(fs.existsSync(path.join(skillsDir, c, 'SKILL.md')), c).toBe(true);
+    expect(text).toContain('Never call `project_enable`');
+    expect(text).not.toContain('project_graph_write');
+  });
+
+  it('gives a short tour without words, and a recommendation with them', () => {
+    expect(text).toContain('What the developer wants: $ARGUMENTS');
+    expect(text).toContain('**No words given: the short tour.**');
+    expect(text).toContain('**Words given: a recommendation.**');
   });
 });
 
@@ -153,7 +173,7 @@ describe('capture stays out of the skills that record their own evidence', () =>
   });
 });
 
-describe.each(['project-graph', 'onboard', 'learn'])('%s skill', (skill) => {
+describe.each(['project-graph', 'onboard', 'learn', 'ask'])('%s skill', (skill) => {
   const fm = frontmatter(skill);
 
   it('is a command skill that cannot write files itself', () => {
