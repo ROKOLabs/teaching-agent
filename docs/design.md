@@ -729,7 +729,23 @@ one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside a
 plugin's `.mcp.json`, whether it runs the plugin's hooks, and where a Cursor agent gets the
 `sessionId` for `moments_record` (`${CLAUDE_SESSION_ID}` is Claude Code only).
 
+**M11 Area preferences.** When `/learning:project-graph` drafts an area, it asks the area's lead
+how the area should be taught: the names the team uses, what to stress, what to skip, the
+conventions a newcomer must follow. The preferences live in the project graph, written only
+through `project_graph_write`. Later the lead changes them through the same skill, which starts
+by offering to create the graph, update it, or update an area's preferences; nobody edits the
+YAML by hand. `learn`, `onboard`, `walkthrough` and the consolidator read them. The schema is
+decided in the milestone plan.
+
+**M12 Tracks.** A track is what a developer learns: backend, frontend, operations and so on. One
+project's `.learning/` can serve several tracks, so developers of one project can learn
+different things. The plugin ships a generic graph and a default path per track
+(`graphs/<track>/`); the project graph gains a track per overview and area (shape decided in the
+milestone plan); onboarding asks the developer what they want to learn and connects the track;
+`project-graph` asks which track to create or update; skill text reads the track instead of
+saying "backend". Needs a validated graph for a second track first.
+
 ## 9. Out of scope for v1
 
 Questions at PR time, Chorus integration, central storage of personal graphs, juniors, and
-specializations other than frontend → backend.
+tracks other than backend (M12 adds them).
