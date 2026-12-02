@@ -1,7 +1,7 @@
 // Which work sessions belong to a change (docs/design.md §5, walkthrough_context). Pure: the tool
 // gives the moments' and handoffs' work items, and a way to read the transcript's branches.
 
-/** Ticket keys such as RV-25625 in a branch name or a work item. */
+/** Ticket keys such as PAY-123 in a branch name or a work item. */
 export function ticketKeys(text: string): string[] {
   return [...new Set(text.match(/\b[A-Z][A-Z0-9]+-\d+\b/g) ?? [])];
 }

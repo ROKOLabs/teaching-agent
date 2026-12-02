@@ -25,7 +25,7 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
           .min(1)
           .max(200)
           .optional()
-          .describe('What a change walkthrough covered, for example a branch name or PR #32777.'),
+          .describe('What a change walkthrough covered, for example a branch name or PR #412.'),
         rating: z.enum(RATINGS),
         wrong: z.boolean().default(false).describe('True when the developer says something in the lesson is wrong.'),
         note: z.string().max(1000).optional().describe("What is wrong, or other remarks, in the developer's words."),

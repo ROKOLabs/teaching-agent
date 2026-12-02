@@ -166,6 +166,10 @@ concepts:                                   # project-specific concepts of this 
 
 - An area file's path comes from its id; the root doesn't store paths. A project concept's
   topic is its area.
+- The project's architecture lives here, not in the plugin. The `overview` area's flow concept
+  (usually `request-flow`; `message-flow` or `job-flow` in a system driven by messages or jobs)
+  names its hops in order in its summary and lists its pointers in the same order. The
+  walkthrough orders its stops by them (§6), and the team fixes the order by editing the graph.
 - Ids stay stable across updates, because the developers' evidence is attached to them.
 - Priorities of generic and stack concepts live only in the root, so areas never conflict.
 - Each file has its own `validated`. A changed file resets only its own `validated` to
@@ -337,7 +341,7 @@ exactly one stage. Every other concept gets its stage by rule:
   progress/<project-id>.html             # the learning map, written by path_map (§3.5)
 ```
 
-`<project-id>` is `<repo-name>-<hash8>`, for example `rockport-val-3f2a9c1b`:
+`<project-id>` is `<repo-name>-<hash8>`, for example `acme-portal-3f2a9c1b`:
 - The hash is SHA-256 of the normalized remote URL (`origin`, else the first remote), and the
   repo name is the URL's last path segment. Normalizing strips the protocol, any
   `user:token@` part and the `.git` suffix, and lowercases the URL, so `git@host:org/repo` and
@@ -366,7 +370,7 @@ where `kind` is a moment type, there are 1–5 concept ids, and a handoff has at
 `feedback.jsonl` lines are `{handoffId, lessonId, conceptId, walkthrough, rating: useful | ok |
 not_useful, wrong, note, sessionId, at}`: `handoffId` and `lessonId` for a lesson from work,
 `conceptId` for a path lesson (§3.5), `walkthrough` (what was walked through, for example a branch
-or `PR #32777`) for a change walkthrough.
+or `PR #412`) for a change walkthrough.
 
 In `learn`, lessons from work wait while the current stage is `orientation`, so `learn` doesn't
 consolidate work sessions then. After 2 consolidations in a row that give no open lesson, it
@@ -433,7 +437,7 @@ error that tells the agent to pass `projectRoot`.
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
 | `handoffs_pending` | Open handoffs and ready work sessions, oldest first; the current stage and the next path concepts; the oldest handoff with an open lesson, each lesson marked open or with the stage it waits for; and up to `learn.checksFirst` (config) open concepts to check first |
 | `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files; from the consolidation watermark (default, for `learn`) or from the start (`from: start`, for a walkthrough) |
-| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the request flow (the `overview` area, or the areas in graph order when there is none); and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the developer does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
+| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the project's flow (the `overview` area, or the areas in graph order when there is none); and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the developer does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
 | `feedback_record` | Rate a lesson from work, a path lesson or a walkthrough, or flag it as wrong |
@@ -628,11 +632,12 @@ a developer who views the diff in their editor. It runs in the checkout that has
   which the developer approves; `PR #N` or a commit → the merge commit (`git log --grep "pull
   request #N"`) against its first parent; `area <id>` → the last 10 merges that touched the area's
   pointers, to pick from. The skill runs read-only git; the server runs none.
-- 🗺️ The big picture: what the change does, a request-flow diagram with the changed layers
-  marked (from the `overview` area, or the generic layering and the area order when there is
-  none), and the stops.
-- Stops in request-flow order: entry point → service → data access → database → background work
-  → tests and config; frontend files in one line. Each stop: the files as `path:line`, what
+- 🗺️ The big picture: what the change does, a diagram of the project's flow with the changed
+  hops marked, and the stops.
+- Stops in the order of the flow concept's hops (§3.2), callers before the code they call; with
+  no `overview` area, by the areas in order. The plugin assumes no architecture: the hops and
+  their names come from the project graph. Unmapped files next to mapped files get stops; other
+  unmapped files (other parts of the product, docs, tooling) get one line. Each stop: the files as `path:line`, what
   changed, why, and the concepts met with the developer's band. Why comes from the developer's
   moments and lessons first, then from a digest of the sessions that edited those files, marked
   as theirs; for a colleague's change it is marked as read from the code.

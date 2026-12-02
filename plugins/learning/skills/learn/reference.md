@@ -6,13 +6,14 @@ About 4 minutes, for a concept of `path.next`.
 
 1. **Prepare.** `graph_get_concept`: band, `nextCheckLevel`, summary, `can` statements,
    `resources`, `pointers`. For a project concept, read 1–2 of its pointers. For an orientation
-   concept, find where this project does it: the solution and its hosts, a controller, the call
-   from the BFF, a worker (`Glob` and `Read`, a few files).
+   concept, find where this project does it, starting from the pointers of the `overview` area's
+   concepts: the hosts, an entry point, the code it calls, a worker (`Glob` and `Read`, a few
+   files).
 2. **The lesson message.** Head it "🧭 **<stage>: <concept name>**". Then:
    - **The idea** in plain words, 3–5 sentences, no assumed knowledge. For an orientation concept,
      draw the flow as a small text diagram with this project's real names.
    - **In this project:** where it lives, with 1–2 file paths, and the developer's work items from
-     `path.next` when there are any ("you met this in RV-25625").
+     `path.next` when there are any ("you met this in PAY-123").
 3. **Check, answer and reading** as in "Lesson from work", steps 3–4.
 4. **Feedback.** The feedback question, then `feedback_record` with `conceptId`. Done when the
    check and the feedback are recorded; the `learning_session` evidence moves the concept on.

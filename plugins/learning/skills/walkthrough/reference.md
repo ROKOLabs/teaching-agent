@@ -20,23 +20,28 @@ pronoun.
 
 ## Stops
 
-A stop is one step of the request flow, with the files that change it.
+A stop is one hop of the project's flow, with the changed files at that hop. The project graph
+describes the flow; this project's architecture may differ from any you expect, so take the hops
+from the graph and the code.
 
-1. **Order.** Follow the request: the entry point (controller, endpoint, API handler) → the
-   service or business logic → data access (DAO, repository, SQL functions) → the database
-   (schema, migrations) → background work (workers, async tasks) → tests and config.
-   - When `overview` is true, use the flow concepts (`flow`): their summaries name this
-     project's layers, and their pointers show where each layer lives. Name the stops with the
-     project's own words.
-   - When `overview` is false, place files by their folders and names, and use `areas` in order
-     as a tie-break. Say once, in the big picture: "This project has no overview area yet, so
-     the order comes from folder names. `/learning:project-graph area overview` adds one."
-2. **Size.** 3–7 stops. Put files of the same concept and layer in one stop. Line-level detail for
-   about 15 files at most, the ones with the biggest backend changes; for the rest, one line each
+1. **Order.** Follow the work through the system, from where it enters to where its effect ends
+   up, callers before the code they call.
+   - When `overview` is true, take the hops from `flow`. The flow concept (usually
+     `request-flow`; in a system driven by messages or jobs, the concept that follows one of them)
+     names the hops in its summary and lists its pointers in hop order. Place each changed file at
+     the hop whose pointer overlaps it, else at the nearest hop by folder. The other overview
+     concepts place what the main flow doesn't reach, such as workers or other deployables. Name
+     the stops with the project's own words.
+   - When `overview` is false, place files by `areas` in order, and within an area put callers
+     before the code they call. Say once, in the big picture: "This project has no overview area
+     yet, so the order comes from the areas. `/learning:project-graph area overview` adds one."
+   - Tests and config go with the hop they test or configure, or in one last stop.
+2. **Size.** 3–7 stops. Put files of the same concept and hop in one stop. Line-level detail for
+   about 15 files at most, the ones with the biggest changes; for the rest, one line each
    ("also changed: …"), and the developer can ask for them.
-3. **Outside the backend.** Unmapped files under frontend folders (`*.ts` and `*.html` in the web
-   app, styles, assets) get one line in total in the big picture. Unmapped backend files get a
-   stop like any other file.
+3. **Outside the graph.** An unmapped file next to mapped files, or at a hop of the flow, gets a
+   stop like any other file. The other unmapped files (other parts of the product, docs, tooling,
+   assets) get one line in total in the big picture.
 4. **Reasons.** For each stop, collect the reasons before you show it: moments whose `codeRefs`
    point into its files, lessons whose `codeRefs` do, then step 5 of SKILL.md.
 
@@ -44,10 +49,11 @@ A stop is one step of the request flow, with the files that change it.
 
 Head it "🗺️ **<what>: the big picture**". Then:
 - **What it does** in 2–3 sentences, for the user of the product, then for the code.
-- **Where it sits:** a small text diagram of the request flow with this project's real names
-  (from `flow`), the changed layers marked with ✏️. For example:
+- **Where it sits:** a small text diagram of the flow with this project's real names (from
+  `flow`), the changed hops marked with ✏️. The shape comes from this project; for example, in a
+  shop with an outbox:
   ```
-  Angular SPA → BFF (Web.Api) → Platform REST service ✏️ → BLL ✏️ → DAL ✏️ → Postgres ✏️
+  checkout page → orders API ✏️ → order service ✏️ → orders table ✏️ → outbox → order-events worker
   ```
 - **The stops**, numbered, each with its files' count.
 - **How to ask about a line**, once: "Select lines in your editor and ask: the Claude Code
@@ -59,7 +65,7 @@ End with the prompt of "Stop".
 
 ## Stop
 
-Head it "📍 **Stop <n> of <m>: <layer> - <short title>**". Then:
+Head it "📍 **Stop <n> of <m>: <hop> - <short title>**". Then:
 - **Files:** each as `path:line`, at the first changed line of the head version (from the `@@ +`
   hunk header), with what changed in one line.
 - **What changed:** 3–6 sentences, from the outside in: what the code does now, then how.
@@ -87,7 +93,7 @@ End every stop, and the big picture, with:
   `Read`, and their change with `git diff <base> <head> -- <file>`. Answer what the lines do,
   why they are written this way, and what would break without them. Use `git log -L <a>,<b>:<file>`
   or `git show` only for "why was this here before".
-- **Top-down:** start from the part of the request flow the lines serve, then the lines. Keep it
+- **Top-down:** start from the hop of the flow the lines serve, then the lines. Keep it
   to 3–8 sentences, and offer to go deeper.
 - **Outside this change:** answer briefly, then come back: "Back to stop <n>: say next when
   ready."
@@ -102,5 +108,5 @@ End every stop, and the big picture, with:
    named concept with `path_update`.
 3. **Feedback:** "> 🗳️ **Feedback** - How useful was this walkthrough: useful, OK or not useful? And
    is anything in it wrong?" Then `feedback_record` with `walkthrough: <what>` (for example the
-   branch or `PR #32777`), the rating, `wrong`, and a note in their words.
+   branch or `PR #412`), the rating, `wrong`, and a note in their words.
 4. Say that `/learning:map` shows their whole path.

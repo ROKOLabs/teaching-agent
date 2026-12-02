@@ -1,6 +1,6 @@
 ---
-description: Walk through a change top-down, from the request flow to the lines, with the reasoning from the developer's own work sessions. Works on their branch, a colleague's branch, a merged PR or an area's history. They can ask about any line.
-argument-hint: "[nothing for this branch, a branch name, 'PR #32777', a commit, or 'area <id>']"
+description: Walk through a change top-down, from where it sits in the project's flow to the lines, with the reasoning from the developer's own work sessions. Works on their branch, a colleague's branch, a merged PR or an area's history. They can ask about any line.
+argument-hint: "[nothing for this branch, a branch name, 'PR #412', a commit, or 'area <id>']"
 disable-model-invocation: true
 allowed-tools: mcp__plugin_learning_learning__walkthrough_context mcp__plugin_learning_learning__session_digest mcp__plugin_learning_learning__graph_get_concept mcp__plugin_learning_learning__path_update mcp__plugin_learning_learning__feedback_record Read Glob Grep Bash(git diff *) Bash(git log *) Bash(git show *) Bash(git merge-base *) Bash(git rev-parse *) Bash(git status *) Bash(git for-each-ref *) Bash(git symbolic-ref *) PowerShell(git diff *) PowerShell(git log *) PowerShell(git show *) PowerShell(git merge-base *) PowerShell(git rev-parse *) PowerShell(git status *) PowerShell(git for-each-ref *) PowerShell(git symbolic-ref *)
 disallowed-tools: Write Edit NotebookEdit
@@ -8,9 +8,10 @@ disallowed-tools: Write Edit NotebookEdit
 
 # Walkthrough
 
-A walkthrough explains one change the way a backend developer reads it: first the **big
-picture** (what the change does and where it sits in the request flow), then **stops** along
-that flow from the entry point down to the database, each with what changed and why. The
+A walkthrough explains one change top-down: first the **big picture** (what the change does and
+where it sits in the project's flow, as the project graph describes it), then **stops** along
+that flow, from where the work enters to where its effect ends up, each with what changed and
+why. The
 developer views the diff in their own editor and asks about any line. It is a lesson, not a
 review: no checks and no grades. Nothing leaves their machine.
 
@@ -41,14 +42,15 @@ What to walk through: $ARGUMENTS
    Done when you have the base and head commits, the branch (or none), and the changed files
    from `git diff --name-only <base> <head>`.
 2. **Context.** Call `walkthrough_context` with the changed files (up to 300; when there are more,
-   pass the ones outside frontend folders first), the branch, and the session id.
+   pass source files first and leave out generated files, lock files and assets), the branch, and
+   the session id.
    - A warning that this checkout has no project graph: tell the developer to run the
      walkthrough in the checkout that has `.learning`, and stop.
    - Done when you have the mapped files, `unmapped`, the flow (`overview`, `flow`, `areas`) and
      the sessions.
 3. **Plan the stops** by "Stops" in reference.md, then read each stop's diff
-   (`git diff <base> <head> -- <files>`). Done when every changed backend file belongs to one
-   stop.
+   (`git diff <base> <head> -- <files>`). Done when every changed file that "Stops" gives a stop
+   belongs to one stop.
 4. **The big picture**, by "Big picture" in reference.md. Then the stops, one message each, by
    "Stop". After each message, wait. Answer the developer's questions by "Line questions";
    "next" goes to the next stop. Done when every stop is shown, or the developer stopped.

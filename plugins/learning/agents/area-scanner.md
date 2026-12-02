@@ -26,7 +26,7 @@ current file.
    a suggested priority) or skip it. Done when every candidate you saw used has evidence.
 
 4. **Project concepts.** Write one concept per mechanism or rule specific to this repo that a
-   developer must understand to change the area safely: an envelope, a DAL convention, a
+   developer must understand to change the area safely: a response envelope, a data access convention, a
    tenancy rule, an async pipeline, a calculation flow, an integration with an outside system.
    Also write the area's key business concepts (entities, states, rules) with `domain: true`.
    Write as many as the area really has. Done when the area's important mechanisms and domain
@@ -39,10 +39,12 @@ how the backend fits together. It is the first stage of the developer's learning
 it for someone who knows frontend but not this backend. Write 2–4 project concepts
 (`project.overview.<name>`), each with pointers to the files that show it:
 
-- **solution-structure:** the solutions, hosts and services, and what each one is for;
-- **request-flow:** one request from the UI to the database and back, through every hop
-  (for example UI → BFF → API → business logic → data access → database), with the files of
-  each hop;
+- **solution-structure:** the solutions or packages, hosts and services, and what each one is for;
+- **request-flow:** the main path of work through this system, through every hop, as this repo
+  really does it: usually one request from where it enters to where its data is stored and back;
+  in a system driven by messages or jobs, one message or job instead (name the concept
+  `message-flow` or `job-flow` then). Name the hops in the summary in order, and list the
+  pointers in the same hop order: a change walkthrough orders its stops by them;
 - **deployables** when the repo has several: what runs where (web apps, APIs, workers,
   scheduled jobs) and how they talk to each other;
 - **background-work** when work leaves the request: queues, task tables, workers.

@@ -31166,7 +31166,7 @@ function registerFeedbackRecord(server, ctx) {
         handoffId: string2().regex(SESSION_ID).optional(),
         lessonId: string2().regex(LESSON_ID).optional(),
         conceptId: string2().min(1).max(200).optional().describe("The concept of a path lesson."),
-        walkthrough: string2().min(1).max(200).optional().describe("What a change walkthrough covered, for example a branch name or PR #32777."),
+        walkthrough: string2().min(1).max(200).optional().describe("What a change walkthrough covered, for example a branch name or PR #412."),
         rating: _enum(RATINGS),
         wrong: boolean2().default(false).describe("True when the developer says something in the lesson is wrong."),
         note: string2().max(1e3).optional().describe("What is wrong, or other remarks, in the developer's words."),

@@ -19,9 +19,9 @@ Status: change walkthrough (M9).
   concept, its band and status, and what a locked concept waits for. Copy "teach me …" from it
   into `/learning:learn` to learn that concept next.
 - **Change walkthrough.** Run `/learning:walkthrough` to have a change explained top-down: your
-  current branch (no words), a colleague's branch (its name), a merged PR (`PR #32777`), or an
-  area's history (`area <id>`). It starts with the big picture on the request flow, then goes stop
-  by stop from the entry point to the database, with the reasons from your own work sessions
+  current branch (no words), a colleague's branch (its name), a merged PR (`PR #412`), or an
+  area's history (`area <id>`). It starts with the big picture on the project's flow (from the project graph), then goes
+  stop by stop along that flow, with the reasons from your own work sessions
   (marked 🧠) or read from the code (marked 📝). It explains committed code only and asks no
   checks. View the diff in your editor and ask about any line: in the Claude Code extension
   (Cursor or VS Code) your selection goes with your message; elsewhere paste `path:line`. It runs
