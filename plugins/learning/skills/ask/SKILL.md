@@ -61,7 +61,7 @@ after a change       /learning:walkthrough     a branch or PR explained top-down
 | --- | --- |
 | No project graph | `/learning:project-graph`, in the repo's main checkout |
 | Graph, learning not enabled | `/learning:onboard`: its first run enables learning for this project |
-| Onboarding core not done | `/learning:onboard` for the next part, or keep working: capture runs anyway |
+| Required onboarding parts not done | `/learning:onboard` for the next part, or keep working: capture runs anyway |
 | Lessons or work sessions waiting | `/learning:learn` |
 | Nothing waiting | Keep working; lessons appear after work sessions |
 

@@ -120,8 +120,11 @@ export function stagesOf(input: {
   return stages;
 }
 
-/** The concepts that are always core: orientation and the project's overview area. */
-export function alwaysCoreOf(concepts: readonly MergedConcept[], stages: ReadonlyMap<string, StageId>): Set<string> {
+/** The concepts that are always required in onboarding: orientation and the project's overview area. */
+export function alwaysRequiredOf(
+  concepts: readonly MergedConcept[],
+  stages: ReadonlyMap<string, StageId>,
+): Set<string> {
   return new Set(
     concepts.filter((c) => stages.get(c.id) === 'orientation' || c.area === OVERVIEW_AREA).map((c) => c.id),
   );
@@ -135,7 +138,7 @@ export function onboardingPathOf(
 ): OnboardingPath {
   return {
     stageOf: (id) => stages.get(id),
-    alwaysCore: alwaysCoreOf(concepts, stages),
+    alwaysRequired: alwaysRequiredOf(concepts, stages),
     skips: new Set(personal.skips),
   };
 }
@@ -171,7 +174,7 @@ export function learningPath(input: {
   const passed = passedIds(records, bandOf, skips);
 
   const scope = onboardingScope(input.concepts, input.focusAreas, {
-    alwaysCore: alwaysCoreOf(input.concepts, stages),
+    alwaysRequired: alwaysRequiredOf(input.concepts, stages),
     skips,
   });
   const gate = new Set([...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id));

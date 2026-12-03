@@ -9,7 +9,7 @@ import type { EvidenceRecord } from './evidence';
 const PRIORITY_RANK: Record<Priority, number> = { required: 0, useful: 1, optional: 2 };
 /** Domain concepts go last within their priority. */
 const DOMAIN_STEP = 0.5;
-/** Ranks below this are core; the rest is extra. */
+/** Ranks below this are required; the rest is extra. */
 export const EXTRA_RANK = 1;
 
 export interface ScopeEntry {
@@ -35,7 +35,7 @@ export interface PlanConcept {
 /** The learning path as onboarding sees it: the stage of each concept, what is always core, what is skipped. */
 export interface OnboardingPath {
   stageOf: (id: string) => StageId | undefined;
-  alwaysCore: ReadonlySet<string>;
+  alwaysRequired: ReadonlySet<string>;
   skips: ReadonlySet<string>;
 }
 
@@ -44,17 +44,17 @@ export interface PlanPart {
 }
 
 export interface OnboardingProgress {
-  coreTotal: number;
-  coreChecked: number;
-  corePartsLeft: number;
+  requiredTotal: number;
+  requiredChecked: number;
+  requiredPartsLeft: number;
   extraPartsLeft: number;
-  /** "Part N of M" for the next core part; N = M when core is done. */
+  /** "Part N of M" for the next required part; N = M when the required parts are done. */
   partNumber: number;
   partsOf: number;
 }
 
 export interface OnboardingPlan {
-  core: PlanPart[];
+  required: PlanPart[];
   extra: PlanPart[];
   progress: OnboardingProgress;
 }
@@ -74,7 +74,7 @@ const groupOf = (c: MergedConcept): string => (c.area !== null ? `project.${c.ar
 export function onboardingScope(
   concepts: readonly MergedConcept[],
   focusAreas: readonly string[],
-  options: { alwaysCore?: ReadonlySet<string>; skips?: ReadonlySet<string> } = {},
+  options: { alwaysRequired?: ReadonlySet<string>; skips?: ReadonlySet<string> } = {},
 ): Map<string, ScopeEntry> {
   const byId = new Map(concepts.map((c) => [c.id, c]));
   const focus = new Set(focusAreas);
@@ -82,7 +82,7 @@ export function onboardingScope(
   const scope = new Map<string, ScopeEntry>();
   for (const c of concepts) {
     if (skips.has(c.id)) continue;
-    if (options.alwaysCore?.has(c.id)) {
+    if (options.alwaysRequired?.has(c.id)) {
       scope.set(c.id, { rank: 0, neededBy: null });
       continue;
     }
@@ -110,8 +110,8 @@ export function onboardingScope(
   return scope;
 }
 
-/** The number of core concepts for a focus, for choosing areas. */
-export function coreSize(
+/** The number of required concepts for a focus, for choosing areas. */
+export function requiredSize(
   concepts: readonly MergedConcept[],
   focusAreas: readonly string[],
   path?: OnboardingPath,
@@ -211,7 +211,7 @@ function cut(ids: readonly string[], byId: Map<string, MergedConcept>, stageInde
   return parts;
 }
 
-/** The onboarding plan: open core and extra parts in order, and the progress. */
+/** The onboarding plan: open required and extra parts in order, and the progress. */
 export function onboardingPlan(input: {
   concepts: readonly MergedConcept[];
   records: readonly EvidenceRecord[];
@@ -226,7 +226,7 @@ export function onboardingPlan(input: {
     return stage === null ? 0 : STAGES.indexOf(stage);
   };
   const checked = checkedIds(input.records);
-  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id);
+  const requiredIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id]) => id);
   const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id]) => id);
   const open = (ids: string[]) => ids.filter((id) => !checked.has(id));
 
@@ -249,18 +249,18 @@ export function onboardingPlan(input: {
   });
 
   const parts = (ids: string[]) => cut(order(ids, scope, byId, stageIndex), byId, stageIndex);
-  const core = parts(open(coreIds)).map(toPart);
+  const required = parts(open(requiredIds)).map(toPart);
   const extra = parts(open(extraIds)).map(toPart);
-  const partsOf = parts(coreIds).length;
+  const partsOf = parts(requiredIds).length;
   return {
-    core,
+    required,
     extra,
     progress: {
-      coreTotal: coreIds.length,
-      coreChecked: coreIds.length - open(coreIds).length,
-      corePartsLeft: core.length,
+      requiredTotal: requiredIds.length,
+      requiredChecked: requiredIds.length - open(requiredIds).length,
+      requiredPartsLeft: required.length,
       extraPartsLeft: extra.length,
-      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
+      partNumber: required.length === 0 ? partsOf : Math.max(1, partsOf - required.length + 1),
       partsOf,
     },
   };

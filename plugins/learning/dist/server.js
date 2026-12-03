@@ -31431,7 +31431,7 @@ function onboardingScope(concepts, focusAreas, options = {}) {
   const scope = /* @__PURE__ */ new Map();
   for (const c of concepts) {
     if (skips.has(c.id)) continue;
-    if (options.alwaysCore?.has(c.id)) {
+    if (options.alwaysRequired?.has(c.id)) {
       scope.set(c.id, { rank: 0, neededBy: null });
       continue;
     }
@@ -31457,7 +31457,7 @@ function onboardingScope(concepts, focusAreas, options = {}) {
   }
   return scope;
 }
-function coreSize(concepts, focusAreas, path18) {
+function requiredSize(concepts, focusAreas, path18) {
   return [...onboardingScope(concepts, focusAreas, path18 ?? {}).values()].filter((e) => e.rank < EXTRA_RANK).length;
 }
 function checkedIds(records) {
@@ -31532,7 +31532,7 @@ function onboardingPlan(input) {
     return stage === null ? 0 : STAGES.indexOf(stage);
   };
   const checked = checkedIds(input.records);
-  const coreIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2);
+  const requiredIds = [...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2);
   const extraIds = [...scope].filter(([, e]) => e.rank >= EXTRA_RANK).map(([id2]) => id2);
   const open2 = (ids) => ids.filter((id2) => !checked.has(id2));
   const toPart = (ids) => ({
@@ -31553,18 +31553,18 @@ function onboardingPlan(input) {
     })
   });
   const parts = (ids) => cut(order(ids, scope, byId, stageIndex2), byId, stageIndex2);
-  const core = parts(open2(coreIds)).map(toPart);
+  const required2 = parts(open2(requiredIds)).map(toPart);
   const extra = parts(open2(extraIds)).map(toPart);
-  const partsOf = parts(coreIds).length;
+  const partsOf = parts(requiredIds).length;
   return {
-    core,
+    required: required2,
     extra,
     progress: {
-      coreTotal: coreIds.length,
-      coreChecked: coreIds.length - open2(coreIds).length,
-      corePartsLeft: core.length,
+      requiredTotal: requiredIds.length,
+      requiredChecked: requiredIds.length - open2(requiredIds).length,
+      requiredPartsLeft: required2.length,
       extraPartsLeft: extra.length,
-      partNumber: core.length === 0 ? partsOf : Math.max(1, partsOf - core.length + 1),
+      partNumber: required2.length === 0 ? partsOf : Math.max(1, partsOf - required2.length + 1),
       partsOf
     }
   };
@@ -31614,7 +31614,7 @@ function stagesOf(input) {
   for (const id2 of input.discovered ?? []) stages.set(id2, input.personal.moves[id2] ?? "core");
   return stages;
 }
-function alwaysCoreOf(concepts, stages) {
+function alwaysRequiredOf(concepts, stages) {
   return new Set(
     concepts.filter((c) => stages.get(c.id) === "orientation" || c.area === OVERVIEW_AREA).map((c) => c.id)
   );
@@ -31622,7 +31622,7 @@ function alwaysCoreOf(concepts, stages) {
 function onboardingPathOf(concepts, stages, personal) {
   return {
     stageOf: (id2) => stages.get(id2),
-    alwaysCore: alwaysCoreOf(concepts, stages),
+    alwaysRequired: alwaysRequiredOf(concepts, stages),
     skips: new Set(personal.skips)
   };
 }
@@ -31642,7 +31642,7 @@ function learningPath(input) {
   const bandOf2 = (id2) => (assessments.get(id2) ?? NOT_ASSESSED).band;
   const passed = passedIds(records, bandOf2, skips);
   const scope = onboardingScope(input.concepts, input.focusAreas, {
-    alwaysCore: alwaysCoreOf(input.concepts, stages),
+    alwaysRequired: alwaysRequiredOf(input.concepts, stages),
     skips
   });
   const gate = new Set([...scope].filter(([, e]) => e.rank < EXTRA_RANK).map(([id2]) => id2));
@@ -32451,26 +32451,26 @@ function registerOnboardingNext(server, ctx) {
             id: string2(),
             name: string2(),
             summary: string2(),
-            coreConcepts: number2().describe("Core concepts when this area alone is the focus, generic ones included."),
+            requiredConcepts: number2().describe("Required concepts when this area alone is the focus, generic ones included."),
             projectConcepts: number2(),
             focus: boolean2()
           })
         ),
         focusAreas: array(string2()).nullable(),
         part: object({
-          kind: _enum(["core", "extra"]),
+          kind: _enum(["required", "extra"]),
           minutes: number2(),
           concepts: array(PartConcept)
         }).nullable(),
         progress: object({
-          coreTotal: number2(),
-          coreChecked: number2(),
-          corePartsLeft: number2(),
+          requiredTotal: number2(),
+          requiredChecked: number2(),
+          requiredPartsLeft: number2(),
           extraPartsLeft: number2(),
           partNumber: number2(),
           partsOf: number2()
         }).nullable(),
-        coreDone: boolean2(),
+        requiredDone: boolean2(),
         warnings: array(string2()),
         preferences: PreferencesOutputSchema
       })
@@ -32507,13 +32507,13 @@ function registerOnboardingNext(server, ctx) {
         id: a.id,
         name: a.name,
         summary: a.summary,
-        coreConcepts: coreSize(graph.concepts, [a.id], learning.onboarding),
+        requiredConcepts: requiredSize(graph.concepts, [a.id], learning.onboarding),
         projectConcepts: graph.concepts.filter((c) => c.area === a.id).length,
         focus: focus.includes(a.id)
       }));
       const base = { repoRoot, projectId: project.id, projectGraph, areas };
       if (focus.length === 0) {
-        return ok({ ...base, focusAreas: null, part: null, progress: null, coreDone: false, warnings });
+        return ok({ ...base, focusAreas: null, part: null, progress: null, requiredDone: false, warnings });
       }
       const plan = onboardingPlan({ concepts: graph.concepts, records, focusAreas: focus, path: learning.onboarding });
       const assessments = assessAll(records);
@@ -32525,15 +32525,15 @@ function registerOnboardingNext(server, ctx) {
           return { ...c, band: a.band, nextCheckLevel: a.nextCheckLevel };
         })
       });
-      const [nextCore] = plan.core;
+      const [nextRequired] = plan.required;
       const [nextExtra] = plan.extra;
-      const part = nextCore ? toPart("core", nextCore) : nextExtra ? toPart("extra", nextExtra) : null;
+      const part = nextRequired ? toPart("required", nextRequired) : nextExtra ? toPart("extra", nextExtra) : null;
       return ok({
         ...base,
         focusAreas: focus,
         part,
         progress: plan.progress,
-        coreDone: plan.core.length === 0,
+        requiredDone: plan.required.length === 0,
         warnings,
         preferences: preferencesForTool(ctx, loaded.value, {
           areas: [.../* @__PURE__ */ new Set([OVERVIEW_AREA, ...focus])],

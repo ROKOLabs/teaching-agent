@@ -42,7 +42,7 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
     expect(first.part).toBeNull();
     expect(first.areas.map((a: { id: string }) => a.id)).toEqual(['payments', 'settlement']);
     for (const area of first.areas) {
-      expect(area.coreConcepts).toBeGreaterThanOrEqual(6);
+      expect(area.requiredConcepts).toBeGreaterThanOrEqual(6);
       expect(area.focus).toBe(false);
     }
     expect(first.areas[0].projectConcepts).toBe(2);
@@ -56,10 +56,10 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
     expect(many.isError).toBe(true);
   });
 
-  it('saves the focus and returns part 1 of the core', async () => {
+  it('saves the focus and returns required part 1', async () => {
     const result = await okCall('onboarding_next', { focusAreas: ['settlement'] });
     expect(result.focusAreas).toEqual(['settlement']);
-    expect(result.part.kind).toBe('core');
+    expect(result.part.kind).toBe('required');
     expect(result.part.concepts.length).toBeGreaterThanOrEqual(3);
     expect(result.part.concepts.length).toBeLessThanOrEqual(5);
     expect(result.part.minutes).toBe(result.part.concepts.length * 2);
@@ -71,7 +71,7 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
       ['architecture.work.background-work', 'orientation'],
       ['architecture.data.state', 'orientation'],
     ]);
-    expect(result.progress).toMatchObject({ coreChecked: 0, partNumber: 1 });
+    expect(result.progress).toMatchObject({ requiredChecked: 0, partNumber: 1 });
     expect(result.areas.find((a: { id: string }) => a.id === 'settlement').focus).toBe(true);
 
     const saved = JSON.parse(
@@ -109,19 +109,19 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
       });
     }
     const after = await okCall('onboarding_next');
-    expect(after.progress.coreChecked).toBe(before.part.concepts.length);
+    expect(after.progress.requiredChecked).toBe(before.part.concepts.length);
     const ids = new Set(before.part.concepts.map((c: { id: string }) => c.id));
-    if (after.part?.kind === 'core') {
+    if (after.part?.kind === 'required') {
       expect(after.progress.partNumber).toBe(2);
       for (const c of after.part.concepts) expect(ids.has(c.id)).toBe(false);
     } else {
-      expect(after.coreDone).toBe(true);
+      expect(after.requiredDone).toBe(true);
     }
   });
 
-  it('reaches the extra parts when the core is done', async () => {
+  it('reaches the extra parts when the required parts are done', async () => {
     let result = await okCall('onboarding_next');
-    for (let i = 0; i < 20 && result.part?.kind === 'core'; i++) {
+    for (let i = 0; i < 20 && result.part?.kind === 'required'; i++) {
       for (const c of result.part.concepts) {
         await okCall('evidence_record', {
           conceptId: c.id,
@@ -133,8 +133,8 @@ describe.each<Era>(['legacy', 'modern'])('onboarding_next (%s era)', (era) => {
       }
       result = await okCall('onboarding_next');
     }
-    expect(result.coreDone).toBe(true);
-    expect(result.progress.corePartsLeft).toBe(0);
+    expect(result.requiredDone).toBe(true);
+    expect(result.progress.requiredPartsLeft).toBe(0);
     expect(result.part.kind).toBe('extra');
     expect(result.part.concepts.map((c: { id: string }) => c.id)).toContain('project.settlement.batch-worker');
   });

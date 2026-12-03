@@ -26,7 +26,7 @@ Notes from the developer: $ARGUMENTS
 2. **Focus.** Call `onboarding_next`. When it answers that learning is not enabled for this
    project, call `project_enable` (the developer approves it once per project) and call
    `onboarding_next` again. When `focusAreas` is null, or the notes name areas, show
-   the `areas` as a table (name, summary, `coreConcepts`) and ask which 1–2 areas the developer
+   the `areas` as a table (name, summary, `requiredConcepts`) and ask which 1–2 areas the developer
    works in. Call `onboarding_next` again with their `focusAreas`. Done when `part` is set, or
    when `part` is null because everything is checked: then say so and stop.
 
@@ -61,6 +61,6 @@ Notes from the developer: $ARGUMENTS
    Done when every concept of the part has at least one record.
 
 5. **End of part.** Show a table: concept, result (the band from the last `evidence_record`).
-   Call `onboarding_next` and tell the developer what is left: core parts, or that the core is
-   done and extra parts remain. Offer the next part now or later; they can run
+   Call `onboarding_next` and tell the developer what is left: required parts, or that the required
+   parts are done and extra parts remain. Offer the next part now or later; they can run
    `/learning:onboard` any time. Done when the developer has chosen.

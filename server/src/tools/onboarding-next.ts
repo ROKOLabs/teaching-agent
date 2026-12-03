@@ -5,7 +5,7 @@ import { loadProjectGraph } from '../graph/load';
 import { Priority, StageId } from '../graph/schema';
 import { readOnboarding, writeOnboarding } from '../home/personal-store';
 import { MODEL } from '../model/config';
-import { coreSize, onboardingPlan, type PlanPart } from '../model/onboarding';
+import { onboardingPlan, type PlanPart, requiredSize } from '../model/onboarding';
 import { OVERVIEW_AREA } from '../model/path';
 import { assessAll, NOT_ASSESSED } from '../model/profile';
 import { pathForTool } from './learning-path';
@@ -63,9 +63,9 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
             id: z.string(),
             name: z.string(),
             summary: z.string(),
-            coreConcepts: z
+            requiredConcepts: z
               .number()
-              .describe('Core concepts when this area alone is the focus, generic ones included.'),
+              .describe('Required concepts when this area alone is the focus, generic ones included.'),
             projectConcepts: z.number(),
             focus: z.boolean(),
           }),
@@ -73,22 +73,22 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         focusAreas: z.array(z.string()).nullable(),
         part: z
           .object({
-            kind: z.enum(['core', 'extra']),
+            kind: z.enum(['required', 'extra']),
             minutes: z.number(),
             concepts: z.array(PartConcept),
           })
           .nullable(),
         progress: z
           .object({
-            coreTotal: z.number(),
-            coreChecked: z.number(),
-            corePartsLeft: z.number(),
+            requiredTotal: z.number(),
+            requiredChecked: z.number(),
+            requiredPartsLeft: z.number(),
             extraPartsLeft: z.number(),
             partNumber: z.number(),
             partsOf: z.number(),
           })
           .nullable(),
-        coreDone: z.boolean(),
+        requiredDone: z.boolean(),
         warnings: z.array(z.string()),
         preferences: PreferencesOutputSchema,
       }),
@@ -127,18 +127,18 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         id: a.id,
         name: a.name,
         summary: a.summary,
-        coreConcepts: coreSize(graph.concepts, [a.id], learning.onboarding),
+        requiredConcepts: requiredSize(graph.concepts, [a.id], learning.onboarding),
         projectConcepts: graph.concepts.filter((c) => c.area === a.id).length,
         focus: focus.includes(a.id),
       }));
       const base = { repoRoot, projectId: project.id, projectGraph, areas };
       if (focus.length === 0) {
-        return ok({ ...base, focusAreas: null, part: null, progress: null, coreDone: false, warnings });
+        return ok({ ...base, focusAreas: null, part: null, progress: null, requiredDone: false, warnings });
       }
 
       const plan = onboardingPlan({ concepts: graph.concepts, records, focusAreas: focus, path: learning.onboarding });
       const assessments = assessAll(records);
-      const toPart = (kind: 'core' | 'extra', part: PlanPart) => ({
+      const toPart = (kind: 'required' | 'extra', part: PlanPart) => ({
         kind,
         minutes: part.concepts.length * minutesPerConcept,
         concepts: part.concepts.map((c) => {
@@ -146,15 +146,15 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
           return { ...c, band: a.band, nextCheckLevel: a.nextCheckLevel };
         }),
       });
-      const [nextCore] = plan.core;
+      const [nextRequired] = plan.required;
       const [nextExtra] = plan.extra;
-      const part = nextCore ? toPart('core', nextCore) : nextExtra ? toPart('extra', nextExtra) : null;
+      const part = nextRequired ? toPart('required', nextRequired) : nextExtra ? toPart('extra', nextExtra) : null;
       return ok({
         ...base,
         focusAreas: focus,
         part,
         progress: plan.progress,
-        coreDone: plan.core.length === 0,
+        requiredDone: plan.required.length === 0,
         warnings,
         preferences: preferencesForTool(ctx, loaded.value, {
           areas: [...new Set([OVERVIEW_AREA, ...focus])],
