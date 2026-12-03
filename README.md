@@ -5,7 +5,7 @@ Code, the `learning` plugin captures learning moments. Later it teaches them in 
 learning sessions and tracks what you know in a personal knowledge graph. Everything runs on
 your machine, and no personal data leaves it. See [docs/design.md](docs/design.md).
 
-Status: change walkthrough (M9).
+Status: area teaching preferences (M11).
 - **Not sure where to start?** Run `/learning:ask` for a short tour of the plugin and your next
   step, or `/learning:ask <what you want>` to get the command that fits.
 - **Learning path.** Everything follows one path in 4 stages: orientation (how the backend is
@@ -33,6 +33,15 @@ Status: change walkthrough (M9).
   branch and ask backend developers to validate the root and the areas they own in the PR. A hook
   keeps the agent's file tools out of `.learning/`, so the agent writes those files only through
   `project_graph_write`. To fill in `validated`, edit the file yourself.
+- **Teaching preferences.** An area's expert (someone with expertise in it, not necessarily a
+  lead) sets how the area is taught: the team's terms, what to stress, what to keep brief, and
+  the conventions. `/learning:project-graph` asks for them while it drafts an area, and
+  `/learning:project-graph preferences <area id>` (or `preferences project`) sets or reviews them
+  later. The agent finds candidates in the repo's docs and code; the expert accepts, drops or
+  changes them and adds their own. A run by someone else keeps the candidates as proposed until
+  the expert approves them. They live in `.learning/preferences/` and are reviewed in the same PR.
+  Lessons, onboarding, capture and walkthroughs follow them; when you ask about something the
+  team keeps brief, the agent still teaches it.
 - **Onboarding.** Run `/learning:onboard` for one short part (about 10 minutes) that checks what
   you already know. The first run asks for 1-2 areas you work in. Onboarding covers the required
   concepts and those areas in path order, orientation first; run it again whenever you have time.

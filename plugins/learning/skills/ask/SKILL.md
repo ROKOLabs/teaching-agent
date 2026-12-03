@@ -80,6 +80,7 @@ after a change       /learning:walkthrough     a branch or PR explained top-down
 | To see their path or their progress | `/learning:map`: every stage and concept, with what each one waits for |
 | To learn a specific concept now | `/learning:learn teach me <name> (<id>)`; the id is on the map |
 | To skip a concept, or change the order of the path | In `/learning:learn`: "skip <id>", or "move area <id> to <stage>" |
+| To set how an area is taught (the team's terms, what to stress or keep brief, conventions) | `/learning:project-graph preferences <area id>`, or `preferences project`, run by someone with expertise in the area; anyone else's run only proposes |
 | A walkthrough of their branch, a colleague's branch, a merged PR or an area's history | `/learning:walkthrough` (nothing for the current branch, a branch name, `PR #N`, or `area <id>`): top-down, with the reasons from their work sessions; they ask about any line, best from the Claude Code extension in Cursor or VS Code |
 
 ## Rules
