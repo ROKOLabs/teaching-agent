@@ -78,3 +78,17 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
   named `mcp__plugin_learning_learning__<tool>`.
 - Inspect MCP tools: the MCP Inspector against `plugins/learning/dist/server.js`
 - A fixture backend project for tests lives in `fixtures/`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The 5 default triage roles, recorded as a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
