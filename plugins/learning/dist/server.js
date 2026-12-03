@@ -30368,7 +30368,7 @@ var ProjectPreferences = strictObject({
 });
 
 // server/src/model/preferences.ts
-var PREFERENCES_RULE = `The team's preferences for teaching this project. terms: use the team's word, and give the general name on first use, for example "DAL (the data access layer)". stress: make sure these points come through. skip: keep these brief by default; when the developer asks about one, say in one line that the team keeps it brief, then teach it. conventions: follow them when you explain or show how code is written here. more: items not shown.`;
+var PREFERENCES_RULE = `The team's preferences for teaching this project. terms: use the team's words, and the first time each one appears in a message, add what it means here in a few words, for example "the relay (the worker that publishes outbox rows)". stress: make sure these points come through. skip: keep these brief by default; when the developer asks about one, say in one line that the team keeps it brief, then teach it. conventions: follow them when you explain or show how code is written here. more: items not shown.`;
 function preferenceLimits(prefs) {
   const project = prefs.find((p) => p.id === PROJECT_PREFERENCES_ID)?.data;
   const own2 = project && "limits" in project ? project.limits : void 0;

@@ -11,8 +11,9 @@ export interface PreferenceLimitValues {
 
 /** How agents use the preferences. One source, so every reader and every agent gets the same rule. */
 export const PREFERENCES_RULE =
-  "The team's preferences for teaching this project. terms: use the team's word, and give the general " +
-  'name on first use, for example "DAL (the data access layer)". stress: make sure these points come ' +
+  "The team's preferences for teaching this project. terms: use the team's words, and the first time " +
+  'each one appears in a message, add what it means here in a few words, for example "the relay (the ' +
+  'worker that publishes outbox rows)". stress: make sure these points come ' +
   'through. skip: keep these brief by default; when the developer asks about one, say in one line that ' +
   'the team keeps it brief, then teach it. conventions: follow them when you explain or show how code is ' +
   'written here. more: items not shown.';
