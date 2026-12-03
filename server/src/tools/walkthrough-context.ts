@@ -22,6 +22,7 @@ import { digestTranscript } from '../transcript/digest';
 import { pathForTool } from './learning-path';
 import { sessionViews } from './learning-session';
 import { BandOutput, personalForTool, skippedWarning } from './personal';
+import { PreferencesOutputSchema, preferencesForTool } from './preferences-output';
 import { fail, graphForTool, ok, projectRootInput } from './shared';
 
 const MAX_CONCEPTS_PER_FILE = 6;
@@ -119,6 +120,7 @@ export function registerWalkthroughContext(server: McpServer, ctx: ToolContext):
         ),
         sessionsWithoutMoments: z.number(),
         warnings: z.array(z.string()),
+        preferences: PreferencesOutputSchema,
       }),
     },
     async ({ projectRoot, files, branch, sessionId }) => {
@@ -257,6 +259,10 @@ export function registerWalkthroughContext(server: McpServer, ctx: ToolContext):
           sessions,
           sessionsWithoutMoments,
           warnings,
+          preferences: preferencesForTool(ctx, loaded.value, {
+            areas: [...new Set(fileOut.flatMap((f) => f.areas))],
+            concepts: fileOut.flatMap((f) => f.concepts.map((c) => c.id)),
+          }),
         },
         true,
       );

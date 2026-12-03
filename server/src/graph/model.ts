@@ -1,5 +1,5 @@
 // Types shared by the loader, the checks and the merge.
-import type { AreaGraph, CanVerb, GraphFile, Priority, ProjectConcept, ProjectGraph } from './schema';
+import type { AreaGraph, CanVerb, GraphFile, Preferences, Priority, ProjectConcept, ProjectGraph } from './schema';
 
 export interface Issue {
   severity: 'error' | 'warning';
@@ -27,11 +27,20 @@ export interface AreaLayer {
   data: AreaGraph;
 }
 
-/** A project graph: the root file and the area files it lists that could be read. */
+/** One preferences file: .learning/preferences/<area-id>.yaml, or project.yaml for the whole project. */
+export interface PreferencesLayer {
+  /** The area id, or "project". */
+  id: string;
+  file: string;
+  data: Preferences;
+}
+
+/** A project graph: the root file, the area files it lists and the preferences files that could be read. */
 export interface ProjectLayer {
   file: string;
   data: ProjectGraph;
   areas: AreaLayer[];
+  preferences: PreferencesLayer[];
 }
 
 /** Every project concept with its area and position, for checks and merge. */

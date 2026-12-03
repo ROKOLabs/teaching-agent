@@ -4,14 +4,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
 import type * as z from 'zod/v4';
-import type { AreaLayer, Issue, ProjectLayer, SharedLayer } from './model';
-import { AreaGraph, GraphFile, PathFile, ProjectGraph } from './schema';
+import type { AreaLayer, Issue, PreferencesLayer, ProjectLayer, SharedLayer } from './model';
+import {
+  AreaGraph,
+  AreaPreferences,
+  GraphFile,
+  PathFile,
+  PROJECT_PREFERENCES_ID,
+  ProjectGraph,
+  ProjectPreferences,
+} from './schema';
 
 /** Where a project keeps its graph, relative to the repo root. */
 export const PROJECT_GRAPH_DIR = '.learning';
 export const PROJECT_GRAPH_PATH = '.learning/project-graph.yaml';
 export const AREAS_DIR = '.learning/areas';
 export const areaPath = (id: string) => `${AREAS_DIR}/${id}.yaml`;
+export const PREFERENCES_DIR = '.learning/preferences';
+/** The preferences file of an area, or of the whole project for the id "project". */
+export const preferencesPath = (id: string) => `${PREFERENCES_DIR}/${id}.yaml`;
 
 /** The files of a project graph: repo-relative path → YAML text. */
 export type ProjectFiles = Map<string, string>;
@@ -155,18 +166,50 @@ export function parseProjectFiles(files: ProjectFiles): ParsedProject {
       });
     }
   }
-  return { ok: true, data: { file: PROJECT_GRAPH_PATH, data: root.data, areas }, issues };
+
+  const preferences: PreferencesLayer[] = [];
+  const areaIds = new Set(root.data.areas.map((a) => a.id));
+  for (const [file, text] of files) {
+    if (!file.startsWith(`${PREFERENCES_DIR}/`)) continue;
+    const id = file.slice(PREFERENCES_DIR.length + 1).replace(/.ya?ml$/, '');
+    if (id === PROJECT_PREFERENCES_ID) {
+      const parsed = parseYaml(text, file, ProjectPreferences);
+      if (parsed.ok) preferences.push({ id, file, data: parsed.data });
+      else issues.push(...parsed.issues);
+      continue;
+    }
+    if (!areaIds.has(id)) {
+      issues.push({
+        severity: 'error',
+        file,
+        message: `No area ${id} in the area list of project-graph.yaml. Remove the file with the area, or name it after an area.`,
+      });
+      continue;
+    }
+    const parsed = parseYaml(text, file, AreaPreferences);
+    if (!parsed.ok) {
+      issues.push(...parsed.issues);
+      continue;
+    }
+    if (parsed.data.area !== id) {
+      issues.push({ severity: 'error', file, at: 'area', message: `Expected area: ${id}, the id in the file name.` });
+      continue;
+    }
+    preferences.push({ id, file, data: parsed.data });
+  }
+  return { ok: true, data: { file: PROJECT_GRAPH_PATH, data: root.data, areas, preferences }, issues };
 }
 
-/** Reads the root file and every .yaml file in .learning/areas/ of the repo. */
+/** Reads the root file and every .yaml file in .learning/areas/ and .learning/preferences/ of the repo. */
 export function readProjectFiles(repoRoot: string): ProjectFiles {
   const files: ProjectFiles = new Map();
   const root = path.join(repoRoot, PROJECT_GRAPH_PATH);
   if (fs.existsSync(root)) files.set(PROJECT_GRAPH_PATH, fs.readFileSync(root, 'utf8'));
-  const areasDir = path.join(repoRoot, AREAS_DIR);
-  if (fs.existsSync(areasDir)) {
-    for (const name of yamlFiles(areasDir)) {
-      files.set(`${AREAS_DIR}/${name}`, fs.readFileSync(path.join(areasDir, name), 'utf8'));
+  for (const dir of [AREAS_DIR, PREFERENCES_DIR]) {
+    const full = path.join(repoRoot, dir);
+    if (!fs.existsSync(full)) continue;
+    for (const name of yamlFiles(full)) {
+      files.set(`${dir}/${name}`, fs.readFileSync(path.join(full, name), 'utf8'));
     }
   }
   return files;

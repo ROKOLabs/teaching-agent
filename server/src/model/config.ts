@@ -56,4 +56,10 @@ export const MODEL = {
   handoffMaxLessons: 8,
   /** The learning path (docs/design.md §3.5): how many next concepts a learning session gets. */
   path: { nextConcepts: 3 },
+  /**
+   * Soft limits of the teaching preferences (docs/design.md §3.2): items per list and characters per
+   * item. A project can change them in .learning/preferences/project.yaml; validation warns above
+   * them, and readers cut there and log the cut.
+   */
+  preferences: { items: 15, chars: 200 },
 } as const;

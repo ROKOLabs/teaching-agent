@@ -66,6 +66,7 @@ describe.each<Era>(['legacy', 'modern'])('project-graph tools (%s era)', (era) =
           { path: '.learning/project-graph.yaml', validated: notValidated, concepts: 0 },
           { path: '.learning/areas/orders.yaml', validated: notValidated, concepts: 2 },
         ],
+        preferences: [],
         errors: [],
         warnings: [
           expect.objectContaining({ file: '.learning/project-graph.yaml', at: 'validated' }),

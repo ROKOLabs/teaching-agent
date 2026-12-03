@@ -142,3 +142,55 @@ export const AreaGraph = z.strictObject({
   concepts: z.array(ProjectConcept).default([]),
 });
 export type AreaGraph = z.infer<typeof AreaGraph>;
+
+/** The lists of a preferences file, in the order the skill reviews them (docs/design.md §3.2). */
+export const PREFERENCE_LISTS = ['terms', 'stress', 'skip', 'conventions'] as const;
+export type PreferenceList = (typeof PREFERENCE_LISTS)[number];
+
+/** Hard limits that stop a broken file; the soft limits in MODEL.preferences only warn. */
+export const PREFERENCE_HARD_LIMITS = { items: 100, chars: 1000 } as const;
+
+/** The area id of the project-wide preferences file, so no area may use it. */
+export const PROJECT_PREFERENCES_ID = 'project';
+
+export const PreferenceItem = z.strictObject({
+  text: text.max(PREFERENCE_HARD_LIMITS.chars),
+  concepts: z.array(anyConceptId).default([]),
+  /** Proposed items come from a run by someone who is not the expert; no reader uses them. */
+  status: z.enum(['approved', 'proposed']),
+  /** Where a candidate was found: a doc that states it, or code that shows the pattern. */
+  source: z.strictObject({ kind: z.enum(['doc', 'code']), path: pointer }).optional(),
+});
+export type PreferenceItem = z.infer<typeof PreferenceItem>;
+
+const preferenceList = z.array(PreferenceItem).max(PREFERENCE_HARD_LIMITS.items).default([]);
+
+/** Who approved the items, and when: the area's expert, not necessarily a lead. */
+export const Expert = z.strictObject({ name: text, date: z.iso.date() });
+
+export const PreferenceLimits = z.strictObject({
+  items: z.int().min(1).max(PREFERENCE_HARD_LIMITS.items).optional(),
+  chars: z.int().min(20).max(PREFERENCE_HARD_LIMITS.chars).optional(),
+});
+export type PreferenceLimits = z.infer<typeof PreferenceLimits>;
+
+const preferenceLists = {
+  expert: Expert.nullable(),
+  terms: preferenceList,
+  stress: preferenceList,
+  skip: preferenceList,
+  conventions: preferenceList,
+};
+
+/** <project repo>/.learning/preferences/<area-id>.yaml: how the team wants one area taught. */
+export const AreaPreferences = z.strictObject({ area: name, ...preferenceLists });
+
+/** <project repo>/.learning/preferences/project.yaml: preferences for the whole project. */
+export const ProjectPreferences = z.strictObject({
+  scope: z.literal('project'),
+  ...preferenceLists,
+  /** Raises or lowers the soft limits of MODEL.preferences for this project. */
+  limits: PreferenceLimits.optional(),
+});
+
+export type Preferences = z.infer<typeof AreaPreferences> | z.infer<typeof ProjectPreferences>;

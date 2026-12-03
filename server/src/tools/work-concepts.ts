@@ -7,6 +7,7 @@ import { NOT_ASSESSED } from '../model/profile';
 import { conceptsForPaths } from '../model/work';
 import { pathIfEnabled } from './learning-path';
 import { BandOutput, personalLayer } from './personal';
+import { PreferencesOutputSchema, preferencesForTool } from './preferences-output';
 import { fail, graphForTool, ok, projectForTool, projectRootInput } from './shared';
 
 const WorkConceptOutput = z.object({
@@ -50,6 +51,7 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
         concepts: z.array(WorkConceptOutput),
         truncated: z.boolean(),
         warnings: z.array(z.string()),
+        preferences: PreferencesOutputSchema,
       }),
     },
     async ({ projectRoot, paths }) => {
@@ -85,6 +87,16 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
           }),
           truncated: result.truncated,
           warnings: [...warnings, ...personal.warnings],
+          preferences: preferencesForTool(ctx, loaded.value, {
+            areas: [
+              ...new Set(
+                result.concepts.flatMap(({ concept }) =>
+                  concept.layer === 'project' ? [concept.topic ?? concept.area] : [],
+                ),
+              ),
+            ],
+            concepts: result.concepts.map(({ concept }) => concept.id),
+          }),
         },
         true,
       );

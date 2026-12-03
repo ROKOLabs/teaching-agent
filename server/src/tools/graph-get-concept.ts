@@ -3,9 +3,11 @@ import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
 import { CAN_VERBS, Priority, StageId } from '../graph/schema';
 import { PERSONAL_GRAPH_FILE } from '../home/personal-store';
+import { OVERVIEW_AREA } from '../model/path';
 import { NOT_ASSESSED } from '../model/profile';
 import { pathIfEnabled } from './learning-path';
 import { AssessmentOutput, personalLayer, similarIds } from './personal';
+import { PreferencesOutputSchema, preferencesForTool } from './preferences-output';
 import { fail, graphForTool, ok, ProjectGraphState, projectRootInput, stacksInput } from './shared';
 
 const ConceptRef = z.object({ id: z.string(), name: z.string() });
@@ -52,6 +54,7 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         enabled: z.boolean(),
         warnings: z.array(z.string()),
         concept: ConceptDetail,
+        preferences: PreferencesOutputSchema,
         /** Null when the project is not enabled. */
         personal: AssessmentOutput.extend({
           offerDue: z.boolean(),
@@ -84,8 +87,19 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
 
       const concept = byId.get(id);
       if (concept) {
+        // The overview area always applies; then the concept's own area, or for a shared concept the
+        // areas whose project concepts build on it; plus items of other areas that name it.
+        const usedByAreas = graph.concepts
+          .filter((c) => c.layer === 'project' && c.prerequisites.includes(id))
+          .map((c) => c.topic ?? c.area);
+        const own = concept.layer === 'project' ? [concept.topic ?? concept.area] : usedByAreas;
+        const preferences = preferencesForTool(ctx, loaded.value, {
+          areas: [...new Set([OVERVIEW_AREA, ...own])],
+          concepts: [id],
+        });
         return ok({
           ...header,
+          preferences,
           concept: {
             id: concept.id,
             name: concept.name,
@@ -112,6 +126,7 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
       if (discovered) {
         return ok({
           ...header,
+          preferences: preferencesForTool(ctx, loaded.value, { areas: [OVERVIEW_AREA] }),
           concept: {
             id: discovered.id,
             name: discovered.name,

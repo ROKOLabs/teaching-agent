@@ -1,6 +1,8 @@
 // Rules that span graph files. Pure functions: layers in, issues out.
+
+import { preferenceLimits } from '../model/preferences';
 import { type Issue, type ProjectLayer, projectConcepts, type SharedLayer } from './model';
-import { type PathFile, STAGES } from './schema';
+import { type PathFile, PREFERENCE_LISTS, PROJECT_PREFERENCES_ID, STAGES } from './schema';
 
 function findCycles(edges: Map<string, string[]>): string[][] {
   const state = new Map<string, 'visiting' | 'done'>();
@@ -153,6 +155,9 @@ export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issu
   const areaIds = new Set<string>();
   data.areas.forEach((a, i) => {
     if (areaIds.has(a.id)) add('error', file, `areas.${i}.id`, `Duplicate area ${a.id}.`);
+    if (a.id === PROJECT_PREFERENCES_ID) {
+      add('error', file, `areas.${i}.id`, `The area id ${a.id} is reserved for the project-wide preferences.`);
+    }
     areaIds.add(a.id);
   });
 
@@ -187,6 +192,42 @@ export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issu
     if (area !== null && !areaIds.has(area)) add('error', file, `path.${key}`, `Unknown area ${area}.`);
     if (area === null && !shared.has(key) && !projectIds.has(key)) {
       add('error', file, `path.${key}`, `Unknown concept ${key}.`);
+    }
+  }
+
+  const limits = preferenceLimits(project.preferences);
+  for (const prefs of project.preferences) {
+    let approved = 0;
+    for (const list of PREFERENCE_LISTS) {
+      const items = prefs.data[list];
+      items.forEach((item, i) => {
+        if (item.status === 'approved') approved++;
+        item.concepts.forEach((c, j) => {
+          if (!shared.has(c) && !projectIds.has(c)) {
+            add('error', prefs.file, `${list}.${i}.concepts.${j}`, `Unknown concept ${c}.`);
+          }
+        });
+        if (item.text.length > limits.chars) {
+          add(
+            'warning',
+            prefs.file,
+            `${list}.${i}.text`,
+            `Longer than ${limits.chars} characters, so readers cut it. Shorten it, or raise limits.chars in preferences/project.yaml.`,
+          );
+        }
+      });
+      const approvedItems = items.filter((item) => item.status === 'approved').length;
+      if (approvedItems > limits.items) {
+        add(
+          'warning',
+          prefs.file,
+          list,
+          `${approvedItems} approved items, above the limit of ${limits.items}: readers show the first ${limits.items}. Merge or drop some, or raise limits.items in preferences/project.yaml.`,
+        );
+      }
+    }
+    if (approved > 0 && prefs.data.expert === null) {
+      add('error', prefs.file, 'expert', 'Approved items need the expert who approved them.');
     }
   }
 

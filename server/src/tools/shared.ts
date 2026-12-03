@@ -14,8 +14,15 @@ import {
   parseProjectFiles,
 } from '../graph/load';
 import { mergeGraph } from '../graph/merge';
-import { type Issue, type MergedGraph, type ProjectLayer, projectConcepts, type SharedLayer } from '../graph/model';
-import { NAME, type PathFile, type PathOverrides } from '../graph/schema';
+import {
+  type Issue,
+  type MergedGraph,
+  type PreferencesLayer,
+  type ProjectLayer,
+  projectConcepts,
+  type SharedLayer,
+} from '../graph/model';
+import { NAME, type PathFile, type PathOverrides, PREFERENCE_LISTS } from '../graph/schema';
 import { isEnabled, projectDirOf } from '../home/data-home';
 import { type ProjectInfo, projectIdOf } from '../project/project-id';
 import { noRepoMessage, resolveProject } from '../project/resolve';
@@ -79,6 +86,9 @@ export interface ToolGraph {
   /** The default learning path, and the project's overrides (none without a project graph). */
   path: PathFile;
   projectPath: PathOverrides;
+  /** The project's preferences files that could be read (docs/design.md §3.2), and its name. */
+  preferences: PreferencesLayer[];
+  projectName: string | null;
   repoRoot: string | null;
   projectGraph: z.infer<typeof ProjectGraphState>;
   warnings: string[];
@@ -106,7 +116,16 @@ export function graphForTool(
     const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
     return {
       ok: true,
-      value: { graph, path: shared.path, projectPath: {}, repoRoot: null, projectGraph: 'no-repo', warnings },
+      value: {
+        graph,
+        path: shared.path,
+        projectPath: {},
+        preferences: [],
+        projectName: null,
+        repoRoot: null,
+        projectGraph: 'no-repo',
+        warnings,
+      },
     };
   }
 
@@ -119,7 +138,16 @@ export function graphForTool(
     const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
     return {
       ok: true,
-      value: { graph, path: shared.path, projectPath: {}, repoRoot, projectGraph: 'missing', warnings },
+      value: {
+        graph,
+        path: shared.path,
+        projectPath: {},
+        preferences: [],
+        projectName: null,
+        repoRoot,
+        projectGraph: 'missing',
+        warnings,
+      },
     };
   }
   if (!file.ok) {
@@ -129,7 +157,16 @@ export function graphForTool(
     const graph = mergeGraph({ layers: shared.layers, stacks: input.stacks });
     return {
       ok: true,
-      value: { graph, path: shared.path, projectPath: {}, repoRoot, projectGraph: 'unreadable', warnings },
+      value: {
+        graph,
+        path: shared.path,
+        projectPath: {},
+        preferences: [],
+        projectName: null,
+        repoRoot,
+        projectGraph: 'unreadable',
+        warnings,
+      },
     };
   }
   const projectErrors = errorsOf([...file.issues, ...checkProject(shared.layers, file.data)]);
@@ -140,7 +177,16 @@ export function graphForTool(
   const projectGraph = projectErrors.length > 0 ? 'has-errors' : 'valid';
   return {
     ok: true,
-    value: { graph, path: shared.path, projectPath: file.data.data.path, repoRoot, projectGraph, warnings },
+    value: {
+      graph,
+      path: shared.path,
+      projectPath: file.data.data.path,
+      preferences: file.data.preferences,
+      projectName: file.data.data.project,
+      repoRoot,
+      projectGraph,
+      warnings,
+    },
   };
 }
 
@@ -199,6 +245,20 @@ export function reviewProjectGraph(
           });
         }
       });
+    }
+    for (const prefs of parsed.data.preferences) {
+      for (const list of PREFERENCE_LISTS) {
+        prefs.data[list].forEach((item, i) => {
+          if (item.source && !fs.existsSync(path.join(repoRoot, item.source.path))) {
+            issues.push({
+              severity: 'warning',
+              file: prefs.file,
+              at: `${list}.${i}.source.path`,
+              message: `${item.source.path} does not exist in the repo.`,
+            });
+          }
+        });
+      }
     }
   }
   return {

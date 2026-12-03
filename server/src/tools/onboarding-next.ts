@@ -6,9 +6,11 @@ import { Priority, StageId } from '../graph/schema';
 import { readOnboarding, writeOnboarding } from '../home/personal-store';
 import { MODEL } from '../model/config';
 import { coreSize, onboardingPlan, type PlanPart } from '../model/onboarding';
+import { OVERVIEW_AREA } from '../model/path';
 import { assessAll, NOT_ASSESSED } from '../model/profile';
 import { pathForTool } from './learning-path';
 import { BandOutput, personalForTool, skippedWarning } from './personal';
+import { PreferencesOutputSchema, preferencesForTool } from './preferences-output';
 import { fail, graphForTool, ok, ProjectGraphState, projectRootInput } from './shared';
 
 const NO_GRAPH =
@@ -86,6 +88,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
           .nullable(),
         coreDone: z.boolean(),
         warnings: z.array(z.string()),
+        preferences: PreferencesOutputSchema,
       }),
     },
     async ({ projectRoot, focusAreas }) => {
@@ -151,6 +154,10 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         progress: plan.progress,
         coreDone: plan.core.length === 0,
         warnings,
+        preferences: preferencesForTool(ctx, loaded.value, {
+          areas: [...new Set([OVERVIEW_AREA, ...focus])],
+          concepts: part?.concepts.map((c) => c.id) ?? [],
+        }),
       });
     },
   );
