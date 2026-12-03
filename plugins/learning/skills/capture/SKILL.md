@@ -1,6 +1,6 @@
 ---
-description: Learning mode during coding work in a repo where the Roko learning harness is on. Records learning moments, short checks and evidence while the learner works with you.
-when_to_use: At the start of a coding task, when the learner agrees to a design decision, after a step is verified, and when you fix your own mistake. Also whenever a session reminder says learning mode is on.
+description: Learning mode during coding work in a repo where the Roko learning harness is on. Records learning moments, short checks and evidence while the developer works with you.
+when_to_use: At the start of a coding task, when the developer agrees to a design decision, after a step is verified, and when you fix your own mistake. Also whenever a session reminder says learning mode is on.
 user-invocable: false
 ---
 

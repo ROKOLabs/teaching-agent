@@ -67,7 +67,7 @@ Four layers, merged at read time:
 | Generic backend | `plugins/learning/graphs/generic/*.yaml` | Experts validate |
 | Stack layers | `plugins/learning/graphs/stacks/{node,dotnet,python}/*.yaml` | Stack experts validate |
 | Project graph | `<project repo>/.learning/project-graph.yaml` and `.learning/areas/*.yaml` | Area experts validate via PR, per file |
-| Teaching preferences | `<project repo>/.learning/preferences/*.yaml` | The area's expert, through the `project-graph` skill; reviewed in the same PR |
+| Teaching preferences | `<project repo>/.learning/preferences/*.yaml` | The area expert, through the `project-graph` skill; reviewed in the same PR |
 | Personal graph | `~/.roko-learning/projects/<project-id>/personal-graph.json` | The learner |
 
 ### 3.1 Concept schema (generic and stack layers)

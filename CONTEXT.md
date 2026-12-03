@@ -47,6 +47,28 @@ A project concept about the business, not about engineering. It is taught last.
 **Personal graph**:
 What one learner knows about the concepts of one project. It never leaves their machine.
 
+**Teaching preferences**:
+How a project wants one area, or the whole project, taught: its terms, what to stress, what to keep brief, and its conventions. An area expert sets or approves them; the learner's own questions still win.
+_Avoid_: Settings, rules, style guide
+
+**Term**:
+A word the team uses for something, with the general name it stands for. The agent explains it on first use.
+_Avoid_: Team word, jargon, alias
+
+**Stress**:
+Something a newcomer to an area must get right, so lessons give it extra weight.
+
+**Keep brief**:
+Something the team wants explained only briefly unless the learner asks about it.
+_Avoid_: Skip (that word is a learner's own change to their path)
+
+**Convention**:
+How the team writes code in an area. The agent follows it during work and points it out in lessons.
+_Avoid_: Rule, standard, guideline
+
+**Proposed** and **approved**:
+The two states of a preference item. A proposed item is a candidate nobody uses yet; an approved item is one the area expert accepted.
+
 **Discovered concept**:
 A concept that a task needed but no graph had. It belongs to one learner until someone adds it to a shared graph.
 
