@@ -37,9 +37,9 @@ function project(body: string, areas: Record<string, string> = {}): ProjectLayer
 }
 
 const concept = (id: string, extra = '') => {
-  const [area, topic] = id.split('.');
-  const stacks = area === 'node' ? '[node]' : '[any]';
-  return `  - { id: ${id}, name: N, area: ${area}, topic: ${topic}, summary: S, can: [{ explain: x }], stacks: ${stacks}${extra} }\n`;
+  const [subject, topic] = id.split('.');
+  const stacks = subject === 'node' ? '[node]' : '[any]';
+  return `  - { id: ${id}, name: N, subject: ${subject}, topic: ${topic}, summary: S, can: [{ explain: x }], stacks: ${stacks}${extra} }\n`;
 };
 
 const generic = shared(
@@ -160,7 +160,7 @@ describe('checkShared', () => {
           concept('data.tx.a').replace('topic: tx', 'topic: other').replace(/^/, 'concepts:\n'),
         ),
       ],
-      /must start with its area and topic/,
+      /must start with its subject and topic/,
     ],
     [
       'a generic concept limited to one stack',
@@ -170,7 +170,7 @@ describe('checkShared', () => {
     [
       'a stack concept outside its stack area',
       [shared('stack', 'stacks/node/a.yaml', `concepts:\n${concept('data.tx.a').replace('[any]', '[node]')}`, 'node')],
-      /uses node as its area/,
+      /uses node as its subject/,
     ],
     [
       'an extension of a missing concept',
@@ -325,8 +325,9 @@ describe('mergeGraph', () => {
     expect(get('project.orders.outbox')).toMatchObject({
       priority: 'required',
       layer: 'project',
-      area: 'project',
-      topic: 'orders',
+      subject: null,
+      topic: null,
+      area: 'orders',
       source: '.learning/areas/orders.yaml',
       draft: true,
     });

@@ -33,8 +33,8 @@ export function checkShared(layers: SharedLayer[]): Issue[] {
   for (const layer of layers) {
     layer.data.concepts.forEach((c, i) => {
       const at = `concepts.${i}`;
-      if (!c.id.startsWith(`${c.area}.${c.topic}.`)) {
-        err(layer.file, `${at}.id`, `The id ${c.id} must start with its area and topic: ${c.area}.${c.topic}.`);
+      if (!c.id.startsWith(`${c.subject}.${c.topic}.`)) {
+        err(layer.file, `${at}.id`, `The id ${c.id} must start with its subject and topic: ${c.subject}.${c.topic}.`);
       }
       if (layer.kind === 'generic' && (c.stacks.length !== 1 || c.stacks[0] !== 'any')) {
         err(
@@ -44,8 +44,8 @@ export function checkShared(layers: SharedLayer[]): Issue[] {
         );
       }
       if (layer.kind === 'stack') {
-        if (c.area !== layer.stack) {
-          err(layer.file, `${at}.area`, `A concept in the ${layer.stack} layer uses ${layer.stack} as its area.`);
+        if (c.subject !== layer.stack) {
+          err(layer.file, `${at}.subject`, `A concept in the ${layer.stack} layer uses ${layer.stack} as its subject.`);
         }
         if (c.stacks.length !== 1 || c.stacks[0] !== layer.stack) {
           err(layer.file, `${at}.stacks`, `A concept in the ${layer.stack} layer has stacks: [${layer.stack}].`);

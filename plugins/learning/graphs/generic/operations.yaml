@@ -1,10 +1,10 @@
-# Generic backend graph: performance and observability. Draft until a backend lead validates it.
+# Generic backend graph: performance and observability. Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: performance.caching.cache-invalidation
     name: Caching and invalidation
-    area: performance
+    subject: performance
     topic: caching
     summary: Keeping copies of data closer to the reader, and deciding when a copy is stale, through expiry or explicit invalidation.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: observability.logging.structured-logs
     name: Structured logs and correlation
-    area: observability
+    subject: observability
     topic: logging
     summary: Logging events as fields instead of free text, with a request or trace id, so one request can be followed across services.
     can:

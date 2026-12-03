@@ -60,9 +60,12 @@ export interface MergedCan {
 export interface MergedConcept {
   id: string;
   name: string;
-  area: string;
-  /** The area for project concepts; null for discovered concepts. */
+  /** The subject of a generic or stack concept; null for project concepts. */
+  subject: string | null;
+  /** The topic of a generic or stack concept; null for project concepts. */
   topic: string | null;
+  /** The area of the repo a project concept lives in; null for generic and stack concepts. */
+  area: string | null;
   summary: string;
   /** Prerequisites for generic and stack concepts, buildsOn for project concepts. */
   prerequisites: string[];
@@ -76,7 +79,7 @@ export interface MergedConcept {
   layer: 'generic' | 'stack' | 'project';
   /** The file the concept comes from. */
   source: string;
-  /** True when the file it comes from is not validated by a lead yet. */
+  /** True when the file it comes from is not validated by an expert yet. */
   draft: boolean;
 }
 

@@ -1,5 +1,5 @@
 # .NET stack layer: .NET-specific additions to generic concepts. The notes cover raw Npgsql,
-# Dapper and EF Core where they differ. Draft until the .NET stack lead validates it.
+# Dapper and EF Core where they differ. Draft until a .NET expert validates it.
 status: draft
 validated: { by: null, date: null }
 extends:

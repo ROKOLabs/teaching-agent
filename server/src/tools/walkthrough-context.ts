@@ -33,7 +33,8 @@ const MAX_TRANSCRIPT_BYTES = 200 * 1024 * 1024;
 const FileConcept = z.object({
   id: z.string(),
   name: z.string(),
-  area: z.string(),
+  subject: z.string().nullable(),
+  area: z.string().nullable(),
   band: BandOutput,
   stage: StageId.nullable(),
   pathStatus: z.enum(['passed', 'open', 'locked', 'skipped']).nullable(),
@@ -149,13 +150,14 @@ export function registerWalkthroughContext(server: McpServer, ctx: ToolContext):
         .filter((m) => m.concepts.length > 0)
         .map((m) => ({
           file: m.file,
-          areas: [...new Set(m.concepts.map((c) => c.topic ?? c.area))],
+          areas: [...new Set(m.concepts.flatMap((c) => (c.area !== null ? [c.area] : [])))],
           concepts: m.concepts.slice(0, MAX_CONCEPTS_PER_FILE).map((c) => {
             const onPath = learning.path.concept(c.id);
             return {
               id: c.id,
               name: c.name,
-              area: c.topic ?? c.area,
+              subject: c.subject,
+              area: c.area,
               band: (assessments.get(c.id) ?? NOT_ASSESSED).band,
               stage: onPath?.stage ?? null,
               pathStatus: onPath?.status ?? null,
@@ -166,7 +168,7 @@ export function registerWalkthroughContext(server: McpServer, ctx: ToolContext):
 
       // The request flow.
       const flow = graph.concepts
-        .filter((c) => c.layer === 'project' && c.topic === OVERVIEW_AREA)
+        .filter((c) => c.area === OVERVIEW_AREA)
         .map((c) => ({ id: c.id, name: c.name, summary: c.summary, pointers: c.pointers }));
       const file = loadProjectGraph(repoRoot);
       const areas = file.exists && file.ok ? file.data.data.areas : [];

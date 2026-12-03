@@ -37,7 +37,10 @@ function card(c: PathConcept, stageName: (id: string) => string): string {
 
 function stageSection(stage: PathStage, current: string, stageName: (id: string) => string): string {
   const byArea = new Map<string, PathConcept[]>();
-  for (const c of stage.concepts) byArea.set(c.area, [...(byArea.get(c.area) ?? []), c]);
+  for (const c of stage.concepts) {
+    const group = c.area ?? c.subject ?? 'discovered';
+    byArea.set(group, [...(byArea.get(group) ?? []), c]);
+  }
   const areas = [...byArea]
     .map(
       ([area, concepts]) =>

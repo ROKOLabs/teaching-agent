@@ -21,7 +21,9 @@ const PartConcept = z.object({
   id: z.string(),
   name: z.string(),
   layer: z.enum(['generic', 'stack', 'project']),
+  subject: z.string().nullable().describe('The subject of a generic or stack concept.'),
   topic: z.string().nullable(),
+  area: z.string().nullable().describe('The area of a project concept.'),
   priority: Priority.nullable(),
   domain: z.boolean(),
   neededBy: z.string().nullable().describe('Set when the concept is in the plan as a prerequisite of this one.'),
@@ -126,7 +128,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
         name: a.name,
         summary: a.summary,
         coreConcepts: coreSize(graph.concepts, [a.id], learning.onboarding),
-        projectConcepts: graph.concepts.filter((c) => c.layer === 'project' && c.topic === a.id).length,
+        projectConcepts: graph.concepts.filter((c) => c.area === a.id).length,
         focus: focus.includes(a.id),
       }));
       const base = { repoRoot, projectId: project.id, projectGraph, areas };
@@ -139,7 +141,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
       const toPart = (kind: 'core' | 'extra', part: PlanPart) => ({
         kind,
         minutes: part.concepts.length * minutesPerConcept,
-        concepts: part.concepts.map(({ area: _area, ...c }) => {
+        concepts: part.concepts.map((c) => {
           const a = assessments.get(c.id) ?? NOT_ASSESSED;
           return { ...c, band: a.band, nextCheckLevel: a.nextCheckLevel };
         }),

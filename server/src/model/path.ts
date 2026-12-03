@@ -27,8 +27,10 @@ export interface PathConcept {
   id: string;
   name: string;
   layer: MergedConcept['layer'] | 'discovered';
-  /** The project area for project concepts, else the graph area. */
-  area: string;
+  /** The subject of a generic or stack concept; null for project and discovered concepts. */
+  subject: string | null;
+  /** The area of a project concept; null for the others. */
+  area: string | null;
   stage: StageId;
   status: PathStatus;
   pinned: boolean;
@@ -65,7 +67,7 @@ const later = (a: StageId, b: StageId): StageId => (stageIndex(a) >= stageIndex(
 
 /** The concept's own override, then its area's: the developer's layer first, then the project's. */
 function overrideOf(c: MergedConcept, layers: readonly PathOverrides[]): StageId | undefined {
-  const areaKey = c.layer === 'project' && c.topic ? `area:${c.topic}` : null;
+  const areaKey = c.area !== null ? `area:${c.area}` : null;
   for (const layer of layers) {
     const own = layer[c.id];
     if (own) return own;
@@ -102,7 +104,7 @@ export function stagesOf(input: {
     let stage: StageId;
     if (override) stage = override;
     else if (listed.has(id)) stage = listed.get(id) as StageId;
-    else if (c.layer === 'project' && c.topic === OVERVIEW_AREA) stage = 'orientation';
+    else if (c.area === OVERVIEW_AREA) stage = 'orientation';
     else {
       visiting.add(id);
       stage = 'foundations';
@@ -121,9 +123,7 @@ export function stagesOf(input: {
 /** The concepts that are always core: orientation and the project's overview area. */
 export function alwaysCoreOf(concepts: readonly MergedConcept[], stages: ReadonlyMap<string, StageId>): Set<string> {
   return new Set(
-    concepts
-      .filter((c) => stages.get(c.id) === 'orientation' || (c.layer === 'project' && c.topic === OVERVIEW_AREA))
-      .map((c) => c.id),
+    concepts.filter((c) => stages.get(c.id) === 'orientation' || c.area === OVERVIEW_AREA).map((c) => c.id),
   );
 }
 
@@ -193,7 +193,13 @@ export function learningPath(input: {
     rank(id),
   ]);
   const pins = new Set(personal.pins);
-  const toConcept = (id: string, name: string, layer: PathConcept['layer'], area: string): PathConcept => {
+  const toConcept = (
+    id: string,
+    name: string,
+    layer: PathConcept['layer'],
+    subject: string | null,
+    area: string | null,
+  ): PathConcept => {
     const stage = stages.get(id) ?? 'core';
     const status: PathStatus = skips.has(id)
       ? 'skipped'
@@ -206,6 +212,7 @@ export function learningPath(input: {
       id,
       name,
       layer,
+      subject,
       area,
       stage,
       status,
@@ -218,9 +225,9 @@ export function learningPath(input: {
   const all = [
     ...ordered.map((id) => {
       const c = byId.get(id) as MergedConcept;
-      return toConcept(id, c.name, c.layer, c.layer === 'project' ? (c.topic ?? c.area) : c.area);
+      return toConcept(id, c.name, c.layer, c.subject, c.area);
     }),
-    ...discovered.map((d) => toConcept(d.id, d.name, 'discovered', 'discovered')),
+    ...discovered.map((d) => toConcept(d.id, d.name, 'discovered', null, null)),
   ];
   const byConcept = new Map(all.map((c) => [c.id, c]));
 

@@ -51,7 +51,7 @@ export function registerPathUpdate(server: McpServer, ctx: ToolContext): void {
       if (isArea && action !== 'move' && action !== 'unmove') return fail(`Only move and unmove take ${target}.`);
       if (isArea) {
         const area = target.slice('area:'.length);
-        const areas = new Set(loaded.value.graph.concepts.filter((c) => c.layer === 'project').map((c) => c.topic));
+        const areas = new Set(loaded.value.graph.concepts.flatMap((c) => (c.area !== null ? [c.area] : [])));
         if (!areas.has(area)) return fail(`Unknown area ${area}. Areas: ${[...areas].join(', ')}.`);
       } else if (!before.path.concept(target)) {
         const known = before.path.stages.flatMap((s) => s.concepts.map((c) => c.id));

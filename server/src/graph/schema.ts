@@ -4,14 +4,14 @@ import * as z from 'zod/v4';
 
 const SEGMENT = '[a-z][a-z0-9]*(?:-[a-z0-9]+)*';
 
-/** Generic and stack concepts: area.topic.concept, each part kebab-case. */
+/** Generic and stack concepts: subject.topic.concept, each part kebab-case. */
 export const CONCEPT_ID = new RegExp(`^${SEGMENT}\\.${SEGMENT}\\.${SEGMENT}$`);
 /** Project concepts: project.<area>.<concept>, each part kebab-case. */
 export const PROJECT_CONCEPT_ID = new RegExp(`^project\\.${SEGMENT}\\.${SEGMENT}$`);
 /** Stack names and project names. */
 export const NAME = new RegExp(`^${SEGMENT}$`);
 
-const conceptId = z.string().regex(CONCEPT_ID, 'Expected an id like area.topic.concept in kebab-case.');
+const conceptId = z.string().regex(CONCEPT_ID, 'Expected an id like subject.topic.concept in kebab-case.');
 const anyConceptId = z
   .string()
   .refine((id) => CONCEPT_ID.test(id) || PROJECT_CONCEPT_ID.test(id), 'Expected a concept id.');
@@ -42,7 +42,7 @@ export const Validated = z.strictObject({
 export const Concept = z.strictObject({
   id: conceptId,
   name: text,
-  area: name,
+  subject: name,
   topic: name,
   summary: text,
   prerequisites: z.array(conceptId).default([]),

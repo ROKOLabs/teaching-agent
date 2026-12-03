@@ -89,11 +89,7 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
           warnings: [...warnings, ...personal.warnings],
           preferences: preferencesForTool(ctx, loaded.value, {
             areas: [
-              ...new Set(
-                result.concepts.flatMap(({ concept }) =>
-                  concept.layer === 'project' ? [concept.topic ?? concept.area] : [],
-                ),
-              ),
+              ...new Set(result.concepts.flatMap(({ concept }) => (concept.area !== null ? [concept.area] : []))),
             ],
             concepts: result.concepts.map(({ concept }) => concept.id),
           }),

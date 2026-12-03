@@ -1,5 +1,5 @@
 # Node stack layer: Node-specific additions to generic concepts. Draft until the Node stack
-# lead validates it.
+# expert validates it.
 status: draft
 validated: { by: null, date: null }
 extends:

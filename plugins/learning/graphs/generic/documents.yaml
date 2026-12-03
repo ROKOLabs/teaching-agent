@@ -1,11 +1,11 @@
-# Generic backend graph: document databases (MongoDB and similar). Draft until a backend lead
+# Generic backend graph: document databases (MongoDB and similar). Draft until a backend expert
 # validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: data.documents.modeling
     name: Document modeling
-    area: data
+    subject: data
     topic: documents
     summary: Choosing between embedding related data in one document and referencing it from another collection, based on how the code reads and updates it.
     can:
@@ -20,7 +20,7 @@ concepts:
 
   - id: data.documents.transactions
     name: Atomicity in document databases
-    area: data
+    subject: data
     topic: documents
     summary: A write to one document is atomic. Changing several documents together needs a multi-document transaction, which needs a replica set and costs more.
     prerequisites: [data.transactions.basics, data.documents.modeling]

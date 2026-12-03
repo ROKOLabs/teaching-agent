@@ -69,7 +69,7 @@ export function registerProfileProgress(server: McpServer, ctx: ToolContext): vo
       const topics = new Map<string, z.infer<typeof ConceptProgress>[]>();
       for (const c of selected) {
         const a = assessments.get(c.id) ?? NOT_ASSESSED;
-        const topic = `${c.area}.${c.topic}`;
+        const topic = c.area !== null ? `project.${c.area}` : `${c.subject}.${c.topic}`;
         const row = {
           id: c.id,
           name: c.name,

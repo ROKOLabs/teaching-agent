@@ -22,8 +22,9 @@ export interface PlanConcept {
   id: string;
   name: string;
   layer: MergedConcept['layer'];
-  area: string;
+  subject: string | null;
   topic: string | null;
+  area: string | null;
   priority: Priority | null;
   domain: boolean;
   neededBy: string | null;
@@ -63,7 +64,7 @@ const rankOf = (c: MergedConcept): number | null =>
 
 /** Parts group by area for generic and stack concepts (their topics hold 1-3 concepts), and by
  * project area for project concepts. */
-const groupOf = (c: MergedConcept): string => (c.layer === 'project' ? `project.${c.topic}` : c.area);
+const groupOf = (c: MergedConcept): string => (c.area !== null ? `project.${c.area}` : (c.subject ?? ''));
 
 /**
  * The concepts onboarding covers, with their rank. Seeds: generic and stack concepts with a
@@ -87,7 +88,7 @@ export function onboardingScope(
     }
     const rank = rankOf(c);
     if (rank === null) continue;
-    if (c.layer === 'project' && !focus.has(c.topic ?? '')) continue;
+    if (c.layer === 'project' && !focus.has(c.area ?? '')) continue;
     scope.set(c.id, { rank, neededBy: null });
   }
 
@@ -98,7 +99,7 @@ export function onboardingScope(
     for (const preId of byId.get(id)?.prerequisites ?? []) {
       const pre = byId.get(preId);
       if (!pre || skips.has(preId)) continue;
-      const outside = pre.layer === 'project' && !focus.has(pre.topic ?? '');
+      const outside = pre.layer === 'project' && !focus.has(pre.area ?? '');
       const rank = outside ? Math.max(entry.rank, EXTRA_RANK) : entry.rank;
       const current = scope.get(preId);
       if (current && current.rank <= rank) continue;
@@ -236,8 +237,9 @@ export function onboardingPlan(input: {
         id,
         name: c.name,
         layer: c.layer,
-        area: c.area,
+        subject: c.subject,
         topic: c.topic,
+        area: c.area,
         priority: c.priority,
         domain: c.domain,
         neededBy: (scope.get(id) as ScopeEntry).neededBy,

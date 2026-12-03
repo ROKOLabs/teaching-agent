@@ -1,7 +1,7 @@
 # The default learning path (docs/design.md §3.5): every generic and stack concept in one stage,
 # from how a backend is organized to advanced topics. A project moves concepts or areas with the
-# `path` section of its graph, and a developer with pins, skips and moves. Draft until a backend
-# lead validates it.
+# `path` section of its graph, and a learner with pins, skips and moves. Draft until a backend
+# expert validates it.
 status: draft
 validated: { by: null, date: null }
 stages:

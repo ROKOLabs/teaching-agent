@@ -74,7 +74,7 @@ export function personalLayer(ctx: ToolContext, repoRoot: string | null): Person
   };
 }
 
-/** Up to 5 known ids with the same parent (area.topic) as an unknown one, or with its last segment. */
+/** Up to 5 known ids with the same parent (subject.topic) as an unknown one, or with its last segment. */
 export function similarIds(known: Iterable<string>, id: string): string[] {
   const parts = id.split('.');
   const last = parts.at(-1) ?? id;

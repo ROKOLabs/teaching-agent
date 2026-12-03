@@ -36,8 +36,9 @@ export function mergeGraph({ layers, project, stacks }: MergeInput): MergedGraph
       byId.set(c.id, {
         id: c.id,
         name: c.name,
-        area: c.area,
+        subject: c.subject,
         topic: c.topic,
+        area: null,
         summary: c.summary,
         prerequisites: [...c.prerequisites],
         can: c.can.map((item) => toCan(item)),
@@ -76,8 +77,9 @@ export function mergeGraph({ layers, project, stacks }: MergeInput): MergedGraph
       byId.set(c.id, {
         id: c.id,
         name: c.name,
-        area: 'project',
-        topic: area.id,
+        subject: null,
+        topic: null,
+        area: area.id,
         summary: c.summary,
         prerequisites: [...c.buildsOn],
         can: [],

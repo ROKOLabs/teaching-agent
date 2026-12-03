@@ -1,10 +1,10 @@
-# Generic backend graph: messaging. Draft until a backend lead validates it.
+# Generic backend graph: messaging. Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: messaging.queues.basics
     name: Message queues
-    area: messaging
+    subject: messaging
     topic: queues
     summary: Producers send messages to a broker and consumers process them later, which decouples services and absorbs load peaks.
     can:
@@ -17,7 +17,7 @@ concepts:
 
   - id: messaging.queues.delivery-guarantees
     name: Delivery guarantees
-    area: messaging
+    subject: messaging
     topic: queues
     summary: At-most-once versus at-least-once delivery, acknowledgements, and why consumers must handle duplicates.
     prerequisites: [messaging.queues.basics]

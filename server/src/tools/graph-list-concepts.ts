@@ -9,8 +9,9 @@ import { fail, graphForTool, ok, ProjectGraphState, projectRootInput, stacksInpu
 const ConceptRow = z.object({
   id: z.string(),
   name: z.string(),
-  area: z.string(),
+  subject: z.string().nullable(),
   topic: z.string().nullable(),
+  area: z.string().nullable(),
   layer: z.enum(['generic', 'stack', 'project', 'personal']),
   priority: Priority.nullable(),
   draft: z.boolean(),
@@ -27,17 +28,26 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
       description:
         'List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, the ' +
         'project graph of the repo at projectRoot, and, in an enabled project, the concepts the developer ' +
-        "discovered (layer personal) with the developer's band and confidence for each concept. Filter by area, " +
-        "topic, the project's priority, or band. Concepts with draft: true are not validated by a lead yet. " +
+        "discovered (layer personal) with the developer's band and confidence for each concept. Filter by subject " +
+        "and topic (generic and stack concepts), area (project concepts), layer, the project's priority, or band. Concepts with draft: true are not validated by a lead yet. " +
         'Works before the project is enabled.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
+        subject: z
+          .string()
+          .regex(NAME)
+          .optional()
+          .describe('Only generic and stack concepts of this subject, for example "data" or "dotnet".'),
+        topic: z.string().regex(NAME).optional().describe('Only concepts of this topic, for example "transactions".'),
         area: z
           .string()
           .regex(NAME)
           .optional()
-          .describe('Only concepts of this area, for example "data", "project" or "discovered".'),
-        topic: z.string().regex(NAME).optional().describe('Only concepts of this topic, for example "transactions".'),
+          .describe('Only project concepts of this area of the repo, for example "orders".'),
+        layer: z
+          .enum(['generic', 'stack', 'project', 'personal'])
+          .optional()
+          .describe('Only concepts of this layer; personal means the discovered concepts.'),
         priority: Priority.optional().describe('Only concepts with this priority in the project graph.'),
         band: BandOutput.optional().describe("Only concepts in this band of the developer's personal graph."),
         stacks: stacksInput,
@@ -54,7 +64,7 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
         concepts: z.array(ConceptRow),
       }),
     },
-    async ({ projectRoot, area, topic, priority, band, stacks }) => {
+    async ({ projectRoot, subject, topic, area, layer, priority, band, stacks }) => {
       const loaded = graphForTool(ctx, { projectRoot, stacks });
       if (!loaded.ok) return fail(loaded.message);
       const { graph, repoRoot, projectGraph } = loaded.value;
@@ -70,22 +80,24 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
         return { band: a.band, confidence: a.confidence };
       };
       const rows = [
-        ...graph.concepts.map(({ id, name, area, topic, layer, priority, draft, summary }) => ({
-          id,
-          name,
-          area,
-          topic,
-          layer,
-          priority,
-          draft,
-          summary,
-          ...personalOf(id),
+        ...graph.concepts.map((c) => ({
+          id: c.id,
+          name: c.name,
+          subject: c.subject,
+          topic: c.topic,
+          area: c.area,
+          layer: c.layer,
+          priority: c.priority,
+          draft: c.draft,
+          summary: c.summary,
+          ...personalOf(c.id),
         })),
         ...personal.discovered.map((d) => ({
           id: d.id,
           name: d.name,
-          area: 'discovered',
+          subject: null,
           topic: null,
+          area: null,
           layer: 'personal' as const,
           priority: null,
           draft: false,
@@ -95,8 +107,10 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
       ];
       const concepts = rows.filter(
         (c) =>
-          (area === undefined || c.area === area) &&
+          (subject === undefined || c.subject === subject) &&
           (topic === undefined || c.topic === topic) &&
+          (area === undefined || c.area === area) &&
+          (layer === undefined || c.layer === layer) &&
           (priority === undefined || c.priority === priority) &&
           (band === undefined || !personal.enabled || c.band === band),
       );

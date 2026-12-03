@@ -1,10 +1,10 @@
-# Generic backend graph: security. Draft until a backend lead validates it.
+# Generic backend graph: security. Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: security.auth.authn-vs-authz
     name: Authentication and authorization
-    area: security
+    subject: security
     topic: auth
     summary: Authentication proves who the caller is; authorization decides what that caller may do, on every request and every object.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: security.auth.sessions-and-tokens
     name: Sessions and tokens
-    area: security
+    subject: security
     topic: auth
     summary: Server-side sessions with cookies versus self-contained bearer tokens such as JWTs, and how each is stored, sent, expired and revoked.
     prerequisites: [security.auth.authn-vs-authz]
@@ -33,7 +33,7 @@ concepts:
 
   - id: security.injection.sql-injection
     name: SQL injection
-    area: security
+    subject: security
     topic: injection
     summary: How user input built into SQL text can change the query, and why parameterized queries stop it.
     can:

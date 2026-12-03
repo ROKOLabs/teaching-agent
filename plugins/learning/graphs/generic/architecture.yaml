@@ -1,11 +1,11 @@
 # Generic backend graph: how a backend is organized. The orientation stage of the learning path
-# (docs/design.md §3.5). Draft until a backend lead validates it.
+# (docs/design.md §3.5). Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: architecture.web.request-lifecycle
     name: How a request travels
-    area: architecture
+    subject: architecture
     topic: web
     summary: A client sends an HTTP request that passes the network and a gateway or load balancer, reaches a server process that routes it to code, and comes back as a response; each request is handled on its own.
     can:
@@ -19,7 +19,7 @@ concepts:
 
   - id: architecture.app.layers
     name: Layers of a backend app
-    area: architecture
+    subject: architecture
     topic: app
     summary: A backend app splits into an API layer (HTTP in and out, input checks), business logic (rules and permissions), and data access (queries), so each rule lives in one place.
     prerequisites: [architecture.web.request-lifecycle]
@@ -33,7 +33,7 @@ concepts:
 
   - id: architecture.system.services
     name: Monolith, services and BFF
-    area: architecture
+    subject: architecture
     topic: system
     summary: A monolith deploys as one unit; services split the system by domain and call each other over the network; a backend for frontend (BFF) shapes data for one UI.
     prerequisites: [architecture.app.layers]
@@ -48,7 +48,7 @@ concepts:
 
   - id: architecture.work.background-work
     name: Request work and background work
-    area: architecture
+    subject: architecture
     topic: work
     summary: Short work runs inside the request; long or retryable work goes to a queue, a task table or a scheduled worker, and the UI polls for the result or gets notified.
     prerequisites: [architecture.web.request-lifecycle]
@@ -63,7 +63,7 @@ concepts:
 
   - id: architecture.data.state
     name: Where state lives
-    area: architecture
+    subject: architecture
     topic: data
     summary: The database holds the durable truth; a cache holds a fast copy that can be stale; files go to file or object storage; memory is lost on restart and not shared between server instances.
     prerequisites: [architecture.app.layers]

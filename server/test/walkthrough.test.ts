@@ -61,8 +61,9 @@ describe('conceptsByFile', () => {
   const concept = (id: string, pointers: string[], extra: Partial<MergedConcept> = {}): MergedConcept => ({
     id,
     name: id,
-    area: 'project',
-    topic: 'payments',
+    subject: null,
+    topic: null,
+    area: 'payments',
     summary: '',
     prerequisites: [],
     can: [],
@@ -80,7 +81,12 @@ describe('conceptsByFile', () => {
   const concepts = [
     concept('project.payments.folder', ['src/Payments']),
     concept('project.payments.service', ['src/Payments/PaymentService.cs'], { priority: 'required' }),
-    concept('data.transactions.basics', ['src/Payments'], { layer: 'generic', topic: null }),
+    concept('data.transactions.basics', ['src/Payments'], {
+      layer: 'generic',
+      subject: 'data',
+      topic: 'transactions',
+      area: null,
+    }),
   ];
 
   it('maps a file to the project concepts whose pointers cover it, required first', () => {

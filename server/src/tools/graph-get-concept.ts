@@ -15,8 +15,9 @@ const ConceptRef = z.object({ id: z.string(), name: z.string() });
 const ConceptDetail = z.object({
   id: z.string(),
   name: z.string(),
-  area: z.string(),
+  subject: z.string().nullable().describe('The subject of a generic or stack concept.'),
   topic: z.string().nullable(),
+  area: z.string().nullable().describe('The area of the repo a project concept lives in.'),
   summary: z.string(),
   layer: z.enum(['generic', 'stack', 'project', 'personal']),
   source: z.string(),
@@ -90,9 +91,9 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         // The overview area always applies; then the concept's own area, or for a shared concept the
         // areas whose project concepts build on it; plus items of other areas that name it.
         const usedByAreas = graph.concepts
-          .filter((c) => c.layer === 'project' && c.prerequisites.includes(id))
-          .map((c) => c.topic ?? c.area);
-        const own = concept.layer === 'project' ? [concept.topic ?? concept.area] : usedByAreas;
+          .filter((c) => c.area !== null && c.prerequisites.includes(id))
+          .flatMap((c) => (c.area !== null ? [c.area] : []));
+        const own = concept.area !== null ? [concept.area] : usedByAreas;
         const preferences = preferencesForTool(ctx, loaded.value, {
           areas: [...new Set([OVERVIEW_AREA, ...own])],
           concepts: [id],
@@ -103,8 +104,9 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
           concept: {
             id: concept.id,
             name: concept.name,
-            area: concept.area,
+            subject: concept.subject,
             topic: concept.topic,
+            area: concept.area,
             summary: concept.summary,
             layer: concept.layer,
             source: concept.source,
@@ -130,8 +132,9 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
           concept: {
             id: discovered.id,
             name: discovered.name,
-            area: 'discovered',
+            subject: null,
             topic: null,
+            area: null,
             summary: discovered.summary ?? '',
             layer: 'personal' as const,
             source: PERSONAL_GRAPH_FILE,

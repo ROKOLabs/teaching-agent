@@ -1,10 +1,10 @@
-# Generic backend graph: data and databases. Draft until a backend lead validates it.
+# Generic backend graph: data and databases. Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: data.modeling.relational-schema
     name: Relational schema design
-    area: data
+    subject: data
     topic: modeling
     summary: Tables, primary and foreign keys, and constraints that let the database itself reject invalid data.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: data.modeling.migrations
     name: Schema migrations
-    area: data
+    subject: data
     topic: modeling
     summary: Changing a live schema in versioned steps that stay compatible with the code that is running during a deploy.
     prerequisites: [data.modeling.relational-schema]
@@ -33,7 +33,7 @@ concepts:
 
   - id: data.indexes.basics
     name: Indexes
-    area: data
+    subject: data
     topic: indexes
     summary: How a B-tree index speeds up lookups and sorting, what it costs on writes, and how to see whether a query uses it.
     prerequisites: [data.modeling.relational-schema]
@@ -48,7 +48,7 @@ concepts:
 
   - id: data.transactions.basics
     name: Transactions
-    area: data
+    subject: data
     topic: transactions
     summary: Grouping several statements so they commit together or not at all, and keeping transactions short.
     prerequisites: [data.modeling.relational-schema]
@@ -62,7 +62,7 @@ concepts:
 
   - id: data.transactions.isolation-levels
     name: Transaction isolation levels
-    area: data
+    subject: data
     topic: transactions
     summary: How concurrent transactions see each other's changes, and which anomalies each level allows.
     prerequisites: [data.transactions.basics]
@@ -77,7 +77,7 @@ concepts:
 
   - id: data.access.n-plus-one
     name: N+1 queries
-    area: data
+    subject: data
     topic: access
     summary: Loading a list and then running one more query per item, often hidden behind an ORM, and how to load the data in one or two queries.
     prerequisites: [data.modeling.relational-schema]
@@ -91,7 +91,7 @@ concepts:
 
   - id: data.access.connection-pooling
     name: Connection pooling
-    area: data
+    subject: data
     topic: access
     summary: Reusing a limited set of database connections across requests, and what happens when the pool runs out.
     can:

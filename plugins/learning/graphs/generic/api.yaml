@@ -1,10 +1,10 @@
-# Generic backend graph: API design. Draft until a backend lead validates it.
+# Generic backend graph: API design. Draft until a backend expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: api.http.methods-and-status
     name: HTTP methods and status codes
-    area: api
+    subject: api
     topic: http
     summary: What each HTTP method promises (safe, idempotent, cacheable) and which status code class tells the client what to do next.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: api.http.idempotency
     name: Idempotent requests and idempotency keys
-    area: api
+    subject: api
     topic: http
     summary: Making a repeated request have the same effect as one request, so clients and proxies can retry safely.
     prerequisites: [api.http.methods-and-status]
@@ -33,7 +33,7 @@ concepts:
 
   - id: api.design.pagination
     name: Pagination
-    area: api
+    subject: api
     topic: design
     summary: Returning large collections in pages, with offset or cursor (keyset) pagination, and what each costs.
     prerequisites: [data.indexes.basics]
@@ -48,7 +48,7 @@ concepts:
 
   - id: api.design.input-validation
     name: Input validation at the boundary
-    area: api
+    subject: api
     topic: design
     summary: Checking every request's shape, types and limits where it enters the service, before any business logic runs.
     can:
@@ -61,7 +61,7 @@ concepts:
 
   - id: api.design.error-responses
     name: Error responses
-    area: api
+    subject: api
     topic: design
     summary: A consistent, machine-readable error format that gives clients enough to react without leaking internals.
     prerequisites: [api.http.methods-and-status]

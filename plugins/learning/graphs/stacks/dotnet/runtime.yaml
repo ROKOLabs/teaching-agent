@@ -1,10 +1,10 @@
-# .NET stack layer: runtime concepts. Draft until the .NET stack lead validates it.
+# .NET stack layer: runtime concepts. Draft until a .NET expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: dotnet.async.sync-over-async
     name: Blocking on async code
-    area: dotnet
+    subject: dotnet
     topic: async
     summary: Calling .Result, .Wait() or GetAwaiter().GetResult() on a Task blocks a thread-pool thread until the work finishes. Under load the pool runs out of threads and every request slows down.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: dotnet.async.cancellation
     name: Cancellation tokens
-    area: dotnet
+    subject: dotnet
     topic: async
     summary: A CancellationToken passed down the call chain lets a request or a worker stop its database and HTTP calls when the client disconnects or the host shuts down.
     can:
@@ -32,7 +32,7 @@ concepts:
 
   - id: dotnet.di.service-lifetimes
     name: Service lifetimes
-    area: dotnet
+    subject: dotnet
     topic: di
     summary: A DI container creates services as singleton, scoped (once per request) or transient. A singleton that holds a scoped service keeps it alive for the whole process, which is called a captive dependency.
     can:
@@ -46,7 +46,7 @@ concepts:
 
   - id: dotnet.http.httpclient-lifetime
     name: HttpClient lifetime
-    area: dotnet
+    subject: dotnet
     topic: http
     summary: Creating a new HttpClient for each call opens new connections every time, which can exhaust sockets. One long-lived client ignores DNS changes unless its connections are recycled. IHttpClientFactory handles both.
     can:
@@ -60,7 +60,7 @@ concepts:
 
   - id: dotnet.hosting.background-services
     name: Background services
-    area: dotnet
+    subject: dotnet
     topic: hosting
     summary: A BackgroundService runs a loop next to the web app or in a worker process. It needs its own DI scope for scoped services, must watch stoppingToken, and by default an unhandled exception in it stops the whole host.
     prerequisites: [dotnet.di.service-lifetimes, dotnet.async.cancellation]
@@ -76,7 +76,7 @@ concepts:
 
   - id: dotnet.aspnetcore.middleware-pipeline
     name: The middleware pipeline
-    area: dotnet
+    subject: dotnet
     topic: aspnetcore
     summary: Each request passes through middleware in the order the app registers it, and the response goes back in reverse. The order decides which errors are handled and which requests are authenticated.
     can:

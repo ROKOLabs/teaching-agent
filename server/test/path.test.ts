@@ -6,13 +6,14 @@ import type { EvidenceRecord } from '../src/model/evidence';
 import { EMPTY_PERSONAL_PATH, learningPath, type PersonalPath, stagesOf } from '../src/model/path';
 
 const concept = (id: string, extra: Partial<MergedConcept> = {}): MergedConcept => {
-  const [area = '', topic = ''] = id.split('.');
-  const project = area === 'project';
+  const [first = '', second = ''] = id.split('.');
+  const project = first === 'project';
   return {
     id,
     name: id,
-    area: project ? 'project' : area,
-    topic: project ? topic : topic,
+    subject: project ? null : first,
+    topic: project ? null : second,
+    area: project ? second : null,
     summary: 'S',
     prerequisites: [],
     can: [],

@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type Connected, connect, type Era, textOf } from './helpers';
 import { type TempProject, tempProject } from './project-fixture';
 
-type Row = { id: string; priority: string | null; layer: string; area: string; topic: string | null };
+type Row = {
+  id: string;
+  priority: string | null;
+  layer: string;
+  subject: string | null;
+  topic: string | null;
+  area: string | null;
+};
 
 describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
   let project: TempProject;
@@ -42,7 +49,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
     expect(out.count).toBe(out.concepts.length);
   });
 
-  it('filters by priority, area and topic', async () => {
+  it('filters by priority, subject, topic and layer', async () => {
     const required = await list({ projectRoot: project.repo, priority: 'required' });
     expect(required.concepts.map((c) => c.id).sort()).toEqual([
       'data.access.connection-pooling',
@@ -53,9 +60,9 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
       'project.orders.outbox',
       'reliability.consistency.dual-write',
     ]);
-    const tx = await list({ projectRoot: project.repo, area: 'data', topic: 'transactions' });
+    const tx = await list({ projectRoot: project.repo, subject: 'data', topic: 'transactions' });
     expect(tx.concepts.map((c) => c.id)).toEqual(['data.transactions.basics', 'data.transactions.isolation-levels']);
-    const projectOnly = await list({ projectRoot: project.repo, area: 'project' });
+    const projectOnly = await list({ projectRoot: project.repo, layer: 'project' });
     expect(projectOnly.concepts.map((c) => c.id)).toEqual(['project.orders.outbox', 'project.orders.order-states']);
   });
 
@@ -101,11 +108,11 @@ describe.each<Era>(['legacy', 'modern'])('graph tools (%s era)', (era) => {
   it('gets a stack concept and a project concept', async () => {
     expect(await get('node.async.error-handling')).toMatchObject({
       layer: 'stack',
-      area: 'node',
+      subject: 'node',
       priority: 'required',
     });
     const states = await get('project.orders.order-states');
-    expect(states).toMatchObject({ layer: 'project', priority: 'optional', domain: true, topic: 'orders' });
+    expect(states).toMatchObject({ layer: 'project', priority: 'optional', domain: true, area: 'orders' });
     expect(states.pointers).toEqual(['db/migrations/001_init.sql']);
     const outbox = await get('project.orders.outbox');
     expect(outbox.prerequisites).toEqual([
@@ -158,7 +165,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)
     const out = (await call('graph_list_concepts', {})) as { concepts: Row[]; [k: string]: unknown };
     expect(out).toMatchObject({ projectGraph: 'valid', stacks: ['dotnet'], stacksFrom: 'project-graph', warnings: [] });
     expect(out.concepts).toHaveLength(28 + 6 + 3);
-    expect(out.concepts.some((c) => c.area === 'node')).toBe(false);
+    expect(out.concepts.some((c) => c.subject === 'node')).toBe(false);
   });
 
   it('lists the required concepts', async () => {
@@ -180,7 +187,7 @@ describe.each<Era>(['legacy', 'modern'])('graph tools on the C# fixture (%s era)
         concept: Record<string, unknown>;
       }
     ).concept;
-    expect(worker).toMatchObject({ layer: 'stack', area: 'dotnet', priority: 'required', draft: true });
+    expect(worker).toMatchObject({ layer: 'stack', subject: 'dotnet', priority: 'required', draft: true });
     expect((worker.prerequisites as Array<{ id: string }>).map((p) => p.id)).toEqual([
       'dotnet.di.service-lifetimes',
       'dotnet.async.cancellation',

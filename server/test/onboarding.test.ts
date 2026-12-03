@@ -11,12 +11,13 @@ import { graphsDir } from './project-fixture';
 
 function concept(id: string, priority: Priority | null, prerequisites: string[] = [], domain = false): MergedConcept {
   const project = id.startsWith('project.');
-  const [area = '', topic = ''] = id.split('.');
+  const [first = '', second = ''] = id.split('.');
   return {
     id,
     name: id,
-    area: project ? 'project' : area,
-    topic: project ? (id.split('.')[1] ?? '') : topic,
+    subject: project ? null : first,
+    topic: project ? null : second,
+    area: project ? second : null,
     summary: '',
     prerequisites,
     can: [],
@@ -222,8 +223,9 @@ describe('onboarding in path order', () => {
   const mk = (id: string, extra: Partial<MergedConcept> = {}): MergedConcept => ({
     id,
     name: id,
-    area: id.split('.')[0] ?? '',
-    topic: id.split('.')[1] ?? null,
+    subject: id.startsWith('project.') ? null : (id.split('.')[0] ?? null),
+    topic: id.startsWith('project.') ? null : (id.split('.')[1] ?? null),
+    area: id.startsWith('project.') ? (id.split('.')[1] ?? null) : null,
     summary: 'S',
     prerequisites: [],
     can: [],

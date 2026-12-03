@@ -1,10 +1,10 @@
-# Node stack layer: runtime concepts. Draft until the Node stack lead validates it.
+# Node stack layer: runtime concepts. Draft until a Node expert validates it.
 status: draft
 validated: { by: null, date: null }
 concepts:
   - id: node.event-loop.blocking-work
     name: Blocking the event loop
-    area: node
+    subject: node
     topic: event-loop
     summary: One Node process runs JavaScript on one thread, so CPU-heavy or synchronous work delays every other request in that process.
     can:
@@ -18,7 +18,7 @@ concepts:
 
   - id: node.async.error-handling
     name: Errors in async code
-    area: node
+    subject: node
     topic: async
     summary: How errors travel through promises and async functions, and what Node does with a rejection that nothing handles.
     can:
@@ -32,7 +32,7 @@ concepts:
 
   - id: node.streams.backpressure
     name: Streams and backpressure
-    area: node
+    subject: node
     topic: streams
     summary: Processing data in chunks, and slowing the producer down when the consumer cannot keep up, so memory stays bounded.
     can:
@@ -46,7 +46,7 @@ concepts:
 
   - id: node.process.graceful-shutdown
     name: Graceful shutdown
-    area: node
+    subject: node
     topic: process
     summary: On SIGTERM, stop taking new work, let running requests finish, close the database pool, then exit.
     can:

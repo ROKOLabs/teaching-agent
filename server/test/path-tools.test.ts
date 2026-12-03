@@ -143,6 +143,7 @@ describe('renderMap', () => {
       id: 'project.x.evil',
       name: '<img onerror=alert(1)> & "quotes"',
       layer: 'project' as const,
+      subject: null,
       area: '<area>',
       stage: 'core' as const,
       status: 'open' as const,
