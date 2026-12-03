@@ -67,6 +67,7 @@ Four layers, merged at read time:
 | Generic backend | `plugins/learning/graphs/generic/*.yaml` | Backend leads validate |
 | Stack layers | `plugins/learning/graphs/stacks/{node,dotnet,python}/*.yaml` | Stack lead validates |
 | Project graph | `<project repo>/.learning/project-graph.yaml` and `.learning/areas/*.yaml` | Project backend devs validate via PR, per file |
+| Teaching preferences | `<project repo>/.learning/preferences/*.yaml` | The area's expert, through the `project-graph` skill; reviewed in the same PR |
 | Personal graph | `~/.roko-learning/projects/<project-id>/personal-graph.json` | The developer |
 
 ### 3.1 Concept schema (generic and stack layers)
@@ -190,6 +191,40 @@ migrations, compose services). The skill then starts one read-only `learning:are
 subagent per area, in parallel, which reads that area's entry points and returns its concepts as
 text. The skill merges the results, reviews them with the developer per area, and writes the
 files only through `project_graph_write` (§5).
+
+**Teaching preferences.** How an area is taught comes from the project, not the plugin. The
+person who decides is the area's **expert**: someone with expertise in it, not necessarily a
+lead. Preferences live next to the graph, one file per area plus one for the whole project:
+
+```yaml
+# .learning/preferences/payments.yaml   (preferences/project.yaml has scope: project instead of area)
+area: payments
+expert: { name: Jane Doe, date: 2026-12-03 }   # null while every item is proposed
+terms:                                          # the team's words
+  - text: "idempotency key = the Idempotency-Key header value we store with each payment"
+    concepts: [project.payments.idempotency-keys]   # optional
+    status: approved                                # approved | proposed
+    source: { kind: doc, path: docs/adr/0003-idempotency-keys.md }   # optional; doc | code
+stress: []        # what newcomers must get right
+skip: []          # what to keep brief unless the developer asks
+conventions: []   # how the team writes code here
+# project.yaml only, optional:  limits: { items: 25, chars: 300 }
+```
+
+- The files have an `expert` instead of `validated`, so changing a preference never resets an
+  area's validation. The PR still shows them for review.
+- Nobody edits them by hand. The `project-graph` skill asks "Do you have expertise in <area>?" and
+  trusts the answer, taking the name from git. It collects candidates from the area's docs
+  (CLAUDE.md, AGENTS.md, README, `docs/`, ADRs, analyzer rules) and code patterns, each marked
+  `doc` or `code`. An expert reviews one table per list, accepts, drops or changes items and
+  adds their own. A run by someone else writes the candidates as `proposed`, which no reader
+  uses until an expert approves them.
+- When a preference means a stage or a priority ("teach the outbox early"), the skill offers to
+  change `path` or `priority` too; that area file then needs validation again.
+- Soft limits (`MODEL.preferences`, 15 items per list and 200 characters per item by default;
+  `project.yaml` can raise them): `project_graph_validate` warns, and readers return the first
+  items plus how many more there are, logging each cut to `limits.jsonl` (§4).
+- The area id `project` is reserved.
 
 ### 3.3 Personal graph: levels and confidence
 
@@ -339,6 +374,7 @@ exactly one stage. Every other concept gets its stage by rule:
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
     path.json                            # the developer's pins, skips and moves (§3.5)
   progress/<project-id>.html             # the learning map, written by path_map (§3.5)
+  limits.jsonl                           # preference lists cut at a soft limit: one line per file, list and day (§3.2)
 ```
 
 `<project-id>` is `<repo-name>-<hash8>`, for example `acme-portal-3f2a9c1b`:
@@ -422,22 +458,22 @@ error that tells the agent to pass `projectRoot`.
 | Tool | Purpose |
 | --- | --- |
 | `graph_list_concepts` | Merged view of the graph, filterable by area, topic, priority, band |
-| `graph_get_concept` | One concept: summary, prerequisites, `can` statements, pointers, personal state |
-| `project_graph_status` | Does a project graph exist, is it validated, schema errors |
+| `graph_get_concept` | One concept: summary, prerequisites, `can` statements, pointers, personal state, and the team's preferences (the `overview` area, the concept's area or the areas that build on it, and items naming it) |
+| `project_graph_status` | Does a project graph exist, is it validated, schema errors; the preferences files with their expert and approved and proposed counts |
 | `project_graph_validate` | Validate a draft project graph (a set of files) against the schema and the shared graphs |
 | `project_scan` | Read-only, bounded summary of a repo for drafting its project graph |
-| `project_graph_write` | Write the project graph files under `.learning/`, only when the whole graph validates; the only code that writes into a project repo |
-| `onboarding_next` | The next onboarding part and "part N of M"; takes the developer's 1–2 focus areas and saves them |
+| `project_graph_write` | Write the project graph and preferences files under `.learning/`, only when the whole graph validates; the only code that writes into a project repo |
+| `onboarding_next` | The next onboarding part and "part N of M"; takes the developer's 1–2 focus areas and saves them; the preferences of `overview` and the focus areas |
 | `project_enable` | Opt the project in: create its folder in the data home (§4) |
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
 | `profile_add_discovered` | Add a concept discovered during a task |
-| `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue` (false for a concept the path keeps locked); `enabled: false` in a project that is not enabled |
+| `work_concepts` | The concepts of the files a task touches (through project-concept `pointers` and their `buildsOn`), with band and `offerDue` (false for a concept the path keeps locked), and the preferences of their areas; `enabled: false` in a project that is not enabled |
 | `moments_record` | Record a learning moment (see below) for the session given by `sessionId` |
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
 | `handoffs_pending` | Open handoffs and ready work sessions, oldest first; the current stage and the next path concepts; the oldest handoff with an open lesson, each lesson marked open or with the stage it waits for; and up to `learn.checksFirst` (config) open concepts to check first |
 | `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files; from the consolidation watermark (default, for `learn`) or from the start (`from: start`, for a walkthrough) |
-| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the project's flow (the `overview` area, or the areas in graph order when there is none); and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the developer does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
+| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the project's flow (the `overview` area, or the areas in graph order when there is none); the preferences of the mapped files' areas; and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the developer does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
 | `feedback_record` | Rate a lesson from work, a path lesson or a walkthrough, or flag it as wrong |
@@ -509,7 +545,7 @@ error a command writes one line to stderr and exits 0.
 | Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
 | Skill (command) | `map` | Write the learning map and give its link |
 | Skill (command) | `walkthrough` | Explain a change top-down (own branch, a colleague's branch, a merged PR, an area's history), with the reasoning from work sessions, and answer questions about lines |
-| Skill (command) | `project-graph` | Generate or update the project graph draft for validation; the `overview` area comes first |
+| Skill (command) | `project-graph` | Generate or update the project graph draft for validation, the `overview` area first; set or review an area's teaching preferences with its expert (§3.2) |
 | Hook | PreToolUse | `cli.js allow-tools`: allow the learning tools that only read or write the data home, so multi-turn skills don't ask before each call; `project_graph_write` and `project_enable` keep asking |
 | Hook | PreToolUse | `cli.js guard-graph`: deny `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on paths under `.learning/` |
 | Hook | SessionStart | `cli.js session-started`, on every `source` (so `compact` brings the reminder back): in an enabled project, queue the session and inject the capture reminder through `additionalContext`. `ROKO_LEARNING_CAPTURE_REMINDER=off` turns the reminder off, to measure it |
@@ -729,13 +765,15 @@ one Cursor path (§5). Test whether Cursor expands `${workspaceFolder}` inside a
 plugin's `.mcp.json`, whether it runs the plugin's hooks, and where a Cursor agent gets the
 `sessionId` for `moments_record` (`${CLAUDE_SESSION_ID}` is Claude Code only).
 
-**M11 Area preferences.** When `/learning:project-graph` drafts an area, it asks the area's lead
-how the area should be taught: the names the team uses, what to stress, what to skip, the
-conventions a newcomer must follow. The preferences live in the project graph, written only
-through `project_graph_write`. Later the lead changes them through the same skill, which starts
-by offering to create the graph, update it, or update an area's preferences; nobody edits the
-YAML by hand. `learn`, `onboard`, `walkthrough` and the consolidator read them. The schema is
-decided in the milestone plan.
+**M11 Area preferences.** Teaching preferences per area and for the project (§3.2), set by the
+area's expert through `/learning:project-graph`: the skill starts with a menu (update the graph,
+or set or review preferences; `preferences <area>` skips it), collects candidates from docs and
+code, and writes through `project_graph_write`. `graph_get_concept`, `onboarding_next`,
+`work_concepts` and `walkthrough_context` return the approved items with one usage rule, so
+`learn`, `onboard`, `walkthrough`, the consolidator and `capture` follow them: the team's word
+with the general name on first use, stress what the team stresses, keep `skip` brief unless the
+developer asks (the developer wins), and follow the conventions. Soft limits with a cut log;
+evals to tune them are backlog ticket `.scratch/learning-ux/issues/03`.
 
 **M12 Tracks.** A track is what a developer learns: backend, frontend, operations and so on. One
 project's `.learning/` can serve several tracks, so developers of one project can learn

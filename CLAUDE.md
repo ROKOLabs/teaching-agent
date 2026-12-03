@@ -26,7 +26,7 @@ Claude Code-only; their instructions are mirrored as MCP prompts for other agent
 2. **Personal data lives in the data home** (`~/.roko-learning/`, overridable with
    `ROKO_LEARNING_HOME`). Never in the plugin directory, never in `${CLAUDE_PLUGIN_DATA}`
    (deleted on uninstall, invisible to other agents), never in a project repo.
-3. **The only files written into a project repo** are the project graph files under
+3. **The only files written into a project repo** are the project graph and preferences files under
    `.learning/`, and only through the `project_graph_write` tool.
 4. **Nothing is used for performance assessment.** No scores leave the machine. The developer
    decides what to share.
