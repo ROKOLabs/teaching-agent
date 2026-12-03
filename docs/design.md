@@ -30,13 +30,13 @@ Shared graphs (generic, stack, project) ground every lesson.
     fire in M0. So `learn` does not wait for SessionEnd: it treats a queued session as ready once
     its transcript has not changed for a quiet period (set in config). It skips entries whose
     transcript file was never created (sessions with no messages).
-- **Learning session.** Started by the developer when it suits them. It first consolidates
+- **Learning session.** Started by the learner when it suits them. It first consolidates
   pending transcripts into handoffs (dropping notes later fixes invalidated, turning agent
   fixes into lessons), then teaches, then records evidence. A transcript can be gone (Claude Code
   deletes transcripts after 30 days by default, and Cursor's transcript path can be `null`). In
-  that case `learn` uses the session's recorded moments only and warns the developer that the
+  that case `learn` uses the session's recorded moments only and warns the learner that the
   lesson is based on less context.
-  - `learn` takes the work sessions one at a time, oldest first, with no cap. The developer can
+  - `learn` takes the work sessions one at a time, oldest first, with no cap. The learner can
     stop at any moment, and the next run resumes at the next lesson.
   - Only sessions with moments are consolidated. A session without moments had no capture, or
     nothing to teach.
@@ -45,18 +45,18 @@ Shared graphs (generic, stack, project) ground every lesson.
 ## 2. Work items and design state
 
 The harness treats CRs (Chorus) and tickets the same way. When work starts, the agent reads
-the work item and classifies its backend design state; the developer confirms.
+the work item and classifies its backend design state; the learner confirms.
 
 | Design state | Typical source | Teaching approach |
 | --- | --- | --- |
-| Decided | Detailed ticket written by a lead | Explain the decisions; ask the developer to predict or critique them |
-| Partly decided | Backend sub-task with some details | Teach the gaps the developer must fill |
-| Open | Chorus CR, or a business-only ticket | A design moment before implementation |
+| Decided | Detailed ticket written by a lead | Explain the decisions; ask the learner to predict or critique them |
+| Partly decided | Backend sub-task with some details | Teach the gaps the learner must fill |
+| Open | Chorus CR, or a business-only ticket | A design question before implementation |
 
-**Design moment.** Open question first ("How would you approach this? What matters most?"),
-then the agent adds what was missed, offers options only if the developer is stuck, and
-always asks the developer to justify the decision. If the decision touches a concept at
-level 1 or below for this developer, explain it briefly first, then ask a narrower open question.
+**Design question.** Open question first ("How would you approach this? What matters most?"),
+then the agent adds what was missed, offers options only if the learner is stuck, and
+always asks the learner to justify the decision. If the decision touches a concept at
+level 1 or below for this learner, explain it briefly first, then ask a narrower open question.
 
 ## 3. Knowledge graph
 
@@ -64,27 +64,27 @@ Four layers, merged at read time:
 
 | Layer | File(s) | Owner |
 | --- | --- | --- |
-| Generic backend | `plugins/learning/graphs/generic/*.yaml` | Backend leads validate |
-| Stack layers | `plugins/learning/graphs/stacks/{node,dotnet,python}/*.yaml` | Stack lead validates |
-| Project graph | `<project repo>/.learning/project-graph.yaml` and `.learning/areas/*.yaml` | Project backend devs validate via PR, per file |
+| Generic backend | `plugins/learning/graphs/generic/*.yaml` | Experts validate |
+| Stack layers | `plugins/learning/graphs/stacks/{node,dotnet,python}/*.yaml` | Stack experts validate |
+| Project graph | `<project repo>/.learning/project-graph.yaml` and `.learning/areas/*.yaml` | Area experts validate via PR, per file |
 | Teaching preferences | `<project repo>/.learning/preferences/*.yaml` | The area's expert, through the `project-graph` skill; reviewed in the same PR |
-| Personal graph | `~/.roko-learning/projects/<project-id>/personal-graph.json` | The developer |
+| Personal graph | `~/.roko-learning/projects/<project-id>/personal-graph.json` | The learner |
 
 ### 3.1 Concept schema (generic and stack layers)
 
-Three levels: area → topic → concept. A concept is teachable in one session and checkable
+Three levels: subject → topic → concept. A concept is teachable in one session and checkable
 with one to three "explain it / predict what fails" questions. Finer details live inside it.
 
-Every graph file has a header that says whether a lead has validated it. The tools return
-`draft: true` for every concept from a draft file, so the agent can tell the developer.
+Every graph file has a header that says whether an expert has validated it. The tools return
+`draft: true` for every concept from a draft file, so the agent can tell the learner.
 
 ```yaml
 status: draft                                # draft | validated
-validated: { by: null, date: null }          # filled in by the validating lead
+validated: { by: null, date: null }          # filled in by the validating expert
 concepts:
-  - id: data.transactions.isolation-levels   # area.topic.concept, stable, kebab-case
+  - id: data.transactions.isolation-levels   # subject.topic.concept, stable, kebab-case
     name: Transaction isolation levels
-    area: data
+    subject: data
     topic: transactions
     summary: How concurrent transactions see each other's changes, and what anomalies each level allows.
     prerequisites: [data.transactions.basics] # only real prerequisites
@@ -99,8 +99,8 @@ concepts:
 **Stack layers.** A stack's files live in `stacks/<stack>/`, and the folder name is the stack
 name. A stack file can do two things:
 
-- **Add concepts.** A stack concept uses the stack name as its area, for example
-  `node.event-loop.blocking-work` with `area: node` and `stacks: [node]`. Then two stacks can
+- **Add concepts.** A stack concept uses the stack name as its subject, for example
+  `node.event-loop.blocking-work` with `subject: node` and `stacks: [node]`. Then two stacks can
   cover the same idea without an id clash.
 - **Extend a generic concept** under `extends:`, by its `id`. The merge appends the extension's
   `can` and `resources` to the concept, and keeps its `notes` per stack:
@@ -120,11 +120,11 @@ list before a project graph exists.
 
 ### 3.2 Project graph schema
 
-Generated by the agent as the first step on a project, then validated by the project's
-backend developer through a PR.
+Generated by the agent as the first step on a project, then validated by area experts
+through a PR.
 
-The graph is split into a small root file and one file per area of the repo, so a backend
-developer can review and validate one area at a time:
+The graph is split into a small root file and one file per area of the repo, so an area
+expert can review and validate one area at a time:
 
 ```
 .learning/
@@ -136,7 +136,7 @@ developer can review and validate one area at a time:
 # .learning/project-graph.yaml
 project: acme-portal
 stacks: [node]
-validated: { by: null, date: null }        # filled in by the validating backend dev
+validated: { by: null, date: null }        # filled in by the validating expert
 priorities:                                 # generic/stack concepts for this project
   data.transactions.isolation-levels: required   # required | useful | optional
 areas:                                      # file: areas/<id>.yaml
@@ -171,10 +171,10 @@ concepts:                                   # project-specific concepts of this 
   (usually `request-flow`; `message-flow` or `job-flow` in a system driven by messages or jobs)
   names its hops in order in its summary and lists its pointers in the same order. The
   walkthrough orders its stops by them (§6), and the team fixes the order by editing the graph.
-- Ids stay stable across updates, because the developers' evidence is attached to them.
+- Ids stay stable across updates, because the learners' evidence is attached to them.
 - Priorities of generic and stack concepts live only in the root, so areas never conflict.
 - Each file has its own `validated`. A changed file resets only its own `validated` to
-  `{by: null, date: null}`, so a backend developer validates the root (stacks, priorities) and
+  `{by: null, date: null}`, so an expert validates the root (stacks, priorities) and
   the areas they own separately.
 
 "Required" means the project uses the concept and frontend developers' tasks touch it. A
@@ -193,7 +193,7 @@ text. The skill merges the results, reviews them with the developer per area, an
 files only through `project_graph_write` (§5).
 
 **Teaching preferences.** How an area is taught comes from the project, not the plugin. The
-person who decides is the area's **expert**: someone with expertise in it, not necessarily a
+person who decides is the **area expert**: someone with expertise in it, not necessarily a
 lead. Preferences live next to the graph, one file per area plus one for the whole project:
 
 ```yaml
@@ -206,7 +206,7 @@ terms:                                          # the team's words
     status: approved                                # approved | proposed
     source: { kind: doc, path: docs/adr/0003-idempotency-keys.md }   # optional; doc | code
 stress: []        # what newcomers must get right
-skip: []          # what to keep brief unless the developer asks
+skip: []          # what to keep brief unless the learner asks
 conventions: []   # how the team writes code here
 # project.yaml only, optional:  limits: { items: 25, chars: 300 }
 ```
@@ -230,7 +230,7 @@ conventions: []   # how the team writes code here
 
 | Level | Checked by | Shows |
 | --- | --- | --- |
-| 1 Introduced | Explanation, then multiple choice | Recognizes the concept |
+| 1 Recognizes | Explanation, then multiple choice | Recognizes the concept |
 | 2 Can explain | Short answer in own words | Understands what and why |
 | 3 Can apply | Scenario: "what happens if…" | Predicts behavior and failures |
 | 4 Can decide | Open design question or code review | Makes and defends decisions |
@@ -245,15 +245,15 @@ Rules (all numbers are initial values in `server/src/model/config.ts`, tuned in 
 - **Wrong answers lower confidence;** a later failure outweighs an earlier pass.
 - **Level moves both ways:** struggling at level N drops the next check to level N-1.
 - **Onboarding cap:** onboarding evidence (single day) cannot exceed the "familiar" band.
-- **Bands shown to the developer:** not assessed (no evidence), gap (only negative or
+- **Bands shown to the learner:** not assessed (no evidence), gap (only negative or
   "I don't know" evidence), introduced (1–34), familiar (35–69), proficient (70–100).
 
 Evidence sources, strongest first: preceptor confirms > applied in real work > level 3–4 answer
 > level 1–2 answer > self-rating.
 
-**Applied in real work** means what the developer did themselves, because the agent writes the
+**Applied in real work** means what the learner did themselves, because the agent writes the
 code: a design decision they made and justified, an agent mistake they caught or corrected, or a
-step they explained in their own words. Code the agent wrote, a proposal the developer accepted,
+step they explained in their own words. Code the agent wrote, a proposal the learner accepted,
 and passing tests are not evidence. Signs of a wrong understanding count as negative evidence
 with low weight: an `applied` record with outcome `wrong` is a **weak sign**. It weighs 0.5,
 doesn't change the level, doesn't count as checked for onboarding, and on its own doesn't make
@@ -264,17 +264,17 @@ stays due.
 
 | Field | Content |
 | --- | --- |
-| `id`, `at`, `day` | Record id, ISO time, and the developer's local date (for the spacing rule) |
+| `id`, `at`, `day` | Record id, ISO time, and the learner's local date (for the spacing rule) |
 | `conceptId` | A concept of the merged graph or a discovered concept |
 | `source` | `answer`, `applied`, `preceptor` or `self_rating` |
 | `level` | 1–4; required for `answer` |
 | `outcome` | `correct`, `partial`, `wrong` or `dont_know` |
-| `selfConfidence` | The developer's rating: `low`, `medium` or `high` (optional) |
+| `selfConfidence` | The learner's rating: `low`, `medium` or `high` (optional) |
 | `context` | `onboarding`, `learning_session`, `work` or `exercise` |
 | `question`, `canStatement` | The generated question and the `can` item it targeted, so a wrong grade can be traced to a bad question |
 | `note`, `sessionId` | A short note, and the session it came from (optional) |
 
-The developer's own answer text is not stored; the note summarizes it.
+The learner's own answer text is not stored; the note summarizes it.
 
 A **self-rating** maps to an outcome: "I know it well" is `correct`, "I've heard of it" is
 `partial`, and "never heard of it" is `dont_know`, which marks a gap without testing.
@@ -322,12 +322,12 @@ length or hedging.
   `discovered: true`, with the id `discovered.<kebab-name>`. Adding it again records another
   occurrence (date, note, work item), so repeated discoveries can be counted.
 - Concepts discovered repeatedly are proposed for the project graph (or generic graph).
-  A backend developer approves them.
+  An expert approves them.
 
 ### 3.5 Learning path
 
-The path takes a developer from how a backend is organized to advanced topics, so a lesson never
-assumes a map the developer doesn't have. Onboarding, learning sessions and check offers all
+The path takes a learner from how a backend is organized to advanced topics, so a lesson never
+assumes a map the learner doesn't have. Onboarding, learning sessions and check offers all
 follow it.
 
 **Stages:** `orientation` (how a backend is organized), `foundations`, `core`, `advanced`. We ship
@@ -343,15 +343,15 @@ exactly one stage. Every other concept gets its stage by rule:
 **Configurable in 3 layers**, each one over the one before:
 1. our default in `path.yaml`;
 2. the project's optional `path` section in the root of its graph (§3.2): `<concept id>: <stage>`
-   or `area:<area id>: <stage>`, changed by backend leads in a PR;
-3. the developer's `path.json` in the data home (§4): **pins** (taught next, past the gate),
+   or `area:<area id>: <stage>`, changed by experts in a PR;
+3. the learner's `path.json` in the data home (§4): **pins** (taught next, past the gate),
    **skips** (out of their path) and **moves** (like the project's `path`).
 
 **The gate.** A stage opens when every gate concept of the stages before it has passed.
 - A concept **passes** when its band is `introduced` or higher, when it has `learning_session`
-  evidence (it was taught once), or when the developer skipped it. "I don't know" or "never heard
+  evidence (it was taught once), or when the learner skipped it. "I don't know" or "never heard
   of it" alone doesn't pass.
-- **Gate concepts** are the core of the onboarding scope (§6): `required` generic and stack
+- **Gate concepts** are the required part of the onboarding scope (§6): `required` generic and stack
   concepts, the project concepts of the focus areas, and the `orientation` and `overview`
   concepts. Useful and optional concepts never block.
 - A **lesson from work** opens once `orientation` has passed; a lesson whose first concept is in
@@ -366,13 +366,13 @@ exactly one stage. Every other concept gets its stage by rule:
     project.json                         # id, repo name, normalized remote, enabledAt
     personal-graph.json                  # discovered concepts
     evidence.jsonl                       # append-only evidence log, the source of truth
-    onboarding.json                      # the developer's focus areas (a preference, not the plan)
+    onboarding.json                      # the learner's focus areas (a preference, not the plan)
     moments/<session-id>.jsonl           # raw moments from work sessions
     pending-sessions.jsonl               # from the session hooks
     offers.jsonl                         # declined offers and checks ("later")
     handoffs/<handoff-id>.json           # consolidated, ready to teach
     feedback.jsonl                       # lesson ratings and "wrong lesson" flags
-    path.json                            # the developer's pins, skips and moves (§3.5)
+    path.json                            # the learner's pins, skips and moves (§3.5)
   progress/<project-id>.html             # the learning map, written by path_map (§3.5)
   limits.jsonl                           # preference lists cut at a soft limit: one line per file, list and day (§3.2)
 ```
@@ -400,9 +400,11 @@ the session. A session with moments after its last `through` is ready for `learn
 
 A **handoff** (`handoffs/<id>.json`) holds the lessons from one work session:
 `{id, createdAt, sessionIds, workItem, source: transcript | moments, lessons, done}`. A lesson is
-`{id, kind, title, conceptIds, whatHappened, keyPoint, developerReasoning, codeRefs, momentIds}`,
+`{id, kind, title, conceptIds, whatHappened, keyPoint, learnerReasoning, codeRefs, momentIds}`,
 where `kind` is a moment type, there are 1–5 concept ids, and a handoff has at most
 `handoffMaxLessons` (config) lessons. `done` maps each taught lesson id to its time.
+Older moment and handoff files use the moment kind `gap` and the field `developerReasoning`. The
+server still reads them as `unknown` and `learnerReasoning`, and writes only the new names.
 `feedback.jsonl` lines are `{handoffId, lessonId, conceptId, walkthrough, rating: useful | ok |
 not_useful, wrong, note, sessionId, at}`: `handoffId` and `lessonId` for a lesson from work,
 `conceptId` for a path lesson (§3.5), `walkthrough` (what was walked through, for example a branch
@@ -413,7 +415,7 @@ consolidate work sessions then. After 2 consolidations in a row that give no ope
 stops consolidating for that session.
 
 Levels and confidence are not stored: the server computes them from `evidence.jsonl` on every
-read, so deleting a line takes effect at once. Files are human-readable so a developer can
+read, so deleting a line takes effect at once. Files are human-readable so a learner can
 inspect or delete them.
 
 **Per-project opt-in.** A user-scope plugin runs in every session of the agent, in every repo,
@@ -457,13 +459,13 @@ error that tells the agent to pass `projectRoot`.
 
 | Tool | Purpose |
 | --- | --- |
-| `graph_list_concepts` | Merged view of the graph, filterable by area, topic, priority, band |
+| `graph_list_concepts` | Merged view of the graph, filterable by subject, topic, area, layer, priority, band |
 | `graph_get_concept` | One concept: summary, prerequisites, `can` statements, pointers, personal state, and the team's preferences (the `overview` area, the concept's area or the areas that build on it, and items naming it) |
 | `project_graph_status` | Does a project graph exist, is it validated, schema errors; the preferences files with their expert and approved and proposed counts |
 | `project_graph_validate` | Validate a draft project graph (a set of files) against the schema and the shared graphs |
 | `project_scan` | Read-only, bounded summary of a repo for drafting its project graph |
 | `project_graph_write` | Write the project graph and preferences files under `.learning/`, only when the whole graph validates; the only code that writes into a project repo |
-| `onboarding_next` | The next onboarding part and "part N of M"; takes the developer's 1–2 focus areas and saves them; the preferences of `overview` and the focus areas |
+| `onboarding_next` | The next onboarding part and "part N of M"; takes the learner's 1–2 focus areas and saves them; the preferences of `overview` and the focus areas |
 | `project_enable` | Opt the project in: create its folder in the data home (§4) |
 | `evidence_record` | Append evidence for a concept; returns the recomputed level and band |
 | `profile_progress` | Bands per required topic, plus discovered concepts |
@@ -473,11 +475,11 @@ error that tells the agent to pass `projectRoot`.
 | `offer_decline` | Record a "later, in a learning session" answer to an offer or a check; writes no evidence |
 | `handoffs_pending` | Open handoffs and ready work sessions, oldest first; the current stage and the next path concepts; the oldest handoff with an open lesson, each lesson marked open or with the stage it waits for; and up to `learn.checksFirst` (config) open concepts to check first |
 | `session_digest` | A bounded, paged digest of one queued work session's transcript, with its moments and edited files; from the consolidation watermark (default, for `learn`) or from the start (`from: start`, for a walkthrough) |
-| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the project's flow (the `overview` area, or the areas in graph order when there is none); the preferences of the mapped files' areas; and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the developer does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
+| `walkthrough_context` | For the changed files of a diff: each file's area and concepts with band and path status (`unmapped` when none match); the project's flow (the `overview` area, or the areas in graph order when there is none); the preferences of the mapped files' areas; and the work sessions of the change, with their stable moments and handoff lessons. A work item is stronger evidence than the branch, because a checkout stays on a branch while the learner does other work in it: when the branch has a ticket key, a session with work items matches only by that key in `workItem`; a session without work items, or any session for a branch without a key, matches by `gitBranch` in its transcript (the branch or `<branch>-*`) |
 | `handoffs_save` | Save a consolidated handoff and close the session with a `consolidated` event |
 | `handoffs_mark_done` | Mark one lesson, or a whole handoff, as taught |
 | `feedback_record` | Rate a lesson from work, a path lesson or a walkthrough, or flag it as wrong |
-| `path_update` | Pin, skip or move a concept (or move an area) in the developer's own path (§3.5); returns the new next concepts |
+| `path_update` | Pin, skip or move a concept (or move an area) in the learner's own path (§3.5); returns the new next concepts |
 | `path_map` | Write the learning map, `progress/<project-id>.html`: the stages, every concept with its band and status, and buttons that copy "teach me …" or "skip …" for the chat |
 
 **Learning session tools.**
@@ -487,7 +489,7 @@ error that tells the agent to pass `projectRoot`.
 - `session_digest` opens only the transcript path recorded in the queue, never a path from the
   agent. The transcript format is not documented, so the digest reads only `type`,
   `message.content`, `isSidechain`, `isMeta`, `isCompactSummary` and `timestamp`. It keeps the
-  main chain: the developer's messages, assistant text cut short, question-panel questions with
+  main chain: the learner's messages, assistant text cut short, question-panel questions with
   their answers, and learning tool calls, from where the last consolidation stopped, in pages of `learn.digestPageChars`
   (config). Edited files are listed repo-relative, without a `.claude/worktrees/<name>/` prefix.
 - Most work runs in worktrees that may have no `.learning`, so moments often have no concept
@@ -499,13 +501,13 @@ A **learning moment**:
 
 ```json
 {
-  "type": "decision | concept | pattern | gap | agent_fix",
+  "type": "decision | concept | pattern | unknown | agent_fix",
   "summary": "Chose to wrap the order update and event insert in one transaction",
   "conceptIds": ["data.transactions.basics", "project.outbox"],
   "workItem": "PROJ-123",
   "codeRefs": ["src/orders/service.ts:88"],
   "stable": true,
-  "developerReasoning": "optional, in the developer's words"
+  "learnerReasoning": "optional, in the learner's words"
 }
 ```
 
@@ -513,7 +515,7 @@ A **learning moment**:
 ids (`/clear` and `/resume` in Claude Code, and one server per window in Cursor). The capture
 skill passes `${CLAUDE_SESSION_ID}`. The server never infers the session. A session id must
 match `[A-Za-z0-9_-]{1,100}`, because it becomes a file name. Limits: `summary` 500 characters,
-`developerReasoning` 1,000, at most 10 `conceptIds` and 10 `codeRefs`. An unknown concept id is
+`learnerReasoning` 1,000, at most 10 `conceptIds` and 10 `codeRefs`. An unknown concept id is
 a warning, not an error, because moments are raw notes.
 
 In a project that is not enabled, `moments_record` and `offer_decline` answer "capture is off"
@@ -538,10 +540,10 @@ error a command writes one line to stderr and exits 0.
 
 | Component | Name | Role |
 | --- | --- | --- |
-| Skill (auto) | `capture` | During work: record moments, tips at stable points, design moments |
+| Skill (auto) | `capture` | During work: record moments, tips at stable points, design questions |
 | Skill (command) | `onboard` | The next onboarding part (~10 min), in path order (§3.5) |
 | Skill (command) | `learn` | Consolidate pending transcripts, teach by level, record evidence and feedback |
-| Skill (command) | `ask` | The front door: with no words, a short tour of the plugin and the developer's next step; with words, the command that fits |
+| Skill (command) | `ask` | The front door: with no words, a short tour of the plugin and the learner's next step; with words, the command that fits |
 | Agent | `session-consolidator` | Started by `learn`, one per work session: reads the digest and the moments, and saves the handoff |
 | Skill (command) | `map` | Write the learning map and give its link |
 | Skill (command) | `walkthrough` | Explain a change top-down (own branch, a colleague's branch, a merged PR, an area's history), with the reasoning from work sessions, and answer questions about lines |
@@ -567,20 +569,20 @@ marketplace add` and updates fail (updates fail with only a warning). The pilot 
 tell developers to run `gh auth login` and `gh auth setup-git`, or to set up an SSH key for
 GitHub, and to run `claude plugin marketplace update` or turn on marketplace auto-update.
 
-**Onboarding in parts.** The personal graph is not built in one interview. The developer runs
+**Onboarding in parts.** The personal graph is not built in one interview. The learner runs
 short parts when they have time, most important first. A large project has too many concepts to
 check them all (rockport-val: 129 required), so onboarding covers a scope and leaves the rest to
 the just-in-time offer and learning sessions.
 - **Scope.** The generic and stack concepts with a priority in the root, plus the project
-  concepts of 1–2 **focus areas** the developer picks (the areas they work in). A prerequisite
+  concepts of 1–2 **focus areas** the learner picks (the areas they work in). A prerequisite
   (`prerequisites` or `buildsOn`) of a concept in scope joins the scope with the rank of the
   concept that needs it, also when it has no priority. The `orientation` concepts and the
-  project's `overview` area are always core. Concepts the developer skipped leave the scope. A project concept from an area outside the
-  focus joins as extra at most. Measured on rockport-val: one area gives 23–45 core concepts
+  project's `overview` area are always required. Concepts the learner skipped leave the scope. A project concept from an area outside the
+  focus joins as extra at most. Measured on rockport-val: one area gives 23–45 required concepts
   (7–11 parts), and the first 5–6 parts are generic concepts.
-- **Core and extra.** Core is everything required, including the prerequisites it pulled in.
-  Extra is useful, then optional, and the developer may skip it. Domain concepts go last within
-  their priority. "Part N of M" counts core parts.
+- **Required and extra.** The required part is everything `required`, including the
+  prerequisites it pulled in. Extra is useful, then optional, and the learner may skip it.
+  Domain concepts go last within their priority. "Part N of M" counts required parts.
 - **The plan** is a pure function of the merged graph, the evidence log, the focus areas and the
   path (§3.5), never stored: the open concepts in scope, sorted by stage, then rank, with
   prerequisites first, grouped by
@@ -588,7 +590,7 @@ the just-in-time offer and learning sessions.
   the one before it. Concepts added to the graph later join the
   plan by themselves. A concept leaves the plan with any `answer`, `applied` or `preceptor`
   evidence, or with a "never heard of it" self-rating (a gap). "I know this" keeps it in the plan.
-- **In a part:** a quick triage first (know it, heard of it, never heard of it). Never-heard-of
+- **In a part:** a self-rating first (know it, heard of it, never heard of it). Never-heard-of
   concepts are marked as gaps without testing. The others get a check: start at the next check
   level; a good answer goes one level deeper; a wrong answer or "I don't know" checks one open
   prerequisite and stops the branch. At most 2 questions per concept. Scenario questions, not
@@ -599,9 +601,9 @@ the just-in-time offer and learning sessions.
   the project graph folder (`.learning/exercises/`).
 
 **Just-in-time offer.** When a task touches a concept that is not assessed, the agent offers
-once, at the start of the task or at a design moment, never in the middle of a step. It offers a
-concept that the task's files point to directly, because that is what the developer is thinking
-about. A prerequisite (`buildsOn`) is offered only after the developer showed a gap in it. The
+once, at the start of the task or at a design question, never in the middle of a step. It offers a
+concept that the task's files point to directly, because that is what the learner is thinking
+about. A prerequisite (`buildsOn`) is offered only after the learner showed a gap in it. The
 choices:
 - a quick check (about 2 minutes);
 - "I know this", recorded as a self-rating; the concept stays in the plan for a later check;
@@ -614,16 +616,16 @@ offer, the quick check and the inline check question.
 - At the start of a task, the design-state question, the offer and the agent's own questions
   about the task share **one** panel, so the offer can't be lost above a panel that follows it.
 - A check panel holds the check question and "how sure are you?" (low, medium, high). The
-  developer types an open answer through the panel's own free-text choice. The options are "I
+  learner types an open answer through the panel's own free-text choice. The options are "I
   don't know, show me the answer" and "Later, in a learning session". A level-1 question shows its
   answer choices as options.
-- A check never shares a turn with a decision the developer has to make, and it is never asked
+- A check never shares a turn with a decision the learner has to make, and it is never asked
   in the middle of a step. The agent asks it while it waits anyway (background agents, a build,
-  tests) or after the last step of the task. An open panel stops the agent until the developer
+  tests) or after the last step of the task. An open panel stops the agent until the learner
   answers, so this keeps the check from holding up the work.
 - The right answer comes in 1–2 sentences under a "Learning" heading at the **start** of the
   agent's next message. The agent asks once and never reminds.
-- A question the developer skips, or that the panel auto-continues past, records nothing and is
+- A question the learner skips, or that the panel auto-continues past, records nothing and is
   not asked again in that task.
 - Where no question panel exists (other agents, `claude -p`), the agent asks in text, alone in
   the last section of its message under a "Learning check" heading.
@@ -634,38 +636,38 @@ calls `project_enable`.
 
 **Not assessed is taught as unfamiliar:** short explanations, no assumed knowledge. The agent may
 ask one inline check question, recorded with `context: work`. "Later" never writes a `gap`,
-because a gap is evidence the developer never produced.
+because a gap is evidence the learner never produced.
 
-**Learning session:** it starts with a quick check of the concepts the developer worked with but
+**Learning session:** it starts with a quick check of the concepts the learner worked with but
 was never checked on, the concepts declined with "later" first, then teaches at the level found. Pick the format by level (explanation and
 multiple choice for new concepts, scenarios and open questions for familiar ones). Queue harder
 checks for later. Recommend official docs for the project's versions and project-graph
 pointers. Offer "this lesson is wrong" and a rating on every lesson.
-- About 15 minutes, in this order: the developer's pins, then up to `path.nextConcepts` **path
+- About 15 minutes, in this order: the learner's pins, then up to `path.nextConcepts` **path
   lessons** (the next open concepts of the current stage), then the open lessons of handoffs from
   the oldest work. A "continue or stop?" checkpoint comes after every
   `learn.lessonsPerCheckpoint` lessons. Checks first (declined and touched concepts) keep only
   open concepts.
 - A path lesson teaches a concept from the graph (summary, `can` statements, pointers), with
-  the developer's own work items as examples when there are any.
-- The developer can say "teach me X", "skip X", "put X next" or "move area X to <stage>" at any
+  the learner's own work items as examples when there are any.
+- The learner can say "teach me X", "skip X", "put X next" or "move area X to <stage>" at any
   time (`path_update`), also as notes after `/learning:learn`. A locked handoff lesson is never
   taught.
 - When no handoff is open, `learn` starts the consolidator for the oldest ready session and
   waits. While it teaches, it consolidates the next session in the background.
-- A lesson: what happened in the developer's work, the concept at their level, one check
+- A lesson: what happened in the learner's work, the concept at their level, one check
   (`context: learning_session`), the right answer, where to read more, and a feedback question.
 - Questions are plain text with a few emoji markers, one at the end of its message. Unlike
-  work, nothing competes for the developer's attention in a learning session, and a check needs
+  work, nothing competes for the learner's attention in a learning session, and a check needs
   an open answer that a panel would push into "Other".
 - Capture stays out of `learn`, `onboard`, `project-graph` and `walkthrough`: each records its own
   evidence, or none.
 
 **Change walkthrough** (`/learning:walkthrough [what]`): a top-down explanation of a change, for
-a developer who views the diff in their editor. It runs in the checkout that has `.learning`.
+a learner who views the diff in their editor. It runs in the checkout that has `.learning`.
 - What: nothing → the current branch against its merge base with `origin/HEAD` (else
   `origin/master` or `origin/main`); a branch → a local ref first, else `git fetch origin <branch>`,
-  which the developer approves; `PR #N` or a commit → the merge commit (`git log --grep "pull
+  which the learner approves; `PR #N` or a commit → the merge commit (`git log --grep "pull
   request #N"`) against its first parent; `area <id>` → the last 10 merges that touched the area's
   pointers, to pick from. The skill runs read-only git; the server runs none.
 - 🗺️ The big picture: what the change does, a diagram of the project's flow with the changed
@@ -674,12 +676,12 @@ a developer who views the diff in their editor. It runs in the checkout that has
   no `overview` area, by the areas in order. The plugin assumes no architecture: the hops and
   their names come from the project graph. Unmapped files next to mapped files get stops; other
   unmapped files (other parts of the product, docs, tooling) get one line. Each stop: the files as `path:line`, what
-  changed, why, and the concepts met with the developer's band. Why comes from the developer's
+  changed, why, and the concepts met with the learner's band. Why comes from the learner's
   moments and lessons first, then from a digest of the sessions that edited those files, marked
   as theirs; for a colleague's change it is marked as read from the code.
-- After each stop the developer asks about any line or says next. In the Claude Code extension
+- After each stop the learner asks about any line or says next. In the Claude Code extension
   (Cursor, VS Code), and in the CLI connected with `/ide`, the selected lines reach the agent
-  directly; in the desktop app the developer pastes `path:line`.
+  directly; in the desktop app the learner pastes `path:line`.
 - Committed code only (rule 7): uncommitted changes are listed as in progress, not explained.
 - No checks and no evidence, so a walkthrough never passes a gate. It ends with a table of the
   stops and concepts, an offer to pin concepts (`path_update`), and one feedback question.
@@ -689,7 +691,7 @@ a developer who views the diff in their editor. It runs in the checkout that has
 - No network calls, no telemetry.
 - The learning map stays in the data home. Any export contains bands per topic only: no answers,
   scores, or code.
-- Managers and preceptors see only what the developer chooses to share.
+- Managers and preceptors see only what the learner chooses to share.
 
 ## 8. Milestones
 
@@ -713,7 +715,7 @@ recommends v2. Verify against its README before using it.
 
 **M2 Graph.** Zod schemas, YAML loaders, merge of the generic, stack and project layers,
 `graph_*` and `project_graph_*` tools. A small seed generic graph (~20 concepts) and a Node
-stack layer, clearly marked as draft until a backend lead validates it. A fixture project in
+stack layer, clearly marked as draft until an expert validates it. A fixture project in
 `fixtures/`.
 
 **M2.1 dotnet layer.** The pilot projects use C#. A draft `dotnet` stack layer (runtime
@@ -737,9 +739,9 @@ only the hook enforces constraint 3, in every permission mode and in subagents. 
 not checked.
 
 **M5 Onboarding in parts.** The onboarding plan as a pure function over 1–2 focus areas, with
-core and extra parts; `onboarding_next`, which saves the focus areas; the `onboard` skill, which
+required and extra parts; `onboarding_next`, which saves the focus areas; the `onboard` skill, which
 runs one part at a time; and the `allow-tools` hook, because a skill's `allowed-tools` end after
-the developer's first reply and onboarding takes many replies.
+the learner's first reply and onboarding takes many replies.
 
 **M6 Capture.** `capture` skill, `work_concepts`, `moments_record`, `offer_decline`,
 SessionStart and SessionEnd hooks and CLI, per-project opt-in check. The just-in-time offer for
@@ -752,7 +754,7 @@ SessionStart reminder.
 concepts, declined ones first), feedback, stop and resume.
 
 **M8 Learning path and map.** The stages and the default `path.yaml`, orientation concepts, the
-gate, the project's `path` and the `overview` area, the developer's pins, skips and moves
+gate, the project's `path` and the `overview` area, the learner's pins, skips and moves
 (`path_update`), onboarding in path order, and the local learning map (`path_map`,
 `/learning:map`), which replaces the progress page.
 
@@ -766,20 +768,20 @@ plugin's `.mcp.json`, whether it runs the plugin's hooks, and where a Cursor age
 `sessionId` for `moments_record` (`${CLAUDE_SESSION_ID}` is Claude Code only).
 
 **M11 Area preferences.** Teaching preferences per area and for the project (§3.2), set by the
-area's expert through `/learning:project-graph`: the skill starts with a menu (update the graph,
+area expert through `/learning:project-graph`: the skill starts with a menu (update the graph,
 or set or review preferences; `preferences <area>` skips it), collects candidates from docs and
 code, and writes through `project_graph_write`. `graph_get_concept`, `onboarding_next`,
 `work_concepts` and `walkthrough_context` return the approved items with one usage rule, so
 `learn`, `onboard`, `walkthrough`, the consolidator and `capture` follow them: the team's word
 with the general name on first use, stress what the team stresses, keep `skip` brief unless the
-developer asks (the developer wins), and follow the conventions. Soft limits with a cut log;
+learner asks (the learner wins), and follow the conventions. Soft limits with a cut log;
 evals to tune them are backlog ticket `.scratch/learning-ux/issues/03`.
 
-**M12 Tracks.** A track is what a developer learns: backend, frontend, operations and so on. One
-project's `.learning/` can serve several tracks, so developers of one project can learn
+**M12 Tracks.** A track is what a learner learns: backend, frontend, operations and so on. One
+project's `.learning/` can serve several tracks, so learners of one project can learn
 different things. The plugin ships a generic graph and a default path per track
 (`graphs/<track>/`); the project graph gains a track per overview and area (shape decided in the
-milestone plan); onboarding asks the developer what they want to learn and connects the track;
+milestone plan); onboarding asks the learner what they want to learn and connects the track;
 `project-graph` asks which track to create or update; skill text reads the track instead of
 saying "backend". Needs a validated graph for a second track first.
 

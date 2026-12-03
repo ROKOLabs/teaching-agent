@@ -12,7 +12,7 @@ Status: area teaching preferences (M11).
   organized and how a request flows), foundations, core and advanced. A stage opens when the key
   concepts before it have passed: introduced or better, taught in a learning session, or skipped.
   Our default is `plugins/learning/graphs/path.yaml`. A project can move concepts or whole areas
-  with a `path` section in `.learning/project-graph.yaml` (backend leads change it in a PR), and
+  with a `path` section in `.learning/project-graph.yaml` (experts change it in a PR), and
   you can pin, skip or move concepts for yourself in a learning session ("teach me X", "skip X",
   "move area X to core"); that is kept in `path.json` in your data folder.
 - **Learning map.** Run `/learning:map` for a local page with your whole path: every stage and
@@ -30,10 +30,10 @@ Status: area teaching preferences (M11).
   `.learning/` with the agent: a root file, an `overview` area (the solution structure and the
   request flow, the first stage of the path), plus one file per area of the repo. On an existing
   graph, `/learning:project-graph area overview` adds the overview area. Then commit it on a
-  branch and ask backend developers to validate the root and the areas they own in the PR. A hook
+  branch and ask area experts to validate the root and the areas they own in the PR. A hook
   keeps the agent's file tools out of `.learning/`, so the agent writes those files only through
   `project_graph_write`. To fill in `validated`, edit the file yourself.
-- **Teaching preferences.** An area's expert (someone with expertise in it, not necessarily a
+- **Teaching preferences.** An area expert (someone with expertise in it, not necessarily a
   lead) sets how the area is taught: the team's terms, what to stress, what to keep brief, and
   the conventions. `/learning:project-graph` asks for them while it drafts an area, and
   `/learning:project-graph preferences <area id>` (or `preferences project`) sets or reviews them
@@ -75,7 +75,7 @@ sessions (`work_concepts`, `moments_record`, `offer_decline`), and learning sess
 the tools that only read or write your data home without asking; `project_graph_write` and
 `project_enable` always ask. Personal data stays in `~/.roko-learning/` on your machine, and only
 for projects you enable. The seed graph in `plugins/learning/graphs/` has a generic layer and the `node` and
-`dotnet` stack layers. It is a draft until backend leads validate it. Test projects are in
+`dotnet` stack layers. It is a draft until experts validate it. Test projects are in
 `fixtures/`: `orders-service` (Node) and `payments-api` (C#).
 
 ## Install (pilot developers)
