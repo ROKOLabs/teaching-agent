@@ -20,7 +20,7 @@ export function registerSessionDigest(server: McpServer, ctx: ToolContext): void
     {
       description:
         "A bounded digest of one queued work session, for its consolidation into a handoff: the session's new " +
-        "moments and edited files (first page only), then pages of the transcript (the developer's messages, the " +
+        "moments and edited files (first page only), then pages of the transcript (the learner's messages, the " +
         "agent's text cut short, question-panel answers, learning calls, delegated work). Call again with " +
         'nextCursor until it is null. transcript: gone means the moments are all there is. from: start reads the whole ' +
         'session and all its moments, for a change walkthrough; the default starts after the last consolidation.',

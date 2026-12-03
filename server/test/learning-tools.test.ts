@@ -149,7 +149,7 @@ describe.each<Era>(['legacy', 'modern'])('learning session tools (%s era)', (era
     expect(a.transcript).toBe('present');
     expect(a.moments.map((m: { id: string }) => m.id)).toEqual([`${ids.a}-290`, `${ids.a}-280`]);
     expect(a.editedFiles).toEqual(['src/Payments/PaymentService.cs']);
-    expect(a.page).toContain('developer: Add refunds to PaymentService.');
+    expect(a.page).toContain('learner: Add refunds to PaymentService.');
     expect(a.nextCursor).toBeNull();
 
     const d = await okCall('session_digest', { sessionId: ids.d });

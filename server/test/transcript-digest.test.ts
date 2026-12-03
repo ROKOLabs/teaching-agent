@@ -44,17 +44,17 @@ const TRANSCRIPT = [
 const options = { repoRoot: ROOT, ignoreCase: true, userChars: 2000, assistantChars: 40 };
 
 describe('digestTranscript', () => {
-  it('keeps the main chain: the developer, the agent cut short, panels, learning calls and delegations', () => {
+  it('keeps the main chain: the learner, the agent cut short, panels, learning calls and delegations', () => {
     const d = digestTranscript(TRANSCRIPT, options);
     expect(d.items.map((i) => [i.kind, i.text])).toEqual([
-      ['developer', 'Add a refund endpoint to the payments API.'],
+      ['learner', 'Add a refund endpoint to the payments API.'],
       ['agent', `I will read the service first. ${'x'.repeat(9)}…`],
       ['delegated', 'Trace the payment insert'],
       ['learning', 'evidence_record {"conceptId":"data.transactions.basics","outcome":"correct"}'],
       ['panel', 'The user answered: "Partial refunds?"="yes, up to the total"'],
       ['compacted', '[the conversation was compacted here]'],
       ['command', '/review'],
-      ['developer', 'Why one transaction and not two? [image]'],
+      ['learner', 'Why one transaction and not two? [image]'],
     ]);
     expect(d.editedFiles).toEqual(['src/refund.ts', 'src/payments/service.ts']);
     expect(d.skippedLines).toBe(1);
@@ -62,7 +62,7 @@ describe('digestTranscript', () => {
 
   it('starts after the watermark of a resumed session', () => {
     const d = digestTranscript(TRANSCRIPT, { ...options, since: t(4) });
-    expect(d.items.map((i) => i.kind)).toEqual(['compacted', 'command', 'developer']);
+    expect(d.items.map((i) => i.kind)).toEqual(['compacted', 'command', 'learner']);
     expect(d.editedFiles).toEqual([]);
   });
 

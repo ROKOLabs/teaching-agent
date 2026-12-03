@@ -1,10 +1,10 @@
 // A bounded digest of one work session's transcript (docs/design.md §5, "Learning session
 // tools"). Claude Code transcripts are JSON lines in an undocumented format, up to tens of MB, so
 // this reads only `type`, `message.content`, `isSidechain`, `isMeta`, `isCompactSummary` and
-// `timestamp`, and keeps what a lesson needs: the developer's messages, the agent's text cut
+// `timestamp`, and keeps what a lesson needs: the learner's messages, the agent's text cut
 // short, question-panel answers, learning tool calls, delegated work and the edited files.
 
-export type DigestKind = 'developer' | 'agent' | 'panel' | 'learning' | 'delegated' | 'command' | 'compacted';
+export type DigestKind = 'learner' | 'agent' | 'panel' | 'learning' | 'delegated' | 'command' | 'compacted';
 
 export interface DigestItem {
   at: string;
@@ -115,7 +115,7 @@ export function digestTranscript(transcript: string, options: DigestOptions): Di
       if (text === '' || NOISE.test(text)) continue;
       const command = /<command-name>([^<]+)<\/command-name>/.exec(text);
       if (command?.[1]) items.push({ at, kind: 'command', text: command[1].trim() });
-      else if (!text.startsWith('<command-')) items.push({ at, kind: 'developer', text: cut(text, options.userChars) });
+      else if (!text.startsWith('<command-')) items.push({ at, kind: 'learner', text: cut(text, options.userChars) });
       continue;
     }
 

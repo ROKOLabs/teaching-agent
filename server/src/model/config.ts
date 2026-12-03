@@ -45,7 +45,7 @@ export const MODEL = {
   learn: {
     /** A work session without an end is ready once its transcript is unchanged this long. */
     sessionQuietMinutes: 30,
-    /** One page of session_digest, and the cuts of the developer's and the agent's messages. */
+    /** One page of session_digest, and the cuts of the learner's and the agent's messages. */
     digestPageChars: 30000,
     digestUserChars: 2000,
     digestAssistantChars: 400,
