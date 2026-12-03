@@ -168,7 +168,7 @@ describe('checkShared', () => {
       /stacks: \[any\]/,
     ],
     [
-      'a stack concept outside its stack area',
+      'a stack concept outside its stack subject',
       [shared('stack', 'stacks/node/a.yaml', `concepts:\n${concept('data.tx.a').replace('[any]', '[node]')}`, 'node')],
       /uses node as its subject/,
     ],

@@ -1,4 +1,4 @@
-// Helpers for the tools that read or write a developer's personal data.
+// Helpers for the tools that read or write a learner's personal data.
 import * as z from 'zod/v4';
 import type { ToolContext } from '../context';
 import { isEnabled, localDay, projectDirOf } from '../home/data-home';

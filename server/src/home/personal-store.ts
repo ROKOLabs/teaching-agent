@@ -1,6 +1,6 @@
 // Reads and writes a project's personal files in the data home: evidence.jsonl (append-only,
 // the source of truth), personal-graph.json (discovered concepts) and onboarding.json (the
-// developer's focus areas).
+// learner's focus areas).
 import fs from 'node:fs';
 import path from 'node:path';
 import * as z from 'zod/v4';
@@ -83,7 +83,7 @@ export function writePersonalGraph(projectDir: string, graph: PersonalGraph): vo
   writeJson(path.join(projectDir, PERSONAL_GRAPH_FILE), graph);
 }
 
-/** The developer's onboarding choices. The plan itself is never stored. */
+/** The learner's onboarding choices. The plan itself is never stored. */
 export const OnboardingState = z.object({
   version: z.literal(1),
   focusAreas: z.array(z.string()).min(1),
@@ -92,7 +92,7 @@ export const OnboardingState = z.object({
 
 export type OnboardingState = z.infer<typeof OnboardingState>;
 
-/** The saved state, or null when the developer hasn't chosen focus areas yet. */
+/** The saved state, or null when the learner hasn't chosen focus areas yet. */
 export function readOnboarding(
   projectDir: string,
 ): { ok: true; state: OnboardingState | null } | { ok: false; message: string } {

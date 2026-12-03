@@ -8,14 +8,14 @@ disallowed-tools: Write Edit NotebookEdit
 
 # Ask
 
-The learning plugin teaches a frontend developer backend through their own work, on their own
+The learning plugin teaches a learner on the backend track through their own work, on their own
 machine. This command is its front door: it shows what the plugin does, or points to the one
-command that fits what the developer wants.
+command that fits what the learner wants.
 
 Session id: `${CLAUDE_SESSION_ID}`. Pass your working directory as `projectRoot` on every
 learning tool call.
 
-What the developer wants: $ARGUMENTS
+What the learner wants: $ARGUMENTS
 
 ## Steps
 
@@ -39,12 +39,12 @@ What the developer wants: $ARGUMENTS
 3. **Words given: a recommendation.** Match them to "What you want" below. Name one command
    (two when one must come first), say why in 1–2 sentences, what will happen and how long it
    takes. When the wish is a planned feature, say so plainly and give the closest thing that
-   works today. Done when the developer knows what to run.
+   works today. Done when the learner knows what to run.
 
 ## How it works
 
 ```
-once per project     /learning:project-graph   map the repo's backend (.learning/), backend devs validate it
+once per project     /learning:project-graph   map the repo's backend (.learning/), area experts validate it
 once, in parts       /learning:onboard         short parts that check what you already know (~10 min)
 while you work       capture (automatic)       notes learning moments, explains agreed decisions,
                                                may offer a 2-minute check
@@ -67,7 +67,7 @@ after a change       /learning:walkthrough     a branch or PR explained top-down
 
 ## What you want
 
-| The developer wants… | Recommend |
+| The learner wants… | Recommend |
 | --- | --- |
 | To start in a new project | `/learning:project-graph` when the repo has no `.learning`, then `/learning:onboard` |
 | To know where they stand, or "I'm new here" | `/learning:onboard` |
@@ -87,4 +87,4 @@ after a change       /learning:walkthrough     a branch or PR explained top-down
 
 - Their data stays on their machine. Nothing here is a test of performance, and no score is
   shared unless they share it.
-- Keep it short and plain: the developer wants to get going, not read a manual.
+- Keep it short and plain: the learner wants to get going, not read a manual.

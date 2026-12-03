@@ -1,5 +1,5 @@
 // The learning path (docs/design.md §3.5) as pure functions over the merged graph, the default
-// path, the project's and the developer's overrides, and the evidence. Nothing is stored: the
+// path, the project's and the learner's overrides, and the evidence. Nothing is stored: the
 // path is computed on every call.
 import type { MergedConcept } from '../graph/model';
 import { type PathFile, type PathOverrides, STAGES, type StageId } from '../graph/schema';
@@ -12,7 +12,7 @@ import { assessAll, NOT_ASSESSED } from './profile';
 /** The project area whose concepts are always orientation. */
 export const OVERVIEW_AREA = 'overview';
 
-/** The developer's own layer of the path: path.json in the data home. */
+/** The learner's own layer of the path: path.json in the data home. */
 export interface PersonalPath {
   pins: string[];
   skips: string[];
@@ -65,7 +65,7 @@ export interface LearningPath {
 const stageIndex = (s: StageId) => STAGES.indexOf(s);
 const later = (a: StageId, b: StageId): StageId => (stageIndex(a) >= stageIndex(b) ? a : b);
 
-/** The concept's own override, then its area's: the developer's layer first, then the project's. */
+/** The concept's own override, then its area's: the learner's layer first, then the project's. */
 function overrideOf(c: MergedConcept, layers: readonly PathOverrides[]): StageId | undefined {
   const areaKey = c.area !== null ? `area:${c.area}` : null;
   for (const layer of layers) {

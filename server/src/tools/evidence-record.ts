@@ -14,18 +14,18 @@ export function registerEvidenceRecord(server: McpServer, ctx: ToolContext): voi
     'evidence_record',
     {
       description:
-        'Record one piece of evidence about what the developer knows of a concept, and get back the recomputed ' +
+        'Record one piece of evidence about what the learner knows of a concept, and get back the recomputed ' +
         'confidence (0-100), band, level and the level of the next check. source: answer (a graded answer, ' +
         'level required: 1 multiple choice, 2 explain, 3 predict, 4 decide), applied (used it correctly in real ' +
         'work), preceptor (a preceptor confirmed it), self_rating ("I know it well" = correct, "heard of it" = ' +
         'partial, "never heard of it" = dont_know). Pass the generated question and the can statement it ' +
-        "targeted. Do not pass the developer's answer text; summarize it in note. Works only in an enabled project.",
+        "targeted. Do not pass the learner's answer text; summarize it in note. Works only in an enabled project.",
       inputSchema: EvidenceFields.extend({
         projectRoot: projectRootInput,
         conceptId: EvidenceFields.shape.conceptId.describe(
           'A concept id from graph_list_concepts, or discovered.<name>.',
         ),
-        question: EvidenceFields.shape.question.describe('The question the developer answered.'),
+        question: EvidenceFields.shape.question.describe('The question the learner answered.'),
         canStatement: EvidenceFields.shape.canStatement.describe('The can statement of the concept it checked.'),
         note: EvidenceFields.shape.note.describe('A short summary of the answer and what was missing.'),
       }),

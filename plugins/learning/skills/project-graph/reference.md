@@ -12,7 +12,7 @@
 # .learning/project-graph.yaml
 project: payments-api                 # the repo name
 stacks: [dotnet]                      # the stacks agreed in step 2
-validated: { by: null, date: null }   # always null in a draft; a backend developer fills it in
+validated: { by: null, date: null }   # always null in a draft; an area expert fills it in
 priorities:                           # generic and stack concept ids from graph_list_concepts
   data.transactions.basics: required
   dotnet.async.cancellation: required
@@ -52,10 +52,10 @@ concepts:
 
 ## Update mode
 
-- Keep existing ids, so the developers' evidence stays attached to them. A concept that moves to
+- Keep existing ids, so the learners' evidence stays attached to them. A concept that moves to
   another area gets the new area's id prefix; mention the move in the review.
 - Pass only changed files to validate and write. Every changed file has
-  `validated: { by: null, date: null }`, so a backend developer reviews it again; unchanged files
+  `validated: { by: null, date: null }`, so an area expert reviews it again; unchanged files
   keep their validation.
 - An area that no longer exists: drop it from the root's `areas` list and pass its id in
   `remove`. Its preferences file goes with it.
@@ -77,7 +77,7 @@ terms:                                # the team's words, and what they mean her
 stress:                               # what a newcomer must get right
   - text: Insert the payment and its key in one transaction.
     status: approved
-skip: []                              # what to keep brief unless the developer asks
+skip: []                              # what to keep brief unless the learner asks
 conventions: []                       # how the team writes code here
 # project.yaml only, optional: limits: { items: 25, chars: 300 }
 ```

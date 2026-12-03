@@ -18,7 +18,7 @@ export function registerPathMap(server: McpServer, ctx: ToolContext): void {
     'path_map',
     {
       description:
-        "Write the developer's learning map: a local HTML page with the stages of the learning path, every concept " +
+        "Write the learner's learning map: a local HTML page with the stages of the learning path, every concept " +
         'with its band and status (passed, open, locked, skipped), and buttons that copy "teach me …" or "skip …" ' +
         'for the chat. Returns the file and its file:// link. It writes only to the data home.',
       inputSchema: z.object({ projectRoot: projectRootInput }),

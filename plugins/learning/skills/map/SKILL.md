@@ -1,5 +1,5 @@
 ---
-description: Write and open the developer's learning map, a local page with every stage of their learning path and every concept, to pick what to learn next.
+description: Write and open the learner's learning map, a local page with every stage of their learning path and every concept, to pick what to learn next.
 disable-model-invocation: true
 allowed-tools: mcp__plugin_learning_learning__path_map
 disallowed-tools: Write Edit NotebookEdit
@@ -7,7 +7,7 @@ disallowed-tools: Write Edit NotebookEdit
 
 # Map
 
-The learning map shows the developer's whole learning path on one local page: the 4 stages,
+The learning map shows the learner's whole learning path on one local page: the 4 stages,
 every concept with its band and status, and what each locked concept waits for. It stays on
 their machine.
 
@@ -15,7 +15,7 @@ Pass your working directory as `projectRoot`.
 
 ## Steps
 
-1. **Write it.** Call `path_map`. When learning is not enabled, tell the developer to run
+1. **Write it.** Call `path_map`. When learning is not enabled, tell the learner to run
    `/learning:onboard` first, and stop.
 2. **Hand it over**, in a few lines:
    - the link (`url`), to open in a browser;

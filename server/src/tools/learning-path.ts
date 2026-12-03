@@ -1,5 +1,5 @@
 // The learning path for a tool call (docs/design.md §3.5): the merged graph, the default path, the
-// project's path section, the developer's path.json, focus areas and evidence, put together.
+// project's path section, the learner's path.json, focus areas and evidence, put together.
 
 import type { ToolContext } from '../context';
 import type { StageId } from '../graph/schema';

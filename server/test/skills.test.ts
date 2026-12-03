@@ -101,7 +101,7 @@ describe('capture skill', () => {
 
   it('asks a check at a pause, never next to a decision, and never reminds', () => {
     const skill = fs.readFileSync(path.join(skillsDir, 'capture', 'SKILL.md'), 'utf8');
-    expect(skill).toMatch(/never in a turn that asks the developer for a decision/);
+    expect(skill).toMatch(/never in a turn that asks the learner for a decision/);
     expect(skill).toMatch(/never\s+remind/);
     expect(skill).not.toMatch(/most basic/);
   });
@@ -174,7 +174,7 @@ describe('ask skill', () => {
   });
 
   it('gives a short tour without words, and a recommendation with them', () => {
-    expect(text).toContain('What the developer wants: $ARGUMENTS');
+    expect(text).toContain('What the learner wants: $ARGUMENTS');
     expect(text).toContain('**No words given: the short tour.**');
     expect(text).toContain('**Words given: a recommendation.**');
   });
@@ -194,7 +194,7 @@ describe('learn skill on the path', () => {
     .map((f) => fs.readFileSync(path.join(skillsDir, 'learn', f), 'utf8'))
     .join('\n');
 
-  it("teaches the map first, never a waiting lesson, and takes the developer's picks", () => {
+  it("teaches the map first, never a waiting lesson, and takes the learner's picks", () => {
     expect(text).toContain('**Map first.**');
     expect(text.replace(/\s+/g, ' ')).toContain('never a lesson from work that `handoffs_pending` marks `open: false`');
     expect(text).toContain('## Path lesson');

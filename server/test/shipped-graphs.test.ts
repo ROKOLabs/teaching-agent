@@ -33,7 +33,7 @@ describe('shipped graphs', () => {
       ).toEqual([]);
   });
 
-  it('are marked draft until a lead validates them', () => {
+  it('are marked draft until an expert validates them', () => {
     for (const layer of layers) {
       if (layer.data.status === 'validated') expect(layer.data.validated.by, layer.file).not.toBeNull();
       else expect(layer.data.validated, layer.file).toEqual({ by: null, date: null });

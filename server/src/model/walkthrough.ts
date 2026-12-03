@@ -15,7 +15,7 @@ export type SessionMatch = 'branch' | 'workItem';
 
 /**
  * How a session belongs to the change, or null. A work item is stronger evidence than the branch:
- * a checkout stays on a branch while the developer does other work in it. So when the branch has
+ * a checkout stays on a branch while the learner does other work in it. So when the branch has
  * a ticket key and the session has work items, only a work item with that key matches. The
  * transcript's branches decide only for a session without work items, or a branch without a
  * ticket key; they are read only then.

@@ -12,7 +12,7 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
     'feedback_record',
     {
       description:
-        "Record the developer's feedback on a lesson: how useful it was, and whether anything in it is wrong " +
+        "Record the learner's feedback on a lesson: how useful it was, and whether anything in it is wrong " +
         '(with what, in their words). For a lesson from work pass handoffId and lessonId; for a path lesson pass ' +
         'conceptId; for a change walkthrough pass walkthrough.',
       inputSchema: z.object({
@@ -27,8 +27,8 @@ export function registerFeedbackRecord(server: McpServer, ctx: ToolContext): voi
           .optional()
           .describe('What a change walkthrough covered, for example a branch name or PR #412.'),
         rating: z.enum(RATINGS),
-        wrong: z.boolean().default(false).describe('True when the developer says something in the lesson is wrong.'),
-        note: z.string().max(1000).optional().describe("What is wrong, or other remarks, in the developer's words."),
+        wrong: z.boolean().default(false).describe('True when the learner says something in the lesson is wrong.'),
+        note: z.string().max(1000).optional().describe("What is wrong, or other remarks, in the learner's words."),
         sessionId: z.string().regex(SESSION_ID).optional().describe('The id of this learning session.'),
       }),
       outputSchema: z.object({ at: z.string() }),

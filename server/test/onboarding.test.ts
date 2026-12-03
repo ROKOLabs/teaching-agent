@@ -131,7 +131,7 @@ describe('onboardingPlan', () => {
     expect(ids(plan.extra)).toEqual([['api.http.status']]);
   });
 
-  it('cuts parts of up to 5 at area changes, and splits a short last part evenly with the previous one', () => {
+  it('cuts parts of up to 5 at subject changes, and splits a short last part evenly with the previous one', () => {
     const a = ['1', '2', '3', '4'].map((n) => concept(`data.a.c${n}`, 'required'));
     const b = ['1', '2', '3', '4', '5', '6'].map((n) => concept(`api.b.c${n}`, 'required'));
     const plan = onboardingPlan({ concepts: [...a, ...b], records: [], focusAreas: [] });

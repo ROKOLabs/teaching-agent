@@ -26,9 +26,9 @@ export function registerHandoffsSave(server: McpServer, ctx: ToolContext): void 
             LessonFields.extend({
               title: LessonFields.shape.title.describe('A short name for the lesson.'),
               whatHappened: LessonFields.shape.whatHappened.describe(
-                "What happened in the developer's work, concretely, with the file or decision.",
+                "What happened in the learner's work, concretely, with the file or decision.",
               ),
-              keyPoint: LessonFields.shape.keyPoint.describe('What the developer should take away.'),
+              keyPoint: LessonFields.shape.keyPoint.describe('What the learner should take away.'),
               learnerReasoning: LessonFields.shape.learnerReasoning.describe(
                 "The learner's own reasoning, in their words, when they gave one.",
               ),

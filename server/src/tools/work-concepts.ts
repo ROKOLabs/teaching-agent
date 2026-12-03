@@ -34,7 +34,7 @@ export function registerWorkConcepts(server: McpServer, ctx: ToolContext): void 
     {
       description:
         'The concepts a task touches: the project concepts whose code pointers match the given files or folders, ' +
-        "plus the concepts they build on, with the developer's band and offerDue (offer a quick check once; false " +
+        "plus the concepts they build on, with the learner's band and offerDue (offer a quick check once; false " +
         'while the learning path keeps the concept locked). ' +
         'Call it at the start of a task with the files you expect to touch. enabled: false means learning is off ' +
         'for this project: continue the task without capture.',

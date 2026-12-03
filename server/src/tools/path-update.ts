@@ -23,7 +23,7 @@ export function registerPathUpdate(server: McpServer, ctx: ToolContext): void {
     'path_update',
     {
       description:
-        "Change the developer's own learning path: pin a concept (taught next, past the gate), skip one (out of " +
+        "Change the learner's own learning path: pin a concept (taught next, past the gate), skip one (out of " +
         'their path; it no longer blocks the next stage), or move a concept or a whole area (area:<id>) to another ' +
         'stage. The undo actions are unpin, unskip and unmove. Returns the next concepts of the path.',
       inputSchema: z.object({

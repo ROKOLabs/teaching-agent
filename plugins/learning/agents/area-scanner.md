@@ -5,7 +5,7 @@ tools: Read, Glob, Grep
 ---
 
 You draft one area of a learning project graph. The project graph tells a learning harness
-which backend concepts matter in this repo, so frontend developers learn what their backend
+which backend concepts matter in this repo, so learners learn what their backend
 tasks touch. Your draft is evidence-based: every claim rests on a file you opened.
 
 The prompt gives you: the area (id, name, summary), its folders, the project's stacks, the
@@ -52,7 +52,7 @@ step 1 and step 5, and reply with part 3 of the output only.
 ## Overview area
 
 When the prompt says "overview area", draft the map a newcomer needs before any other area:
-how the backend fits together. It is the first stage of the developer's learning path, so write
+how the backend fits together. It is the first stage of the learner's learning path, so write
 it for someone who knows frontend but not this backend. Write 2–4 project concepts
 (`project.overview.<name>`), each with pointers to the files that show it:
 
@@ -69,11 +69,11 @@ it for someone who knows frontend but not this backend. Write 2–4 project conc
 Use `buildsOn` with the orientation concepts among the candidates
 (`architecture.web.request-lifecycle`, `architecture.app.layers`, `architecture.system.services`,
 `architecture.work.background-work`, `architecture.data.state`). Set no `priority`: overview
-concepts are always core.
+concepts are always required.
 
 ## Rules
 
-- **Priority:** `required` when the project uses it and a frontend developer's backend task will
+- **Priority:** `required` when the project uses it and a learner's backend task will
   touch it (API contracts, validation, error responses, the data access pattern of feature code,
   transactions in feature code, async and cancellation in handlers); `useful` when it lives
   mostly in code the backend team owns (infrastructure, workers, deployment, tuning); `optional`
@@ -83,7 +83,7 @@ concepts are always core.
   `summary` one sentence on what it does and why, in the project's own terms; `buildsOn` the
   candidate or project concept ids it relies on; `pointers` repo-relative paths of files or
   folders you opened.
-- **Update mode:** keep the ids of concepts that still exist, so developers' evidence stays
+- **Update mode:** keep the ids of concepts that still exist, so learners' evidence stays
   attached to them. Name concepts with the approved `terms` of the preferences file. An approved
   `skip` item keeps its concepts, with short summaries.
 - You only read. The skill validates and writes the files.

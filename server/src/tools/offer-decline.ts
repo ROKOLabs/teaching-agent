@@ -13,7 +13,7 @@ export function registerOfferDecline(server: McpServer, ctx: ToolContext): void 
     'offer_decline',
     {
       description:
-        'Record that the developer answered "later, in a learning session" to an offer or a check question. It ' +
+        'Record that the learner answered "later, in a learning session" to an offer or a check question. It ' +
         'writes no evidence. The offer for this concept comes back in work after a few days, and the next ' +
         'learning session checks it first. Works only in an enabled project.',
       inputSchema: z.object({

@@ -231,7 +231,7 @@ export function checkProject(layers: SharedLayer[], project: ProjectLayer): Issu
     }
   }
 
-  const notValidated = 'Not validated yet. A backend developer on the project validates it through a PR.';
+  const notValidated = 'Not validated yet. An area expert on the project validates it through a PR.';
   if (data.validated.by === null) add('warning', file, 'validated', notValidated);
   for (const area of project.areas) {
     if (area.data.validated.by === null) add('warning', area.file, 'validated', notValidated);

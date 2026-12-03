@@ -15,7 +15,7 @@ export type Evidence = Pick<
 export interface Assessment {
   confidence: number;
   band: Band;
-  /** 0–4: the level the developer has shown, walking the evidence in time order. */
+  /** 0–4: the level the learner has shown, walking the evidence in time order. */
   level: number;
   /** The level of the next check (1–4). */
   nextCheckLevel: number;

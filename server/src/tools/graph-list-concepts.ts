@@ -27,9 +27,9 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
     {
       description:
         'List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, the ' +
-        'project graph of the repo at projectRoot, and, in an enabled project, the concepts the developer ' +
-        "discovered (layer personal) with the developer's band and confidence for each concept. Filter by subject " +
-        "and topic (generic and stack concepts), area (project concepts), layer, the project's priority, or band. Concepts with draft: true are not validated by a lead yet. " +
+        'project graph of the repo at projectRoot, and, in an enabled project, the concepts the learner ' +
+        "discovered (layer personal) with the learner's band and confidence for each concept. Filter by subject " +
+        "and topic (generic and stack concepts), area (project concepts), layer, the project's priority, or band. Concepts with draft: true are not validated by an area expert yet. " +
         'Works before the project is enabled.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
@@ -49,7 +49,7 @@ export function registerGraphListConcepts(server: McpServer, ctx: ToolContext): 
           .optional()
           .describe('Only concepts of this layer; personal means the discovered concepts.'),
         priority: Priority.optional().describe('Only concepts with this priority in the project graph.'),
-        band: BandOutput.optional().describe("Only concepts in this band of the developer's personal graph."),
+        band: BandOutput.optional().describe("Only concepts in this band of the learner's personal graph."),
         stacks: stacksInput,
       }),
       outputSchema: z.object({

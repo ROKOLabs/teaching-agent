@@ -26,7 +26,7 @@ export function registerProjectGraphWrite(server: McpServer, ctx: ToolContext): 
         'areas/<area-id>.yaml, and the teaching preferences preferences/<area-id>.yaml or preferences/project.yaml ' +
         '(they have an expert instead of validated). The files are laid over the ones already there, and nothing is written unless ' +
         'the whole graph passes project_graph_validate. Every written file must have validated: { by: null, ' +
-        'date: null }, because a backend developer fills it in when reviewing the PR; pass only changed files, ' +
+        'date: null }, because an area expert fills it in when reviewing the PR; pass only changed files, ' +
         'so the others keep their validation (a file identical to the one on disk is skipped). Existing files ' +
         'are replaced only with replace: true. remove deletes area files the root no longer lists. Use it ' +
         'after the developer accepted the draft; it writes nothing else.',
@@ -60,7 +60,7 @@ export function registerProjectGraphWrite(server: McpServer, ctx: ToolContext): 
         .map((f) => f.path);
       if (claiming.length > 0) {
         return fail(
-          `Not written: set validated to { by: null, date: null } in ${claiming.join(', ')}. A backend developer ` +
+          `Not written: set validated to { by: null, date: null } in ${claiming.join(', ')}. An area expert ` +
             'fills it in when reviewing the PR, and a changed file needs a new review.',
         );
       }

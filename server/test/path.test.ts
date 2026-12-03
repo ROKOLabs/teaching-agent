@@ -105,7 +105,7 @@ describe('stagesOf', () => {
     });
   });
 
-  it('applies the project path by concept and by area, and the developer moves over it', () => {
+  it("applies the project path by concept and by area, and the learner's moves over it", () => {
     const project = { 'area:orders': 'core', 'data.tx.iso': 'core' } as const;
     const s = stages(project, { ...EMPTY_PERSONAL_PATH, moves: { 'project.orders.states': 'foundations' } });
     expect([s.get('project.orders.outbox'), s.get('project.orders.states'), s.get('data.tx.iso')]).toEqual([

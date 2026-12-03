@@ -1,5 +1,5 @@
 // What a change walkthrough needs beyond the diff (docs/design.md §5, §6): where each changed file
-// sits in the project graph, the request flow to order the stops by, and the developer's own work
+// sits in the project graph, the request flow to order the stops by, and the learner's own work
 // sessions of the change with their reasoning. Runs no git and makes no network calls: the skill
 // passes the changed files and the branch.
 import fs from 'node:fs';
@@ -52,9 +52,9 @@ export function registerWalkthroughContext(server: McpServer, ctx: ToolContext):
     {
       description:
         'For a change walkthrough: give the changed files (from git diff --name-only) and the branch. Returns each ' +
-        "mapped file's project concepts with the developer's band and path status (unmapped lists the rest), the " +
+        "mapped file's project concepts with the learner's band and path status (unmapped lists the rest), the " +
         'request flow to order the stops by (the overview area; overview: false when the project has none, then ' +
-        "use areas in order), and the developer's work sessions of the change: by the ticket key of the branch in " +
+        "use areas in order), and the learner's work sessions of the change: by the ticket key of the branch in " +
         "their work items, or, for a session without work items or a branch without a key, by the transcript's " +
         'git branch (the branch or <branch>-*); each with its ' +
         'stable moments, handoff lessons and edited files. Read more of a session with session_digest, from: start.',

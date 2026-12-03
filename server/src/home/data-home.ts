@@ -39,7 +39,7 @@ export function enableProject(dataHome: string, project: ProjectInfo, now: Date)
   return { folder, created: true };
 }
 
-/** The developer's local date (YYYY-MM-DD), used by the spacing rule. */
+/** The learner's local date (YYYY-MM-DD), used by the spacing rule. */
 export function localDay(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

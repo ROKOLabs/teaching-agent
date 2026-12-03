@@ -9,9 +9,9 @@ disallowed-tools: Write Edit NotebookEdit
 # Project graph
 
 The project graph tells the learning harness which backend concepts matter in this repo, so
-frontend developers learn what their tasks touch. It covers the **whole** backend: one area file
+learners learn what their tasks touch. It covers the **whole** backend: one area file
 per part of the repo, drafted from evidence in the code, corrected by the developer, and
-validated later by backend developers in a PR, area by area. Next to it, each area's **expert**
+validated later by area experts in a PR, area by area. Next to it, each area's **expert**
 (someone with expertise in the area, not necessarily a lead) sets how the area is taught: the
 team's terms, what to stress, what to keep brief, and the conventions. The expert never edits
 the files by hand; this skill writes them.
@@ -113,11 +113,11 @@ Notes from the developer: $ARGUMENTS
 11. **Enable.** Call `project_enable`, so the developer's learning tools work in this repo.
 
 12. **Hand off.** Tell the developer:
-    - the files written, and that each graph file stays a draft until a backend developer
+    - the files written, and that each graph file stays a draft until an area expert
       validates it;
     - for each area with only `proposed` preferences: its expert approves them with
       `/learning:project-graph preferences <area id>`;
-    - next steps: commit `.learning/` on a branch, open a PR, and ask backend developers to
+    - next steps: commit `.learning/` on a branch, open a PR, and ask area experts to
       review the root and the areas they own, and fill in `validated` with their name and the
       date in each file they approve.
 

@@ -1,5 +1,5 @@
 // The onboarding plan (docs/design.md §6) as pure functions over the merged graph, the evidence
-// log and the developer's focus areas. Nothing here is stored: the plan is computed on every call.
+// log and the learner's focus areas. Nothing here is stored: the plan is computed on every call.
 import type { MergedConcept } from '../graph/model';
 import { type Priority, STAGES, type StageId } from '../graph/schema';
 import { isWeakSign } from './confidence';
@@ -32,7 +32,7 @@ export interface PlanConcept {
   stage: StageId | null;
 }
 
-/** The learning path as onboarding sees it: the stage of each concept, what is always core, what is skipped. */
+/** The learning path as onboarding sees it: the stage of each concept, what is always required, what is skipped. */
 export interface OnboardingPath {
   stageOf: (id: string) => StageId | undefined;
   alwaysRequired: ReadonlySet<string>;
@@ -62,7 +62,7 @@ export interface OnboardingPlan {
 const rankOf = (c: MergedConcept): number | null =>
   c.priority === null ? null : PRIORITY_RANK[c.priority] + (c.domain ? DOMAIN_STEP : 0);
 
-/** Parts group by area for generic and stack concepts (their topics hold 1-3 concepts), and by
+/** Parts group by subject for generic and stack concepts (their topics hold 1-3 concepts), and by
  * project area for project concepts. */
 const groupOf = (c: MergedConcept): string => (c.area !== null ? `project.${c.area}` : (c.subject ?? ''));
 

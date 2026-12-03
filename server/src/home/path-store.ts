@@ -1,4 +1,4 @@
-// The developer's own layer of the learning path (docs/design.md §3.5, §4): path.json in the
+// The learner's own layer of the learning path (docs/design.md §3.5, §4): path.json in the
 // project's data folder, with pins, skips and moves. Written whole through a temp file.
 import fs from 'node:fs';
 import path from 'node:path';

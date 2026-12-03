@@ -26,9 +26,9 @@ export function registerProfileProgress(server: McpServer, ctx: ToolContext): vo
     'profile_progress',
     {
       description:
-        "The developer's progress in this project: bands (not-assessed, gap, introduced, familiar, proficient) " +
+        "The learner's progress in this project: bands (not-assessed, gap, introduced, familiar, proficient) " +
         'per topic for the concepts of the chosen priority (default required), counts per band, and the ' +
-        'concepts the developer discovered during tasks. Works only in an enabled project.',
+        'concepts the learner discovered during tasks. Works only in an enabled project.',
       inputSchema: z.object({
         projectRoot: projectRootInput,
         priority: z

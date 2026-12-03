@@ -12,7 +12,7 @@ export function registerMomentsRecord(server: McpServer, ctx: ToolContext): void
     {
       description:
         'Record a learning moment from the work session, for a later learning session. type: decision (the ' +
-        'developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown ' +
+        'learner agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown ' +
         '(the learner did not know something), agent_fix (the agent fixed its own mistake). stable: true only ' +
         'for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the ' +
         'session id from the capture skill or the session reminder. Works only in an enabled project.',

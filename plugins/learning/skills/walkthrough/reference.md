@@ -38,7 +38,7 @@ from the graph and the code.
    - Tests and config go with the hop they test or configure, or in one last stop.
 2. **Size.** 3–7 stops. Put files of the same concept and hop in one stop. Line-level detail for
    about 15 files at most, the ones with the biggest changes; for the rest, one line each
-   ("also changed: …"), and the developer can ask for them.
+   ("also changed: …"), and the learner can ask for them.
 3. **Outside the graph.** An unmapped file next to mapped files, or at a hop of the flow, gets a
    stop like any other file. The other unmapped files (other parts of the product, docs, tooling,
    assets) get one line in total in the big picture.
@@ -69,10 +69,10 @@ Head it "📍 **Stop <n> of <m>: <hop> - <short title>**". Then:
 - **Files:** each as `path:line`, at the first changed line of the head version (from the `@@ +`
   hunk header), with what changed in one line.
 - **What changed:** 3–6 sentences, from the outside in: what the code does now, then how.
-- **Why:** each reason with its source (rule 4). Quote the developer's own reasoning when there
+- **Why:** each reason with its source (rule 4). Quote the learner's own reasoning when there
   is one.
 - **Concepts met:** each concept of the stop's files (from `walkthrough_context`) by the
-  developer's band:
+  learner's band:
 
   | Band or status | Say |
   | --- | --- |

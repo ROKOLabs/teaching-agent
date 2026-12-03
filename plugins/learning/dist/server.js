@@ -30394,7 +30394,7 @@ var ProjectPreferences = strictObject({
 });
 
 // server/src/model/preferences.ts
-var PREFERENCES_RULE = `The team's preferences for teaching this project. terms: use the team's words, and the first time each one appears in a message, add what it means here in a few words, for example "the relay (the worker that publishes outbox rows)". stress: make sure these points come through. skip: keep these brief by default; when the developer asks about one, say in one line that the team keeps it brief, then teach it. conventions: follow them when you explain or show how code is written here. more: items not shown.`;
+var PREFERENCES_RULE = `The team's preferences for teaching this project. terms: use the team's words, and the first time each one appears in a message, add what it means here in a few words, for example "the relay (the worker that publishes outbox rows)". stress: make sure these points come through. skip: keep these brief by default; when the learner asks about one, say in one line that the team keeps it brief, then teach it. conventions: follow them when you explain or show how code is written here. more: items not shown.`;
 function preferenceLimits(prefs) {
   const project = prefs.find((p) => p.id === PROJECT_PREFERENCES_ID)?.data;
   const own2 = project && "limits" in project ? project.limits : void 0;
@@ -30647,7 +30647,7 @@ function checkProject(layers, project) {
       add("error", prefs.file, "expert", "Approved items need the expert who approved them.");
     }
   }
-  const notValidated = "Not validated yet. A backend developer on the project validates it through a PR.";
+  const notValidated = "Not validated yet. An area expert on the project validates it through a PR.";
   if (data.validated.by === null) add("warning", file, "validated", notValidated);
   for (const area of project.areas) {
     if (area.data.validated.by === null) add("warning", area.file, "validated", notValidated);
@@ -31182,13 +31182,13 @@ function registerEvidenceRecord(server, ctx) {
   server.registerTool(
     "evidence_record",
     {
-      description: `Record one piece of evidence about what the developer knows of a concept, and get back the recomputed confidence (0-100), band, level and the level of the next check. source: answer (a graded answer, level required: 1 multiple choice, 2 explain, 3 predict, 4 decide), applied (used it correctly in real work), preceptor (a preceptor confirmed it), self_rating ("I know it well" = correct, "heard of it" = partial, "never heard of it" = dont_know). Pass the generated question and the can statement it targeted. Do not pass the developer's answer text; summarize it in note. Works only in an enabled project.`,
+      description: `Record one piece of evidence about what the learner knows of a concept, and get back the recomputed confidence (0-100), band, level and the level of the next check. source: answer (a graded answer, level required: 1 multiple choice, 2 explain, 3 predict, 4 decide), applied (used it correctly in real work), preceptor (a preceptor confirmed it), self_rating ("I know it well" = correct, "heard of it" = partial, "never heard of it" = dont_know). Pass the generated question and the can statement it targeted. Do not pass the learner's answer text; summarize it in note. Works only in an enabled project.`,
       inputSchema: EvidenceFields.extend({
         projectRoot: projectRootInput,
         conceptId: EvidenceFields.shape.conceptId.describe(
           "A concept id from graph_list_concepts, or discovered.<name>."
         ),
-        question: EvidenceFields.shape.question.describe("The question the developer answered."),
+        question: EvidenceFields.shape.question.describe("The question the learner answered."),
         canStatement: EvidenceFields.shape.canStatement.describe("The can statement of the concept it checked."),
         note: EvidenceFields.shape.note.describe("A short summary of the answer and what was missing.")
       }),
@@ -31391,7 +31391,7 @@ function registerFeedbackRecord(server, ctx) {
   server.registerTool(
     "feedback_record",
     {
-      description: "Record the developer's feedback on a lesson: how useful it was, and whether anything in it is wrong (with what, in their words). For a lesson from work pass handoffId and lessonId; for a path lesson pass conceptId; for a change walkthrough pass walkthrough.",
+      description: "Record the learner's feedback on a lesson: how useful it was, and whether anything in it is wrong (with what, in their words). For a lesson from work pass handoffId and lessonId; for a path lesson pass conceptId; for a change walkthrough pass walkthrough.",
       inputSchema: object({
         projectRoot: projectRootInput,
         handoffId: string2().regex(SESSION_ID).optional(),
@@ -31399,8 +31399,8 @@ function registerFeedbackRecord(server, ctx) {
         conceptId: string2().min(1).max(200).optional().describe("The concept of a path lesson."),
         walkthrough: string2().min(1).max(200).optional().describe("What a change walkthrough covered, for example a branch name or PR #412."),
         rating: _enum(RATINGS),
-        wrong: boolean2().default(false).describe("True when the developer says something in the lesson is wrong."),
-        note: string2().max(1e3).optional().describe("What is wrong, or other remarks, in the developer's words."),
+        wrong: boolean2().default(false).describe("True when the learner says something in the lesson is wrong."),
+        note: string2().max(1e3).optional().describe("What is wrong, or other remarks, in the learner's words."),
         sessionId: string2().regex(SESSION_ID).optional().describe("The id of this learning session.")
       }),
       outputSchema: object({ at: string2() })
@@ -31897,7 +31897,7 @@ function registerGraphGetConcept(server, ctx) {
   server.registerTool(
     "graph_get_concept",
     {
-      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. In an enabled project, personal gives what the developer knows of it: confidence, band, level, the level of the next check, offerDue (offer a quick check during work), and its place on the learning path (stage, pathStatus, waitsFor). Also takes discovered.<name> ids. Works before the project is enabled.',
+      description: 'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, stack notes, and code pointers for project concepts. In an enabled project, personal gives what the learner knows of it: confidence, band, level, the level of the next check, offerDue (offer a quick check during work), and its place on the learning path (stage, pathStatus, waitsFor). Also takes discovered.<name> ids. Works before the project is enabled.',
       inputSchema: object({
         id: string2().min(1).describe("Concept id, for example data.transactions.basics or project.outbox."),
         projectRoot: projectRootInput,
@@ -32023,7 +32023,7 @@ function registerGraphListConcepts(server, ctx) {
   server.registerTool(
     "graph_list_concepts",
     {
-      description: "List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, the project graph of the repo at projectRoot, and, in an enabled project, the concepts the developer discovered (layer personal) with the developer's band and confidence for each concept. Filter by subject and topic (generic and stack concepts), area (project concepts), layer, the project's priority, or band. Concepts with draft: true are not validated by a lead yet. Works before the project is enabled.",
+      description: "List the backend concepts of the merged knowledge graph: the generic layer, the stack layers, the project graph of the repo at projectRoot, and, in an enabled project, the concepts the learner discovered (layer personal) with the learner's band and confidence for each concept. Filter by subject and topic (generic and stack concepts), area (project concepts), layer, the project's priority, or band. Concepts with draft: true are not validated by an area expert yet. Works before the project is enabled.",
       inputSchema: object({
         projectRoot: projectRootInput,
         subject: string2().regex(NAME).optional().describe('Only generic and stack concepts of this subject, for example "data" or "dotnet".'),
@@ -32031,7 +32031,7 @@ function registerGraphListConcepts(server, ctx) {
         area: string2().regex(NAME).optional().describe('Only project concepts of this area of the repo, for example "orders".'),
         layer: _enum(["generic", "stack", "project", "personal"]).optional().describe("Only concepts of this layer; personal means the discovered concepts."),
         priority: Priority.optional().describe("Only concepts with this priority in the project graph."),
-        band: BandOutput.optional().describe("Only concepts in this band of the developer's personal graph."),
+        band: BandOutput.optional().describe("Only concepts in this band of the learner's personal graph."),
         stacks: stacksInput
       }),
       outputSchema: object({
@@ -32311,9 +32311,9 @@ function registerHandoffsSave(server, ctx) {
           LessonFields.extend({
             title: LessonFields.shape.title.describe("A short name for the lesson."),
             whatHappened: LessonFields.shape.whatHappened.describe(
-              "What happened in the developer's work, concretely, with the file or decision."
+              "What happened in the learner's work, concretely, with the file or decision."
             ),
-            keyPoint: LessonFields.shape.keyPoint.describe("What the developer should take away."),
+            keyPoint: LessonFields.shape.keyPoint.describe("What the learner should take away."),
             learnerReasoning: LessonFields.shape.learnerReasoning.describe(
               "The learner's own reasoning, in their words, when they gave one."
             )
@@ -32369,7 +32369,7 @@ function registerMomentsRecord(server, ctx) {
   server.registerTool(
     "moments_record",
     {
-      description: "Record a learning moment from the work session, for a later learning session. type: decision (the developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown (the learner did not know something), agent_fix (the agent fixed its own mistake). stable: true only for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the session id from the capture skill or the session reminder. Works only in an enabled project.",
+      description: "Record a learning moment from the work session, for a later learning session. type: decision (the learner agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown (the learner did not know something), agent_fix (the agent fixed its own mistake). stable: true only for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the session id from the capture skill or the session reminder. Works only in an enabled project.",
       inputSchema: MomentFields.extend({
         projectRoot: projectRootInput,
         sessionId: MomentFields.shape.sessionId.describe("The id of this agent session."),
@@ -32410,7 +32410,7 @@ function registerOfferDecline(server, ctx) {
   server.registerTool(
     "offer_decline",
     {
-      description: 'Record that the developer answered "later, in a learning session" to an offer or a check question. It writes no evidence. The offer for this concept comes back in work after a few days, and the next learning session checks it first. Works only in an enabled project.',
+      description: 'Record that the learner answered "later, in a learning session" to an offer or a check question. It writes no evidence. The offer for this concept comes back in work after a few days, and the next learning session checks it first. Works only in an enabled project.',
       inputSchema: object({
         projectRoot: projectRootInput,
         conceptId: string2().min(1).max(200).describe("The concept that was offered."),
@@ -32461,11 +32461,11 @@ function registerOnboardingNext(server, ctx) {
   server.registerTool(
     "onboarding_next",
     {
-      description: 'The next onboarding part for the developer in this project: 3-5 concepts to check, in the order of the learning path (orientation, foundations, core, advanced), with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus areas the developer picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or change the focus (it is saved). Until a focus is set, part is null and areas lists the choices. Works only in an enabled project with a project graph.',
+      description: 'The next onboarding part for the learner in this project: 3-5 concepts to check, in the order of the learning path (orientation, foundations, core, advanced), with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus areas the learner picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or change the focus (it is saved). Until a focus is set, part is null and areas lists the choices. Works only in an enabled project with a project graph.',
       inputSchema: object({
         projectRoot: projectRootInput,
         focusAreas: array(string2()).min(1).max(maxFocusAreas).optional().describe(
-          `1-${maxFocusAreas} area ids of the project graph that the developer works in. Saved for later calls.`
+          `1-${maxFocusAreas} area ids of the project graph that the learner works in. Saved for later calls.`
         )
       }),
       outputSchema: object({
@@ -32730,7 +32730,7 @@ function registerPathMap(server, ctx) {
   server.registerTool(
     "path_map",
     {
-      description: `Write the developer's learning map: a local HTML page with the stages of the learning path, every concept with its band and status (passed, open, locked, skipped), and buttons that copy "teach me \u2026" or "skip \u2026" for the chat. Returns the file and its file:// link. It writes only to the data home.`,
+      description: `Write the learner's learning map: a local HTML page with the stages of the learning path, every concept with its band and status (passed, open, locked, skipped), and buttons that copy "teach me \u2026" or "skip \u2026" for the chat. Returns the file and its file:// link. It writes only to the data home.`,
       inputSchema: object({ projectRoot: projectRootInput }),
       outputSchema: object({
         file: string2(),
@@ -32784,7 +32784,7 @@ function registerPathUpdate(server, ctx) {
   server.registerTool(
     "path_update",
     {
-      description: "Change the developer's own learning path: pin a concept (taught next, past the gate), skip one (out of their path; it no longer blocks the next stage), or move a concept or a whole area (area:<id>) to another stage. The undo actions are unpin, unskip and unmove. Returns the next concepts of the path.",
+      description: "Change the learner's own learning path: pin a concept (taught next, past the gate), skip one (out of their path; it no longer blocks the next stage), or move a concept or a whole area (area:<id>) to another stage. The undo actions are unpin, unskip and unmove. Returns the next concepts of the path.",
       inputSchema: object({
         projectRoot: projectRootInput,
         action: _enum(ACTIONS),
@@ -32932,7 +32932,7 @@ function registerProfileProgress(server, ctx) {
   server.registerTool(
     "profile_progress",
     {
-      description: "The developer's progress in this project: bands (not-assessed, gap, introduced, familiar, proficient) per topic for the concepts of the chosen priority (default required), counts per band, and the concepts the developer discovered during tasks. Works only in an enabled project.",
+      description: "The learner's progress in this project: bands (not-assessed, gap, introduced, familiar, proficient) per topic for the concepts of the chosen priority (default required), counts per band, and the concepts the learner discovered during tasks. Works only in an enabled project.",
       inputSchema: object({
         projectRoot: projectRootInput,
         priority: _enum(["required", "useful", "optional", "all"]).default("required").describe("Which concepts to include; all = every concept of the merged graph.")
@@ -33211,7 +33211,7 @@ function registerProjectGraphWrite(server, ctx) {
   server.registerTool(
     "project_graph_write",
     {
-      description: "Write project graph files under .learning/ in the repo at projectRoot: project-graph.yaml, areas/<area-id>.yaml, and the teaching preferences preferences/<area-id>.yaml or preferences/project.yaml (they have an expert instead of validated). The files are laid over the ones already there, and nothing is written unless the whole graph passes project_graph_validate. Every written file must have validated: { by: null, date: null }, because a backend developer fills it in when reviewing the PR; pass only changed files, so the others keep their validation (a file identical to the one on disk is skipped). Existing files are replaced only with replace: true. remove deletes area files the root no longer lists. Use it after the developer accepted the draft; it writes nothing else.",
+      description: "Write project graph files under .learning/ in the repo at projectRoot: project-graph.yaml, areas/<area-id>.yaml, and the teaching preferences preferences/<area-id>.yaml or preferences/project.yaml (they have an expert instead of validated). The files are laid over the ones already there, and nothing is written unless the whole graph passes project_graph_validate. Every written file must have validated: { by: null, date: null }, because an area expert fills it in when reviewing the PR; pass only changed files, so the others keep their validation (a file identical to the one on disk is skipped). Existing files are replaced only with replace: true. remove deletes area files the root no longer lists. Use it after the developer accepted the draft; it writes nothing else.",
       inputSchema: object({
         projectRoot: projectRootInput,
         files: DraftFiles.min(1),
@@ -33238,7 +33238,7 @@ function registerProjectGraphWrite(server, ctx) {
       const claiming = changed.filter((f) => !isPreferencesPath(f.path) && claimsValidation(f.content)).map((f) => f.path);
       if (claiming.length > 0) {
         return fail(
-          `Not written: set validated to { by: null, date: null } in ${claiming.join(", ")}. A backend developer fills it in when reviewing the PR, and a changed file needs a new review.`
+          `Not written: set validated to { by: null, date: null } in ${claiming.join(", ")}. An area expert fills it in when reviewing the PR, and a changed file needs a new review.`
         );
       }
       const existing = changed.filter((f) => onDisk.has(repoPath(f.path))).map((f) => f.path);
@@ -33817,7 +33817,7 @@ function registerWalkthroughContext(server, ctx) {
   server.registerTool(
     "walkthrough_context",
     {
-      description: "For a change walkthrough: give the changed files (from git diff --name-only) and the branch. Returns each mapped file's project concepts with the developer's band and path status (unmapped lists the rest), the request flow to order the stops by (the overview area; overview: false when the project has none, then use areas in order), and the developer's work sessions of the change: by the ticket key of the branch in their work items, or, for a session without work items or a branch without a key, by the transcript's git branch (the branch or <branch>-*); each with its stable moments, handoff lessons and edited files. Read more of a session with session_digest, from: start.",
+      description: "For a change walkthrough: give the changed files (from git diff --name-only) and the branch. Returns each mapped file's project concepts with the learner's band and path status (unmapped lists the rest), the request flow to order the stops by (the overview area; overview: false when the project has none, then use areas in order), and the learner's work sessions of the change: by the ticket key of the branch in their work items, or, for a session without work items or a branch without a key, by the transcript's git branch (the branch or <branch>-*); each with its stable moments, handoff lessons and edited files. Read more of a session with session_digest, from: start.",
       inputSchema: object({
         projectRoot: projectRootInput,
         files: array(string2().min(1).max(500)).min(1).max(300).describe("The changed files, relative to the repo root."),
@@ -34026,7 +34026,7 @@ function registerWorkConcepts(server, ctx) {
   server.registerTool(
     "work_concepts",
     {
-      description: "The concepts a task touches: the project concepts whose code pointers match the given files or folders, plus the concepts they build on, with the developer's band and offerDue (offer a quick check once; false while the learning path keeps the concept locked). Call it at the start of a task with the files you expect to touch. enabled: false means learning is off for this project: continue the task without capture.",
+      description: "The concepts a task touches: the project concepts whose code pointers match the given files or folders, plus the concepts they build on, with the learner's band and offerDue (offer a quick check once; false while the learning path keeps the concept locked). Call it at the start of a task with the files you expect to touch. enabled: false means learning is off for this project: continue the task without capture.",
       inputSchema: object({
         projectRoot: projectRootInput,
         paths: array(string2().min(1).max(500)).min(1).max(20).describe("Files or folders the task touches, relative to the repo root (absolute paths also work).")

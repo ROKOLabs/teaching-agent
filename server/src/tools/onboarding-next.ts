@@ -38,9 +38,9 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
     'onboarding_next',
     {
       description:
-        'The next onboarding part for the developer in this project: 3-5 concepts to check, in the order of the ' +
+        'The next onboarding part for the learner in this project: 3-5 concepts to check, in the order of the ' +
         'learning path (orientation, foundations, core, advanced), with "part N of M". Onboarding covers the required generic concepts and the project concepts of 1-2 focus ' +
-        'areas the developer picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or ' +
+        'areas the learner picks; useful and optional concepts follow as extra parts. Pass focusAreas to set or ' +
         'change the focus (it is saved). Until a focus is set, part is null and areas lists the choices. Works only ' +
         'in an enabled project with a project graph.',
       inputSchema: z.object({
@@ -51,7 +51,7 @@ export function registerOnboardingNext(server: McpServer, ctx: ToolContext): voi
           .max(maxFocusAreas)
           .optional()
           .describe(
-            `1-${maxFocusAreas} area ids of the project graph that the developer works in. Saved for later calls.`,
+            `1-${maxFocusAreas} area ids of the project graph that the learner works in. Saved for later calls.`,
           ),
       }),
       outputSchema: z.object({

@@ -12,7 +12,7 @@ About 4 minutes, for a concept of `path.next`.
 2. **The lesson message.** Head it "🧭 **<stage>: <concept name>**". Then:
    - **The idea** in plain words, 3–5 sentences, no assumed knowledge. For an orientation concept,
      draw the flow as a small text diagram with this project's real names.
-   - **In this project:** where it lives, with 1–2 file paths, and the developer's work items from
+   - **In this project:** where it lives, with 1–2 file paths, and the learner's work items from
      `path.next` when there are any ("you met this in PAY-123").
 3. **Check, answer and reading** as in "Lesson from work", steps 3–4.
 4. **Feedback.** The feedback question, then `feedback_record` with `conceptId`. Done when the
@@ -28,9 +28,9 @@ concept id, and name the others only when they help.
    summary, `can` statements, `resources` and `pointers`. For a project concept, read 1–2 of its
    pointers (or the lesson's `codeRefs`) so you can talk about this project's code.
 2. **The lesson message.** Head it "📘 **Lesson: <title>** (<work item>)". Then:
-   - **What happened:** `whatHappened` in 2–3 sentences, with the file, and the developer's own
+   - **What happened:** `whatHappened` in 2–3 sentences, with the file, and the learner's own
      reasoning when there is one.
-   - **The concept**, by the developer's band:
+   - **The concept**, by the learner's band:
 
      | Band | Teach |
      | --- | --- |
@@ -58,7 +58,7 @@ on another angle.
 
 ## Questions
 
-Ask in plain text: a learning session has nothing else competing for the developer's attention.
+Ask in plain text: a learning session has nothing else competing for the learner's attention.
 Put one question at the end of its message, then wait for the answer. Ask once, and never remind.
 Keep the emojis to these markers.
 

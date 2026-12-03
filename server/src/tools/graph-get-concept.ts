@@ -41,7 +41,7 @@ export function registerGraphGetConcept(server: McpServer, ctx: ToolContext): vo
         'Get one concept of the merged knowledge graph by id: summary, prerequisites, the concepts that build on ' +
         'it, "can" statements (explain = level 2, predict = level 3, decide = level 4), official resources, ' +
         'stack notes, and code pointers for project concepts. In an enabled project, personal gives what the ' +
-        'developer knows of it: confidence, band, level, the level of the next check, offerDue (offer a ' +
+        'learner knows of it: confidence, band, level, the level of the next check, offerDue (offer a ' +
         'quick check during work), and its place on the learning path (stage, pathStatus, waitsFor). Also takes ' +
         'discovered.<name> ids. Works before the project is enabled.',
       inputSchema: z.object({
