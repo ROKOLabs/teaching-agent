@@ -29,8 +29,8 @@ export function registerHandoffsSave(server: McpServer, ctx: ToolContext): void 
                 "What happened in the developer's work, concretely, with the file or decision.",
               ),
               keyPoint: LessonFields.shape.keyPoint.describe('What the developer should take away.'),
-              developerReasoning: LessonFields.shape.developerReasoning.describe(
-                "The developer's own reasoning, in their words, when they gave one.",
+              learnerReasoning: LessonFields.shape.learnerReasoning.describe(
+                "The learner's own reasoning, in their words, when they gave one.",
               ),
             }),
           )

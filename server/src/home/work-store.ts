@@ -4,12 +4,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as z from 'zod/v4';
+import { upgradeMoment } from './legacy';
 import { SESSION_ID } from './session-queue';
 
 export const MOMENTS_DIR = 'moments';
 export const OFFERS_FILE = 'offers.jsonl';
 
-export const MOMENT_TYPES = ['decision', 'concept', 'pattern', 'gap', 'agent_fix'] as const;
+export const MOMENT_TYPES = ['decision', 'concept', 'pattern', 'unknown', 'agent_fix'] as const;
 
 /** The fields a caller gives. The store adds id and at. */
 export const MomentFields = z.object({
@@ -20,7 +21,7 @@ export const MomentFields = z.object({
   workItem: z.string().max(200).optional(),
   codeRefs: z.array(z.string().min(1).max(300)).max(10).default([]),
   stable: z.boolean(),
-  developerReasoning: z.string().max(1000).optional(),
+  learnerReasoning: z.string().max(1000).optional(),
 });
 
 export const Moment = MomentFields.extend({
@@ -51,14 +52,18 @@ export function appendMoment(projectDir: string, moment: Moment): void {
 }
 
 /** Valid lines of a JSON-lines file, parsed with the schema; the rest are skipped and counted. */
-function readLines<T>(file: string, schema: z.ZodType<T>): { items: T[]; skipped: number } {
+function readLines<T>(
+  file: string,
+  schema: z.ZodType<T>,
+  upgrade: (raw: unknown) => unknown = (raw) => raw,
+): { items: T[]; skipped: number } {
   if (!fs.existsSync(file)) return { items: [], skipped: 0 };
   const items: T[] = [];
   let skipped = 0;
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     if (line.trim() === '') continue;
     try {
-      const parsed = schema.safeParse(JSON.parse(line));
+      const parsed = schema.safeParse(upgrade(JSON.parse(line)));
       if (parsed.success) items.push(parsed.data);
       else skipped++;
     } catch {
@@ -69,7 +74,7 @@ function readLines<T>(file: string, schema: z.ZodType<T>): { items: T[]; skipped
 }
 
 export function readMoments(projectDir: string, sessionId: string): { moments: Moment[]; skipped: number } {
-  const { items, skipped } = readLines(momentsFileOf(projectDir, sessionId), Moment);
+  const { items, skipped } = readLines(momentsFileOf(projectDir, sessionId), Moment, upgradeMoment);
   return { moments: items, skipped };
 }
 

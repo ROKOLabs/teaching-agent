@@ -25,7 +25,7 @@ The prompt gives you the work session id and the `projectRoot` to pass on every 
    goes through `profile_add_discovered`, with a short name and the work item. Done when every
    lesson you plan has a concept id.
 3. **Write the lessons**, by the rules below. Done when every decision the developer made or
-   agreed to, every gap they showed and every instructive fix of the agent is a lesson or was
+   agreed to, every unknown they showed and every instructive fix of the agent is a lesson or was
    left out by a rule.
 4. **Save.** Call `handoffs_save` with the session id, the work item and the lessons. When
    nothing backend happened, save an empty `lessons` list: that closes the session.
@@ -39,8 +39,8 @@ The prompt gives you the work session id and the `projectRoot` to pass on every 
   the first one did not hold.
 - **What makes a lesson:**
   - a design decision the developer made or agreed to (`decision`), with their reasoning;
-  - a gap: a question that showed confusion, a wrong prediction, an "I don't know" answer
-    (`gap`); for example "why isn't nextId enough?" becomes a lesson on request hints versus
+  - an unknown: a question that showed confusion, a wrong prediction, an "I don't know" answer
+    (`unknown`); for example "why isn't nextId enough?" becomes a lesson on request hints versus
     stored order;
   - a fix of the agent's own mistake that teaches a backend concept (`agent_fix`): what went
     wrong and why;
@@ -49,7 +49,7 @@ The prompt gives you the work session id and the `projectRoot` to pass on every 
   lessons beat many small ones: 1–5 is typical, 8 at most.
 - **Fields:** `title` a few words; `whatHappened` what happened in this session, concretely and
   in the second person ("You chose…"), with the file or the decision; `keyPoint` the backend
-  principle to take away, in plain words; `developerReasoning` the developer's own reasoning in
+  principle to take away, in plain words; `learnerReasoning` the learner's own reasoning in
   their words, only when they gave one; `codeRefs` repo-relative paths; `momentIds` the moments
   the lesson comes from; `conceptIds` 1–5 ids, the most specific first.
 - **The team's preferences.** When `work_concepts` returns `preferences`, follow its `rule`:

@@ -21,7 +21,7 @@ About 4 minutes, for a concept of `path.next`.
 ## Lesson from work
 
 About 4 minutes, for a lesson of `next` with `open: true`. It has an `id`, a `title`,
-`whatHappened`, `keyPoint`, `developerReasoning`, `codeRefs` and `conceptIds`; teach the first
+`whatHappened`, `keyPoint`, `learnerReasoning`, `codeRefs` and `conceptIds`; teach the first
 concept id, and name the others only when they help.
 
 1. **Prepare.** `graph_get_concept` for the concept: its band, `level`, `nextCheckLevel`,

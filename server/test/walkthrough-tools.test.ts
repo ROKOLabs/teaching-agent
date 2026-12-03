@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { projectDirOf } from '../src/home/data-home';
 import { readFeedback, writeHandoff } from '../src/home/handoff-store';
 import { appendSessionEvent } from '../src/home/session-queue';
-import { appendMoment, type Moment } from '../src/home/work-store';
+import { appendMoment, type Moment, momentsFileOf } from '../src/home/work-store';
 import { projectIdOf } from '../src/project/project-id';
 import { type Connected, connect, type Era, textOf } from './helpers';
 import { FIXED_NOW, type TempProject, tempProject } from './project-fixture';
@@ -123,7 +123,15 @@ describe.each<Era>(['legacy', 'modern'])('walkthrough tools (%s era)', (era) => 
 
   it("finds the change's sessions by branch, sub-branch and ticket key, and nothing else", async () => {
     started(ids.onBranch, 600, transcript('on-branch', [undefined, 'main', BRANCH]));
-    appendMoment(dir(), moment(ids.onBranch, 450, { developerReasoning: 'One transaction or a half-written refund.' }));
+    // Written before the glossary rename: the moment kind gap and developerReasoning.
+    const { learnerReasoning: _, ...old } = moment(ids.onBranch, 450, { type: 'unknown' });
+    const oldLine = { ...old, type: 'gap', developerReasoning: 'One transaction or a half-written refund.' };
+    fs.mkdirSync(path.dirname(momentsFileOf(dir(), ids.onBranch)), { recursive: true });
+    fs.appendFileSync(
+      momentsFileOf(dir(), ids.onBranch),
+      `${JSON.stringify(oldLine)}
+`,
+    );
     appendMoment(dir(), moment(ids.onBranch, 440, { stable: false, summary: 'Trying a retry loop.' }));
     started(ids.subBranch, 300, transcript('sub-branch', [`${BRANCH}-be`]));
     appendMoment(dir(), moment(ids.subBranch, 290));
@@ -175,9 +183,12 @@ describe.each<Era>(['legacy', 'modern'])('walkthrough tools (%s era)', (era) => 
       unstableMoments: 1,
     });
     expect(byId[ids.onBranch].moments).toHaveLength(1);
-    expect(byId[ids.onBranch].moments[0].developerReasoning).toBe('One transaction or a half-written refund.');
+    expect(byId[ids.onBranch].moments[0]).toMatchObject({
+      type: 'unknown',
+      learnerReasoning: 'One transaction or a half-written refund.',
+    });
     expect(byId[ids.onBranch].lessons).toEqual([
-      expect.objectContaining({ handoffId: 'hand-1', lessonId: 'L1', taught: false, developerReasoning: null }),
+      expect.objectContaining({ handoffId: 'hand-1', lessonId: 'L1', taught: false, learnerReasoning: null }),
     ]);
     expect(byId[ids.subBranch].matchedBy).toBe('branch');
     expect(byId[ids.byWorkItem].matchedBy).toBe('workItem');

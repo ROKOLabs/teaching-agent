@@ -29965,6 +29965,32 @@ function assess(evidence) {
 import fs4 from "node:fs";
 import path5 from "node:path";
 
+// server/src/home/legacy.ts
+var OLD_KIND = "gap";
+var NEW_KIND = "unknown";
+var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function upgradeReasoning(record2) {
+  if (!("developerReasoning" in record2)) return record2;
+  const { developerReasoning, ...rest } = record2;
+  return "learnerReasoning" in rest ? rest : { ...rest, learnerReasoning: developerReasoning };
+}
+function upgradeMoment(raw) {
+  if (!isRecord(raw)) return raw;
+  const moment = upgradeReasoning(raw);
+  return moment.type === OLD_KIND ? { ...moment, type: NEW_KIND } : moment;
+}
+function upgradeHandoff(raw) {
+  if (!isRecord(raw) || !Array.isArray(raw.lessons)) return raw;
+  return {
+    ...raw,
+    lessons: raw.lessons.map((lesson) => {
+      if (!isRecord(lesson)) return lesson;
+      const upgraded = upgradeReasoning(lesson);
+      return upgraded.kind === OLD_KIND ? { ...upgraded, kind: NEW_KIND } : upgraded;
+    })
+  };
+}
+
 // server/src/home/session-queue.ts
 import fs3 from "node:fs";
 import path4 from "node:path";
@@ -30072,7 +30098,7 @@ function foldSessions(events) {
 // server/src/home/work-store.ts
 var MOMENTS_DIR = "moments";
 var OFFERS_FILE = "offers.jsonl";
-var MOMENT_TYPES = ["decision", "concept", "pattern", "gap", "agent_fix"];
+var MOMENT_TYPES = ["decision", "concept", "pattern", "unknown", "agent_fix"];
 var MomentFields = object({
   sessionId: string2().regex(SESSION_ID),
   type: _enum(MOMENT_TYPES),
@@ -30081,7 +30107,7 @@ var MomentFields = object({
   workItem: string2().max(200).optional(),
   codeRefs: array(string2().min(1).max(300)).max(10).default([]),
   stable: boolean2(),
-  developerReasoning: string2().max(1e3).optional()
+  learnerReasoning: string2().max(1e3).optional()
 });
 var Moment = MomentFields.extend({
   id: string2().min(1),
@@ -30103,14 +30129,14 @@ function appendMoment(projectDir, moment) {
   fs4.appendFileSync(file, `${JSON.stringify(moment)}
 `);
 }
-function readLines(file, schema) {
+function readLines(file, schema, upgrade = (raw) => raw) {
   if (!fs4.existsSync(file)) return { items: [], skipped: 0 };
   const items = [];
   let skipped = 0;
   for (const line of fs4.readFileSync(file, "utf8").split(/\r?\n/)) {
     if (line.trim() === "") continue;
     try {
-      const parsed = schema.safeParse(JSON.parse(line));
+      const parsed = schema.safeParse(upgrade(JSON.parse(line)));
       if (parsed.success) items.push(parsed.data);
       else skipped++;
     } catch {
@@ -30120,7 +30146,7 @@ function readLines(file, schema) {
   return { items, skipped };
 }
 function readMoments(projectDir, sessionId) {
-  const { items, skipped } = readLines(momentsFileOf(projectDir, sessionId), Moment);
+  const { items, skipped } = readLines(momentsFileOf(projectDir, sessionId), Moment, upgradeMoment);
   return { moments: items, skipped };
 }
 function appendDecline(projectDir, decline) {
@@ -31219,7 +31245,7 @@ var LessonFields = object({
   conceptIds: array(string2().min(1).max(200)).min(1).max(5),
   whatHappened: string2().min(1).max(800),
   keyPoint: string2().min(1).max(800),
-  developerReasoning: string2().max(1e3).optional(),
+  learnerReasoning: string2().max(1e3).optional(),
   codeRefs: array(string2().min(1).max(300)).max(10).default([]),
   momentIds: array(string2().min(1).max(100)).max(20).default([])
 });
@@ -31266,7 +31292,7 @@ function readHandoff(projectDir, handoffId) {
   const file = handoffFileOf(projectDir, handoffId);
   if (!fs9.existsSync(file)) return { ok: false, message: `No handoff ${handoffId}.` };
   try {
-    const parsed = Handoff.safeParse(JSON.parse(fs9.readFileSync(file, "utf8")));
+    const parsed = Handoff.safeParse(upgradeHandoff(JSON.parse(fs9.readFileSync(file, "utf8"))));
     if (parsed.success) return { ok: true, handoff: parsed.data };
     return { ok: false, message: `Handoff ${handoffId} is invalid: ${prettifyError(parsed.error)}` };
   } catch (error2) {
@@ -32288,8 +32314,8 @@ function registerHandoffsSave(server, ctx) {
               "What happened in the developer's work, concretely, with the file or decision."
             ),
             keyPoint: LessonFields.shape.keyPoint.describe("What the developer should take away."),
-            developerReasoning: LessonFields.shape.developerReasoning.describe(
-              "The developer's own reasoning, in their words, when they gave one."
+            learnerReasoning: LessonFields.shape.learnerReasoning.describe(
+              "The learner's own reasoning, in their words, when they gave one."
             )
           })
         ).max(MODEL.handoffMaxLessons)
@@ -32343,15 +32369,15 @@ function registerMomentsRecord(server, ctx) {
   server.registerTool(
     "moments_record",
     {
-      description: "Record a learning moment from the work session, for a later learning session. type: decision (the developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), gap (the developer did not know something), agent_fix (the agent fixed its own mistake). stable: true only for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the session id from the capture skill or the session reminder. Works only in an enabled project.",
+      description: "Record a learning moment from the work session, for a later learning session. type: decision (the developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown (the learner did not know something), agent_fix (the agent fixed its own mistake). stable: true only for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the session id from the capture skill or the session reminder. Works only in an enabled project.",
       inputSchema: MomentFields.extend({
         projectRoot: projectRootInput,
         sessionId: MomentFields.shape.sessionId.describe("The id of this agent session."),
         summary: MomentFields.shape.summary.describe("One or two sentences: what happened and why it matters."),
         conceptIds: MomentFields.shape.conceptIds.describe("Graph concept ids it touches (work_concepts lists them)."),
         codeRefs: MomentFields.shape.codeRefs.describe("Code locations, for example src/orders/service.ts:88."),
-        developerReasoning: MomentFields.shape.developerReasoning.describe(
-          "The developer's reasoning, summarized, when they gave one."
+        learnerReasoning: MomentFields.shape.learnerReasoning.describe(
+          "The learner's reasoning, summarized, when they gave one."
         )
       }),
       outputSchema: object({ id: string2(), at: string2(), warnings: array(string2()) })
@@ -33820,7 +33846,7 @@ function registerWalkthroughContext(server, ctx) {
                 at: string2(),
                 type: string2(),
                 summary: string2(),
-                developerReasoning: string2().nullable(),
+                learnerReasoning: string2().nullable(),
                 codeRefs: array(string2()),
                 conceptIds: array(string2())
               })
@@ -33833,7 +33859,7 @@ function registerWalkthroughContext(server, ctx) {
                 title: string2(),
                 whatHappened: string2(),
                 keyPoint: string2(),
-                developerReasoning: string2().nullable(),
+                learnerReasoning: string2().nullable(),
                 codeRefs: array(string2()),
                 taught: boolean2()
               })
@@ -33940,7 +33966,7 @@ function registerWalkthroughContext(server, ctx) {
             at: m.at,
             type: m.type,
             summary: m.summary,
-            developerReasoning: m.developerReasoning ?? null,
+            learnerReasoning: m.learnerReasoning ?? null,
             codeRefs: m.codeRefs,
             conceptIds: m.conceptIds
           })),
@@ -33951,7 +33977,7 @@ function registerWalkthroughContext(server, ctx) {
             title: lesson.title,
             whatHappened: lesson.whatHappened,
             keyPoint: lesson.keyPoint,
-            developerReasoning: lesson.developerReasoning ?? null,
+            learnerReasoning: lesson.learnerReasoning ?? null,
             codeRefs: lesson.codeRefs,
             taught: handoff2.done[lesson.id] !== void 0
           }))

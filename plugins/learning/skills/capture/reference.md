@@ -7,11 +7,11 @@
 | `decision` | The developer made or agreed to a design decision | Kept the key insert and the payment insert in one transaction, so a retry can't charge twice |
 | `concept` | A graph concept came up in the work | The refund path reuses the idempotency key check |
 | `pattern` | The task follows a project pattern | New endpoint follows the service + repository split of PaymentService |
-| `gap` | The developer didn't know something the task needed | Didn't know that a background service needs a scoped DbContext per batch |
+| `unknown` | The learner didn't know something the task needed | Didn't know that a background service needs a scoped DbContext per batch |
 | `agent_fix` | You fixed your own mistake, found by a test, the build, or the developer | Moved SaveChanges inside the transaction; the test showed a partial write |
 
 `stable: true` only for an agreed decision or a verified step. Put the developer's own reasoning,
-summarized, in `developerReasoning`. `workItem` is the ticket or CR id when there is one.
+summarized, in `learnerReasoning`. `workItem` is the ticket or CR id when there is one.
 
 ## Learning questions
 

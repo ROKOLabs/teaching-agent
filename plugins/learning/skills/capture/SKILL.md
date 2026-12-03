@@ -49,7 +49,7 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
    - Done when the design state is confirmed and the offer is answered, skipped, or not due.
 2. **During the work.**
    - Record a moment (`moments_record`) at each agreed decision, verified step, concept the
-     developer meets, gap they show, and fix of your own mistake. Use the concept ids from
+     developer meets, thing they turn out not to know (`unknown`), and fix of your own mistake. Use the concept ids from
      `work_concepts` or `graph_get_concept`.
    - At a stable point, give a one-line tip when it teaches something. Teach a concept whose band
      is `not-assessed` or `gap` as unfamiliar: plain words, no assumed knowledge.

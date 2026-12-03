@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as z from 'zod/v4';
 import { MODEL } from '../model/config';
+import { upgradeHandoff } from './legacy';
 import { SESSION_ID } from './session-queue';
 import { MOMENT_TYPES } from './work-store';
 
@@ -23,7 +24,7 @@ export const LessonFields = z.object({
   conceptIds: z.array(z.string().min(1).max(200)).min(1).max(5),
   whatHappened: z.string().min(1).max(800),
   keyPoint: z.string().min(1).max(800),
-  developerReasoning: z.string().max(1000).optional(),
+  learnerReasoning: z.string().max(1000).optional(),
   codeRefs: z.array(z.string().min(1).max(300)).max(10).default([]),
   momentIds: z.array(z.string().min(1).max(100)).max(20).default([]),
 });
@@ -89,7 +90,7 @@ export function readHandoff(projectDir: string, handoffId: string): HandoffRead 
   const file = handoffFileOf(projectDir, handoffId);
   if (!fs.existsSync(file)) return { ok: false, message: `No handoff ${handoffId}.` };
   try {
-    const parsed = Handoff.safeParse(JSON.parse(fs.readFileSync(file, 'utf8')));
+    const parsed = Handoff.safeParse(upgradeHandoff(JSON.parse(fs.readFileSync(file, 'utf8'))));
     if (parsed.success) return { ok: true, handoff: parsed.data };
     return { ok: false, message: `Handoff ${handoffId} is invalid: ${z.prettifyError(parsed.error)}` };
   } catch (error) {

@@ -12,8 +12,8 @@ export function registerMomentsRecord(server: McpServer, ctx: ToolContext): void
     {
       description:
         'Record a learning moment from the work session, for a later learning session. type: decision (the ' +
-        'developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), gap ' +
-        '(the developer did not know something), agent_fix (the agent fixed its own mistake). stable: true only ' +
+        'developer agreed to or made one), concept (a concept came up), pattern (a project pattern was used), unknown ' +
+        '(the learner did not know something), agent_fix (the agent fixed its own mistake). stable: true only ' +
         'for an agreed decision or a verified step; unverified code is a raw note with stable: false. Pass the ' +
         'session id from the capture skill or the session reminder. Works only in an enabled project.',
       inputSchema: MomentFields.extend({
@@ -22,8 +22,8 @@ export function registerMomentsRecord(server: McpServer, ctx: ToolContext): void
         summary: MomentFields.shape.summary.describe('One or two sentences: what happened and why it matters.'),
         conceptIds: MomentFields.shape.conceptIds.describe('Graph concept ids it touches (work_concepts lists them).'),
         codeRefs: MomentFields.shape.codeRefs.describe('Code locations, for example src/orders/service.ts:88.'),
-        developerReasoning: MomentFields.shape.developerReasoning.describe(
-          "The developer's reasoning, summarized, when they gave one.",
+        learnerReasoning: MomentFields.shape.learnerReasoning.describe(
+          "The learner's reasoning, summarized, when they gave one.",
         ),
       }),
       outputSchema: z.object({ id: z.string(), at: z.string(), warnings: z.array(z.string()) }),
