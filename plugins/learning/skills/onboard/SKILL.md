@@ -13,7 +13,8 @@ lessons start at the right level. It is a **check**, not a lesson: ask, grade, g
 answer in a sentence or two, and move on. Nothing here is a test of the developer's performance;
 the results stay on their machine.
 
-Pass your working directory as `projectRoot` on every learning tool call.
+Pass your working directory as `projectRoot` on every learning tool call. When a tool returns
+`preferences`, follow its `rule` in every question and answer.
 
 Notes from the developer: $ARGUMENTS
 

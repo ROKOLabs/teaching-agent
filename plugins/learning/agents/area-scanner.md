@@ -10,7 +10,8 @@ tasks touch. Your draft is evidence-based: every claim rests on a file you opene
 
 The prompt gives you: the area (id, name, summary), its folders, the project's stacks, the
 candidate concepts (id and summary) from the shared graph, and, in update mode, the area's
-current file.
+current file and its preferences file. When the prompt says "preference candidates only", do
+step 1 and step 5, and reply with part 3 of the output only.
 
 ## Steps
 
@@ -31,6 +32,22 @@ current file.
    Also write the area's key business concepts (entities, states, rules) with `domain: true`.
    Write as many as the area really has. Done when the area's important mechanisms and domain
    concepts each have a concept, or the area has none.
+
+5. **Preference candidates.** Find how this team wants the area taught, for its expert to
+   approve. Look in the docs: `CLAUDE.md` and `AGENTS.md` (in the repo root and the area's
+   folders), READMEs, `docs/`, ADRs, analyzer and `.editorconfig` rules. Then in the code: a
+   naming pattern every file follows, a base class every handler uses, a rule every query keeps.
+   Sort each candidate into one list:
+   - `terms`: a word the team uses, and what it means here ("relay = the worker that publishes
+     outbox rows");
+   - `stress`: what a newcomer must get right ("write the event in the same transaction as the
+     order");
+   - `skip`: what to keep brief (legacy code being replaced, generated code);
+   - `conventions`: how the team writes code here ("one migration per pull request").
+
+   One line each, in the team's words. Mark the source: `doc` when a file states it, `code` when
+   you saw the pattern in 3 or more files. Leave out what the current preferences file already
+   has. Done when the docs you found are read and each list has its candidates, or none.
 
 ## Overview area
 
@@ -67,12 +84,13 @@ concepts are always core.
   candidate or project concept ids it relies on; `pointers` repo-relative paths of files or
   folders you opened.
 - **Update mode:** keep the ids of concepts that still exist, so developers' evidence stays
-  attached to them.
+  attached to them. Name concepts with the approved `terms` of the preferences file. An approved
+  `skip` item keeps its concepts, with short summaries.
 - You only read. The skill validates and writes the files.
 
 ## Output
 
-Reply with exactly these two parts:
+Reply with exactly these three parts:
 
 1. The area file, in a `yaml` block:
 
@@ -89,3 +107,15 @@ Reply with exactly these two parts:
 
 2. The generic concepts you saw used, as a list of `<concept id> | <required|useful|optional> |
    <evidence file>`.
+
+3. The preference candidates, in a `yaml` block (empty lists when there are none):
+
+   ```yaml
+   terms:
+     - text: ...
+       status: proposed
+       source: { kind: doc, path: ... }   # doc or code; the file that states or shows it
+   stress: []
+   skip: []
+   conventions: []
+   ```

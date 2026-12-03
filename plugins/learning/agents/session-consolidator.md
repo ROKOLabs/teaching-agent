@@ -52,6 +52,8 @@ The prompt gives you the work session id and the `projectRoot` to pass on every 
   principle to take away, in plain words; `developerReasoning` the developer's own reasoning in
   their words, only when they gave one; `codeRefs` repo-relative paths; `momentIds` the moments
   the lesson comes from; `conceptIds` 1–5 ids, the most specific first.
+- **The team's preferences.** When `work_concepts` returns `preferences`, follow its `rule`:
+  write the lessons in the team's terms and give weight to what it stresses.
 - Write no questions: the learning session asks them at the developer's level.
 - You only read and save the handoff. Never edit files.
 

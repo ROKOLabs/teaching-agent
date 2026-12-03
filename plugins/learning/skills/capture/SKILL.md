@@ -32,6 +32,8 @@ Session id: `${CLAUDE_SESSION_ID}`. Pass it as `sessionId`, and your working dir
    waits for a pause: while you wait anyway (background agents, a build, tests) or after the last
    step of the task, never in a turn that asks the developer for a decision. Ask once, and never
    remind.
+5. **The team's preferences.** When `work_concepts` returns `preferences`, follow its `rule` in
+   tips, explanations and questions.
 
 ## Steps
 

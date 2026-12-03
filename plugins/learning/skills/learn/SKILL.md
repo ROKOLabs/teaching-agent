@@ -32,6 +32,8 @@ Notes from the developer: $ARGUMENTS
 4. **Their choices, any time.** In the notes or at any point: "teach me X" → `path_update` pin,
    then teach it next; "skip X" → `path_update` skip; "move X (or area X) to <stage>" →
    `path_update` move. Confirm in one line and go on.
+5. **The team's preferences.** When a tool returns `preferences`, follow its `rule` in every
+   lesson, check and answer.
 
 ## Steps
 

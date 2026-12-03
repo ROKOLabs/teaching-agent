@@ -35,6 +35,8 @@ What to walk through: $ARGUMENTS
    neither tells why, say so; never invent the developer's reasons.
 5. **Questions in text.** End the big picture and each stop with the prompt in
    [reference.md](${CLAUDE_SKILL_DIR}/reference.md), "Stop", and wait.
+6. **The team's preferences.** When `walkthrough_context` returns `preferences`, follow its
+   `rule` in the big picture, the stops and your answers.
 
 ## Steps
 

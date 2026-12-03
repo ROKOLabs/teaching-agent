@@ -274,3 +274,43 @@ describe.each(['project-graph', 'onboard', 'learn', 'ask', 'map', 'walkthrough']
     expect(allowed).not.toContain(`${PREFIX}project_enable`);
   });
 });
+
+describe('teaching preferences', () => {
+  const read = (rel: string) => fs.readFileSync(path.resolve(skillsDir, rel), 'utf8');
+
+  it('project-graph offers a menu, a preferences mode and a preferences step for experts', () => {
+    const skill = read('project-graph/SKILL.md');
+    const reference = read('project-graph/reference.md');
+    const fm = frontmatter('project-graph');
+    expect(skill).toMatch(/notes "preferences <area id>" or "preferences project": preferences mode/);
+    expect(skill).toMatch(/1\. Update the graph, 2\. Set or review an area's teaching\s+preferences/);
+    expect(skill).toMatch(
+      /\*\*Preferences\.\*\* Ask in text which of the drafted areas the developer has expertise in/,
+    );
+    expect(skill).toMatch(/never `project`/);
+    expect(fm['allowed-tools']).toContain('Bash(git config user.name)');
+    expect(fm['allowed-tools']).toContain('PowerShell(git config user.name)');
+    expect(reference).toContain('## Preferences');
+    expect(reference).toContain('## Preferences mode');
+    expect(reference).toMatch(/'accept all', 'drop 3, 5', 'change 2 to …'/);
+    expect(reference).toMatch(/\*\*Without an expert\.\*\* Write the candidates as `proposed`/);
+  });
+
+  it('the area scanner returns preference candidates with their source', () => {
+    const scanner = read('../agents/area-scanner.md');
+    expect(scanner).toMatch(/\*\*Preference candidates\.\*\*/);
+    expect(scanner).toMatch(/`doc` when a file states it, `code` when\s+you saw the pattern/);
+    expect(scanner).toContain('"preference candidates only"');
+    expect(scanner).toMatch(/Reply with exactly these three parts/);
+  });
+
+  it.each([
+    'learn/SKILL.md',
+    'onboard/SKILL.md',
+    'capture/SKILL.md',
+    'walkthrough/SKILL.md',
+    '../agents/session-consolidator.md',
+  ])('%s follows the rule that comes with the preferences', (file) => {
+    expect(read(file)).toMatch(/`preferences`, follow its\s+`rule`/);
+  });
+});
