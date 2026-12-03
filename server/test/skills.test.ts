@@ -178,6 +178,12 @@ describe('ask skill', () => {
     expect(text).toContain('**No words given: the short tour.**');
     expect(text).toContain('**Words given: a recommendation.**');
   });
+
+  it('shows the commands as a table, and the state as its own section', () => {
+    expect(text).toContain('| When | Command | What it does |');
+    expect(text).toContain('📍 **Where you are**');
+    expect(text).toContain('👉 **Next step:**');
+  });
 });
 
 describe('capture stays out of the skills that record their own evidence', () => {

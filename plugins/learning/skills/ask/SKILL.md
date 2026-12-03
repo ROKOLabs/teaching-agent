@@ -24,18 +24,24 @@ What the learner wants: $ARGUMENTS
    that learning is not enabled is a state, not a failure. Never call `project_enable`. Done
    when you know: project graph or not, learning enabled or not, onboarding progress, and the
    lessons and work sessions waiting.
-2. **No words given: the short tour.** Reply in exactly this shape, in plain, simple words.
-   Their state goes only into the last line; no headings, tables or other sections.
+2. **No words given: the short tour.** Reply in exactly this shape, in plain, simple words,
+   with no other sections:
 
    ````
-   <One sentence: what the plugin does for them.>
+   👋 **<One sentence: what the plugin does for them.>**
 
-   <The "How it works" block below, as is, in a code block.>
+   <The "How it works" table below, as is.>
 
-   <One line on their data: where it lives, and that it stays on their machine.>
+   🔒 **Your data:** <where it lives, as a path in backticks>. It never leaves your machine.
 
-   **Your next step:** `<command>`: <why, in one sentence from their state (see "Next step")>.
+   📍 **Where you are**
+   - <one short line per fact of their state, 1–3 lines: the project graph, onboarding progress
+     ("9 of 37 required concepts checked, part 3 of 10 next"), lessons and work sessions waiting>
+
+   👉 **Next step:** `<command>`: <why, in one sentence from their state: the first row of
+   "Next step" that matches>.
    ````
+
 3. **Words given: a recommendation.** Match them to "What you want" below. Name one command
    (two when one must come first), say why in 1–2 sentences, what will happen and how long it
    takes. When the wish is a planned feature, say so plainly and give the closest thing that
@@ -43,17 +49,14 @@ What the learner wants: $ARGUMENTS
 
 ## How it works
 
-```
-once per project     /learning:project-graph   map the repo's backend (.learning/), area experts validate it
-once, in parts       /learning:onboard         short parts that check what you already know (~10 min)
-while you work       capture (automatic)       notes learning moments, explains agreed decisions,
-                                               may offer a 2-minute check
-when you have time   /learning:learn           lessons along your path: how the backend is organized
-                                               first, then your own recent work (~15 min)
-any time             /learning:map             your whole path on one local page; pick what's next
-after a change       /learning:walkthrough     a branch or PR explained top-down, with your reasons;
-                                               ask about any line
-```
+| When | Command | What it does |
+| --- | --- | --- |
+| 🗺️ Once per project | `/learning:project-graph` | Maps the repo's backend in `.learning/`; area experts validate it |
+| 🚀 Once, in parts | `/learning:onboard` | Short parts that check what you already know (~10 min each) |
+| ✍️ While you work | capture (automatic) | Notes learning moments and explains agreed decisions; may offer a 2-minute check |
+| 📚 When you have time | `/learning:learn` | Lessons along your path: how the backend is organized, then your own recent work (~15 min) |
+| 🧭 Any time | `/learning:map` | Your whole path on one local page; pick what's next |
+| 🔍 After a change | `/learning:walkthrough` | A branch or PR explained top-down, with your reasons; ask about any line |
 
 ## Next step
 
